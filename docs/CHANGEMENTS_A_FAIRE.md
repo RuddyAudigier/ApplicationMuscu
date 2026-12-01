@@ -26,4 +26,6 @@ Maquette validée : https://claude.ai/artifact/22Uh6ZDfRP3a4SkZWMz5xn
 
 - Générer en fin de séance une image (1080 × 1920) à partager au coach, au format de la maquette : en-tête (date, durée, cycle, nom de séance), tuiles PR / séries / exercices, forme du jour, état général, échauffement (cadre en pointillés), une carte par exercice avec variante, pile d'énergie, ligne « Chauffe » et séries (reps × kg, RPE, PR charge / reps / hybride, égalé).
 - La tuile « semaine 1/2 » est retirée.
+- **Prise de données** = un PR (première série à ce nombre de reps ou avec cette variante) : même pastille que les PR (pleine, citron), libellé « Prise de données », comptée dans le total des PR (« 4 PR (dont 1 prise de données) »). À appliquer aussi dans l'app (séance, compte rendu, PDF, bilan) : aujourd'hui elle est classée à part.
+- Ne plus écrire « 2 séries sur 3 » ni « fatigué » quand un exercice est arrêté plus tôt (compte rendu, PDF, image) : le nombre de séries faites suffit.
 - Reste à décider : séance de plus de 3–4 exercices (tout en plus petit, ou plusieurs images).
