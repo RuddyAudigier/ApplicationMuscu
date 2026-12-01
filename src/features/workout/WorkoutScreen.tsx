@@ -368,6 +368,10 @@ function WorkoutView() {
         <ul className={styles.warmupList}>
           {state.warmup.map((w, i) => (
             <li key={i}>
+              {/* Titre de bloc au premier exercice de chaque bloc. */}
+              {w.block !== '' && w.block !== state.warmup[i - 1]?.block && (
+                <span className={styles.warmupBlock}>{w.block}</span>
+              )}
               <label className={styles.warmupItem}>
                 <input
                   type="checkbox"

@@ -2,12 +2,13 @@ import { useId, useMemo, useState } from 'react';
 import { useDeleteSession, useExercises, useJournal, useSaveSession, useSessions } from '@/data/queries';
 import type { CycleId, Exercise, Id, Session } from '@/domain/model';
 import { normalizeSearch } from '@/domain/names';
-import { supersetsForSession } from '@/domain/journal';
+import { setSessionWarmup, supersetsForSession, warmupsForSession, warmupSuggestions, type WarmupStep } from '@/domain/journal';
 import { togglePair, validPairs, type SupersetPair } from '@/domain/supersets';
 import { Button, ConfirmDialog, cx, Field, Icon, IconButton, SectionTitle, Segmented, Sheet, useToast } from '@/ui';
 import { loadActiveWorkout, saveActiveWorkout, useJournalSync } from '@/features/workout';
 import { DEFAULT_SERIES, MAX_SERIES, MIN_SERIES, isDuplicateName } from './programModel';
 import styles from './SessionBuilder.module.css';
+import { WarmupEditor } from './WarmupEditor';
 
 interface Item { exerciseId: Id; name: string; series: number }
 
@@ -58,15 +59,10 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
   const [confirmDelete, setConfirmDelete] = useState(false);
   const ids = useId();
 
-  // Échauffement : `null` = non touché (valeur du journal), sinon sélection ordonnée de ids du catalogue.
-  const catalog = journalQuery.data?.warmups.catalog ?? [];
-  const storedWarmup = session ? (journalQuery.data?.warmups.bySession[session.id] ?? []) : [];
-  const [pickedWarmup, setPickedWarmup] = useState<Id[] | null>(null);
-  const warmupIds = pickedWarmup ?? storedWarmup.filter((id) => catalog.some((w) => w.id === id));
-  const warmupOrder = [
-    ...warmupIds.flatMap((id) => catalog.find((w) => w.id === id) ?? []),
-    ...catalog.filter((w) => !warmupIds.includes(w.id)),
-  ];
+  // Échauffement : `null` = non touché (valeur du journal), sinon liste modifiée.
+  const [pickedWarmup, setPickedWarmup] = useState<WarmupStep[] | null>(null);
+  const warmupSteps = pickedWarmup ?? (session ? warmupsForSession(journalQuery.data, session.id) : []);
+  const suggestions = warmupSuggestions(journalQuery.data);
 
   // Supersets : `null` = non touchés (valeur du journal), toujours ramenés à l'ordre courant.
   const [pickedPairs, setPickedPairs] = useState<SupersetPair[] | null>(null);
@@ -78,18 +74,6 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
   };
   const inPair = (id: Id): boolean => pairs.some(([x, y]) => x === id || y === id);
 
-  const toggleWarmup = (id: Id) => {
-    setPickedWarmup(warmupIds.includes(id) ? warmupIds.filter((x) => x !== id) : [...warmupIds, id]);
-  };
-  const moveWarmup = (index: number, delta: -1 | 1) => {
-    const next = [...warmupIds];
-    const a = next[index];
-    const b = next[index + delta];
-    if (a === undefined || b === undefined) return;
-    next[index] = b;
-    next[index + delta] = a;
-    setPickedWarmup(next);
-  };
 
   const library = exercisesQuery.data;
   const results = useMemo(() => (library ?? []).filter((e) => matches(e, query)), [library, query]);
@@ -162,13 +146,8 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
           void syncJournal((j) => {
             const supersets = Object.fromEntries(Object.entries(j.supersets).filter(([k]) => k !== saved.id));
             if (savedPairs.length > 0) supersets[saved.id] = savedPairs;
-            return {
-              ...j,
-              supersets,
-              warmups: pickedWarmup === null
-                ? j.warmups
-                : { ...j.warmups, bySession: { ...j.warmups.bySession, [saved.id]: pickedWarmup } },
-            };
+            const withPairs = { ...j, supersets };
+            return pickedWarmup === null ? withPairs : setSessionWarmup(withPairs, saved.id, pickedWarmup);
           }).then((ok) => {
             setSyncing(false);
             if (ok) finish();
@@ -294,52 +273,12 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
             )}
           </section>
 
-          <section className={styles.group} aria-labelledby={`${ids}-warmup`}>
-            <SectionTitle level="eyebrow" as="h3" id={`${ids}-warmup`}>Échauffement ({warmupIds.length})</SectionTitle>
-            {catalog.length === 0 ? (
-              <p className={styles.muted}>Crée tes échauffements dans Programme → Échauffements.</p>
-            ) : (
-              <ul className={styles.items}>
-                {warmupOrder.map((w) => {
-                  const index = warmupIds.indexOf(w.id);
-                  const checked = index >= 0;
-                  return (
-                    <li key={w.id} className={styles.warmupRow}>
-                      <label className={styles.warmupLabel}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => { toggleWarmup(w.id); }}
-                        />
-                        <span className={styles.libraryText}>
-                          <span>{w.name}</span>
-                          {w.detail !== '' && <span className={styles.muscles}>{w.detail}</span>}
-                        </span>
-                      </label>
-                      {checked && (
-                        <>
-                          <IconButton
-                            icon="chevron"
-                            label={`Monter ${w.name}`}
-                            className={styles.up}
-                            disabled={index === 0}
-                            onClick={() => { moveWarmup(index, -1); }}
-                          />
-                          <IconButton
-                            icon="chevron"
-                            label={`Descendre ${w.name}`}
-                            className={styles.down}
-                            disabled={index === warmupIds.length - 1}
-                            onClick={() => { moveWarmup(index, 1); }}
-                          />
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+          <WarmupEditor
+            steps={warmupSteps}
+            onChange={setPickedWarmup}
+            names={suggestions.names}
+            blocks={suggestions.blocks}
+          />
 
           <section className={styles.group} aria-labelledby={`${ids}-library`}>
             <SectionTitle level="eyebrow" as="h3" id={`${ids}-library`}>Exercices</SectionTitle>

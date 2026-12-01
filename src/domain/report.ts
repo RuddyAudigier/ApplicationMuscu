@@ -236,7 +236,7 @@ export function reportFromHistory(
     date: session.date,
     startedAt: new Date(first).toISOString(),
     mood: log?.mood ?? '',
-    warmup: (log?.warmupDone ?? []).map((w) => ({ name: w.name, detail: w.detail, done: true })),
+    warmup: (log?.warmupDone ?? []).map((w) => ({ name: w.name, detail: w.detail, done: true, block: '' })),
     exercises: order.map((key) => {
       const list = byExercise.get(key) ?? [];
       const entry = log?.exercises.find((e) => e.exerciseId === key);

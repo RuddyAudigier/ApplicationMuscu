@@ -33,7 +33,7 @@ const hm = z.string().regex(/^\d{1,2}:\d{2}$/);
 const night = z.object({ bed: hm, wake: hm });
 const nap = z.object({ start: hm, end: hm });
 
-const emptyWarmups = () => ({ catalog: [], bySession: {} });
+const emptyWarmups = () => ({ catalog: [], bySession: {}, routines: {} });
 
 /**
  * Format stocké (Supabase `journal`, mock, repli local) ; champs invalides → défauts,
@@ -49,6 +49,13 @@ export const journalSchema = z.object({
   warmups: z.object({
     catalog: z.array(z.object({ id: z.string().min(1), name: z.string(), detail: z.string().catch('') })).catch([]),
     bySession: z.record(z.string(), z.array(z.string())).catch({}),
+    routines: z.record(z.string(), z.array(z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      block: z.string().catch(''),
+      dosage: z.string().catch(''),
+      note: z.string().catch(''),
+    })).catch([])).catch({}),
   }).catch(emptyWarmups),
   setups: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
   coachNotes: z.record(z.string(), z.record(z.string(), z.string())).catch({}),

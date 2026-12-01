@@ -26,8 +26,10 @@ export function parseEnergy(energy: unknown, feeling?: unknown): number | null {
   return null;
 }
 
-/** Exercice d'échauffement du catalogue. */
+/** Ancien format : exercice d'échauffement du catalogue partagé (relu seulement). */
 export interface WarmupItem { id: Id; name: string; detail: string }
+/** Exercice de l'échauffement d'une séance : bloc (« Haut du corps »), dosage (« 2 × 12 »), note. */
+export interface WarmupStep { id: Id; name: string; block: string; dosage: string; note: string }
 /** Série de chauffe : jamais une performance, jamais classée PR. */
 export interface WarmupSet { reps: number; weight: number | null }
 
@@ -54,7 +56,11 @@ export type Setups = Record<Id, Record<string, string>>;
 export interface Journal {
   logs: SessionLog[];
   blockNotes: Record<IsoDate, string>;
-  warmups: { catalog: WarmupItem[]; bySession: Record<Id, Id[]> };
+  /**
+   * `routines[sessionId]` : échauffement de chaque séance, dans l'ordre.
+   * `catalog` / `bySession` : ancien format, relu seulement pour les séances sans `routines`.
+   */
+  warmups: { catalog: WarmupItem[]; bySession: Record<Id, Id[]>; routines: Record<Id, WarmupStep[]> };
   setups: Setups;
   /** Remarques du coach propres à une variante : `coachNotes[exerciseId][variantKey]` (la générale reste sur l'exercice). */
   coachNotes: Setups;
@@ -65,7 +71,7 @@ export interface Journal {
 }
 
 export const emptyJournal = (): Journal => ({
-  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {}, supersets: {},
+  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {}, routines: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {}, supersets: {},
 });
 
 /** Texte d'un exercice pour une variante (`''` si aucun) : réglage ou remarque du coach. */
@@ -124,19 +130,41 @@ export function toWarmupSets(rows: { reps: string; kg: string }[]): WarmupSet[] 
   return out;
 }
 
-/** Échauffements d'une séance : éléments du catalogue dans l'ordre choisi, ids inconnus ignorés. */
-export function warmupsForSession(j: Journal | null | undefined, sessionId: Id): WarmupItem[] {
+/**
+ * Échauffement d'une séance, dans l'ordre. Séance encore à l'ancien format (catalogue partagé) :
+ * ses éléments sont repris, le détail devient le dosage.
+ */
+export function warmupsForSession(j: Journal | null | undefined, sessionId: Id): WarmupStep[] {
   if (!j) return [];
+  const own = j.warmups.routines[sessionId];
+  if (own) return own;
   const byId = new Map(j.warmups.catalog.map((w) => [w.id, w]));
-  return (j.warmups.bySession[sessionId] ?? []).flatMap((id) => byId.get(id) ?? []);
+  return (j.warmups.bySession[sessionId] ?? []).flatMap((id) => {
+    const w = byId.get(id);
+    return w ? [{ id: w.id, name: w.name, block: '', dosage: w.detail, note: '' }] : [];
+  });
 }
 
-/** Supprime un élément du catalogue et de toutes les listes de séance. */
-export function removeWarmupItem(j: Journal, id: Id): Journal {
-  const bySession = Object.fromEntries(
-    Object.entries(j.warmups.bySession).map(([sid, ids]) => [sid, ids.filter((x) => x !== id)]),
-  );
-  return { ...j, warmups: { catalog: j.warmups.catalog.filter((w) => w.id !== id), bySession } };
+/** Enregistre l'échauffement d'une séance (vide = aucun) ; l'ancien format de cette séance est retiré. */
+export function setSessionWarmup(j: Journal, sessionId: Id, steps: WarmupStep[]): Journal {
+  const clean = steps
+    .map((s) => ({ ...s, name: s.name.trim(), block: s.block.trim(), dosage: s.dosage.trim(), note: s.note.trim() }))
+    .filter((s) => s.name !== '');
+  const bySession = Object.fromEntries(Object.entries(j.warmups.bySession).filter(([k]) => k !== sessionId));
+  return { ...j, warmups: { ...j.warmups, bySession, routines: { ...j.warmups.routines, [sessionId]: clean } } };
+}
+
+/** Détail affiché d'un exercice d'échauffement : « dosage · note ». */
+export const warmupDetail = (s: Pick<WarmupStep, 'dosage' | 'note'>): string =>
+  [s.dosage.trim(), s.note.trim()].filter((t) => t !== '').join(' · ');
+
+/** Noms et blocs déjà utilisés dans les échauffements (saisie rapide), triés. */
+export function warmupSuggestions(j: Journal | null | undefined): { names: string[]; blocks: string[] } {
+  const steps = Object.values(j?.warmups.routines ?? {}).flat();
+  const names = new Set([...steps.map((s) => s.name), ...(j?.warmups.catalog ?? []).map((w) => w.name)]);
+  const blocks = new Set(steps.map((s) => s.block).filter((b) => b !== ''));
+  const sort = (x: Set<string>) => [...x].sort((a, b) => a.localeCompare(b, 'fr'));
+  return { names: sort(names), blocks: sort(blocks) };
 }
 
 /** Compte rendu du journal tiré d'une séance terminée (exercices avec séries validées, chauffe valide, énergie ou remarque). */

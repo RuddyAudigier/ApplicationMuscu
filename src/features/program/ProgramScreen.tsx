@@ -28,7 +28,6 @@ import {
 } from './programModel';
 import styles from './ProgramScreen.module.css';
 import { SessionBuilder } from './SessionBuilder';
-import { WarmupSection } from './WarmupSection';
 import { WeekPlanSection } from './WeekPlanSection';
 
 const CYCLES: CycleId[] = ['A', 'B'];
@@ -118,6 +117,7 @@ export function ProgramScreen() {
     const isActive = active?.sessionId === session.id;
     const hidden = session.exercises.length - VISIBLE_EXERCISES;
     const title = code ? `${code} : ${session.name}` : session.name;
+    const warmupCount = warmupsForSession(journalQuery.data, session.id).length;
     return (
       <li key={session.id} className={styles.session}>
         <button
@@ -154,6 +154,11 @@ export function ProgramScreen() {
             ))}
             {hidden > 0 && (
               <span className={styles.muted}>+{hidden} exercice{hidden > 1 ? 's' : ''}</span>
+            )}
+            {warmupCount > 0 && (
+              <span className={styles.muted}>
+                Échauffement · {warmupCount} exercice{warmupCount > 1 ? 's' : ''}
+              </span>
             )}
           </span>
         </button>
@@ -307,7 +312,6 @@ export function ProgramScreen() {
 
       {sessionsQuery.data && <WeekPlanSection sessions={sessionsQuery.data} cycle={shownCycle} />}
 
-      <WarmupSection />
 
       {builder && (
         <SessionBuilder

@@ -69,7 +69,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Durée des cycles** : de **1 à 4 semaines** par demi-semaine (1 → 7 j, 1,5 → 11 j, 2 → 14 j, 2,5 → 18 j, 3 → 21 j, 3,5 → 25 j, 4 → 28 j).
 - **Reporter le prochain cycle d’une semaine** (+7 jours, sans limite) et **Annuler un report** (−7 jours). Le report ne vaut que pour le bloc en cours.
 - **Ma semaine** : une semaine type **par cycle**, réglée sous l’onglet A ou B. Pour chaque jour (lundi → dimanche) : repos ou une séance du cycle. L’accueil suit la semaine du cycle en cours.
-- **Échauffements** : catalogue d’échauffements généraux (nom + détail, ex. « Rotations d’épaules » / « 2 × 15 avec élastique »). Chaque séance choisit les siens dans le constructeur de séance.
+- **Échauffement de chaque séance**, construit dans « Modifier la séance » comme la séance elle-même : exercices dans l’ordre, chacun avec **bloc** (« Haut du corps »), **dosage** (« 2 × 12 ») et **note** ; groupés par bloc ; ajouter, modifier (toucher la ligne), monter / descendre, retirer. Noms et blocs déjà utilisés proposés à la saisie. La carte de la séance indique « Échauffement · N exercices ».
 
 ### Séance en cours
 
@@ -82,7 +82,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Variante** : rangée de puces sous le nom de l’exercice. **Mon énergie** : pile de 10 segments à toucher (1 = faible, proche de la blessure ; 10 = je vais forcément PR) ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
 - **Ressenti sur l’exercice** (remarque de séance, propre à ce jour) : texte libre, repris dans le compte rendu, le PDF, l’image et le bilan du bloc.
 - **État général** : texte libre, modifiable pendant la séance et dans le compte rendu.
-- **Échauffement** : bloc à cocher en tête de séance (choisi dans Programme). **Séries de chauffe** par exercice (« + Série de chauffe », reps × kg) : séparées des séries de travail, jamais comparées aux records, **jamais enregistrées comme performances**.
+- **Échauffement** : à cocher en tête de séance, groupé par bloc, dosage et note sous chaque exercice (réglé dans Programme). **Séries de chauffe** par exercice (« + Série de chauffe », reps × kg) : séparées des séries de travail, jamais comparées aux records, **jamais enregistrées comme performances**.
 - **Glisser à gauche ou à droite** passe à l’exercice suivant ou précédent ; le bouton « Exercice suivant › » reste.
 - **Séries modulables** : ajouter ou retirer des séries.
 - **Superset** (réglé dans le Programme) : pastille « SUPERSET avec … » sous le nom (un toucher passe au partenaire). Après **Valider**, l’écran bascule sur l’autre exercice : une série de chaque en alternance. Quand le partenaire n’a plus de série (fini ou « Arrêter à N séries »), l’exercice continue seul.
@@ -296,7 +296,7 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | --- | --- | --- |
 | 1 | `scripts/sql/2026-11-23_cycles.sql` | `sessions.cycle` (A ou B), table `cycle_state` (cycle en cours, début, durée), `session_exercises.position` (ordre des exercices). |
 | 2 | `scripts/sql/2026-11-24_week_plan.sql` | Table `week_plan` : une semaine type par cycle, décalages et sauts. Convertit l’ancien format en planning vide. |
-| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, catalogue d’échauffements ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
+| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, échauffement de chaque séance (`warmups.routines`) ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 
 `scripts/sql/reset_complet.sql` repart de zéro et **inclut déjà toutes ces migrations**.

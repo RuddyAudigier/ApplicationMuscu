@@ -1,5 +1,5 @@
 import { todayIso } from './dates';
-import { parseEnergy, type WarmupItem } from './journal';
+import { parseEnergy, warmupDetail, type WarmupStep } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, IsoDateTime, Performance, PerformanceInput, Session, Variant } from './model';
 import { normalizeVariantName } from './names';
 import { parseReps, parseRpe, parseWeight } from './numbers';
@@ -26,8 +26,8 @@ export interface WorkoutExercise {
 }
 /** Série de chauffe en saisie (texte brut). */
 export interface WarmupSetEntry { reps: string; kg: string }
-/** Élément d'échauffement général de la séance, à cocher. */
-export interface WarmupEntry { name: string; detail: string; done: boolean }
+/** Élément d'échauffement général de la séance, à cocher ; `block` = groupe affiché (« Haut du corps »). */
+export interface WarmupEntry { name: string; detail: string; done: boolean; block: string }
 export interface WorkoutState {
   version: 2; sessionId: Id; sessionName: string; cycle: CycleId | null; date: IsoDate; startedAt: IsoDateTime;
   exercises: WorkoutExercise[];
@@ -100,7 +100,7 @@ export function startWorkout(
   session: Session,
   exercises: Exercise[],
   now: Date,
-  warmup: WarmupItem[] = [],
+  warmup: WarmupStep[] = [],
   supersets: SupersetPair[] = [],
 ): WorkoutState {
   const pairs = validPairs(session.exercises.map((e) => e.exerciseId), supersets);
@@ -112,7 +112,7 @@ export function startWorkout(
     date: todayIso(now),
     startedAt: now.toISOString(),
     mood: '',
-    warmup: warmup.map((w) => ({ name: w.name, detail: w.detail, done: false })),
+    warmup: warmup.map((w) => ({ name: w.name, detail: warmupDetail(w), done: false, block: w.block })),
     exercises: session.exercises.map((se) => ({
       ...buildExercise(se.exerciseId, se.name, se.series, exercises.find((e) => e.id === se.exerciseId)),
       superset: partnerOf(pairs, se.exerciseId),
@@ -340,7 +340,12 @@ export function parseWorkoutState(raw: unknown): WorkoutState | null {
   return {
     ...r,
     mood: isString(r.mood) ? (r.mood as string) : '',
-    warmup: Array.isArray(r.warmup) ? ((r.warmup as unknown[]).filter(isWarmupEntry) as WarmupEntry[]) : [],
+    warmup: Array.isArray(r.warmup)
+      ? (r.warmup as unknown[]).filter(isWarmupEntry).map((w) => {
+          const e = w as WarmupEntry;
+          return { ...e, block: isString(e.block) ? e.block : '' };
+        })
+      : [],
     exercises: r.exercises.map(({ feeling, ...e }) => ({
       ...e,
       energy: parseEnergy(e.energy, feeling),
