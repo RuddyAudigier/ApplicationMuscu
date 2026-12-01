@@ -182,3 +182,8 @@
 .postpone > button {
   flex: 1;
 }
+
+.supersetMark {
+  color: var(--color-accent);
+  font-weight: var(--weight-semibold);
+}

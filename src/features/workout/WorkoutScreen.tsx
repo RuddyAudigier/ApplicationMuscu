@@ -7,6 +7,7 @@ import { buildReport, type ReportPrKind } from '@/domain/report';
 import { variantLabel } from '@/domain/variants';
 import {
   canValidate,
+  supersetNext,
   targetForReps,
   toPerformanceInputs,
   type SerieEntry,
@@ -537,10 +538,14 @@ function WorkoutView() {
       });
       if (!ok) return;
     }
+    const partner = supersetNext(state, current);
     dispatch({ type: 'stopExercise', ex: current });
-    if (current < total - 1) setExIdx(current + 1);
+    // Superset : le partenaire continue seul.
+    if (partner !== null) setExIdx(partner);
+    else if (current < total - 1) setExIdx(current + 1);
   };
   const name = exercise?.name ?? we.name;
+  const supersetIdx = we.superset === null ? -1 : state.exercises.findIndex((e, k) => k !== current && e.exerciseId === we.superset);
 
   return (
     <div className={styles.screen}>
@@ -548,6 +553,19 @@ function WorkoutView() {
       {dataBanner}
 
       <h1 className={styles.title}>{name}</h1>
+      {supersetIdx >= 0 && (
+        <button
+          type="button"
+          className={styles.superset}
+          onClick={() => {
+            setExIdx(supersetIdx);
+          }}
+        >
+          <span className={styles.supersetTag}>Superset</span>
+          <span>avec {state.exercises[supersetIdx]?.name}</span>
+          <Icon name="chevron" size={16} />
+        </button>
+      )}
 
       {warmupSection}
 
@@ -706,13 +724,16 @@ function WorkoutView() {
           }}
           onValidate={() => {
             cancelFill();
-            focusAfterLast.current = we.series.every((s, i) => i === serieIdx || s.validated);
+            // Superset : une série de chaque en alternance, tant que le partenaire a des séries à faire.
+            const partner = canValidate(serie) ? supersetNext(state, current) : null;
+            focusAfterLast.current = partner === null && we.series.every((s, i) => i === serieIdx || s.validated);
             dispatch({
               type: 'validate',
               ex: current,
               serie: serieIdx,
               at: new Date().toISOString(),
             });
+            if (partner !== null) setExIdx(partner);
           }}
           stopLabel={doneCount > 0 ? `Arrêter à ${seriesWord(doneCount)}` : null}
           onStop={() => {

@@ -245,6 +245,7 @@ export function reportFromHistory(
         name: list[0]?.exerciseName ?? entry?.name ?? key,
         plannedSeries: list.length,
         stoppedEarly: false,
+        superset: null,
         energy: entry?.energy ?? null,
         note: entry?.note ?? '',
         warmupSets: (entry?.warmupSets ?? []).map((w) => ({ reps: String(w.reps), kg: w.weight === null ? '' : String(w.weight) })),

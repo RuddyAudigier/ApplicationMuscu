@@ -4,6 +4,7 @@ import type { CycleId, Exercise, Id, IsoDate, IsoDateTime, Performance, Performa
 import { normalizeVariantName } from './names';
 import { parseReps, parseRpe, parseWeight } from './numbers';
 import { bestByReps, paretoMask } from './perfTable';
+import { partnerOf, validPairs, type SupersetPair } from './supersets';
 import { DEFAULT_VARIANT, getDefaultVariant } from './variants';
 
 export interface SerieTarget { reps: number; weight: number | null }
@@ -20,6 +21,8 @@ export interface WorkoutExercise {
   note: string;
   /** Séries de chauffe (jamais des performances : ni classées, ni envoyées). */
   warmupSets: WarmupSetEntry[];
+  /** Partenaire de superset (exerciseId) : une série de chaque en alternance ; `null` sinon. */
+  superset: Id | null;
 }
 /** Série de chauffe en saisie (texte brut). */
 export interface WarmupSetEntry { reps: string; kg: string }
@@ -81,6 +84,7 @@ const buildExercise = (exerciseId: Id, name: string, series: number, exercise: E
   energy: null,
   note: '',
   warmupSets: [],
+  superset: null,
   series: Array.from({ length: series }, () => emptySerie(defaultKey(exercise))),
 });
 
@@ -97,7 +101,9 @@ export function startWorkout(
   exercises: Exercise[],
   now: Date,
   warmup: WarmupItem[] = [],
+  supersets: SupersetPair[] = [],
 ): WorkoutState {
+  const pairs = validPairs(session.exercises.map((e) => e.exerciseId), supersets);
   return {
     version: 2,
     sessionId: session.id,
@@ -107,9 +113,10 @@ export function startWorkout(
     startedAt: now.toISOString(),
     mood: '',
     warmup: warmup.map((w) => ({ name: w.name, detail: w.detail, done: false })),
-    exercises: session.exercises.map((se) =>
-      buildExercise(se.exerciseId, se.name, se.series, exercises.find((e) => e.id === se.exerciseId)),
-    ),
+    exercises: session.exercises.map((se) => ({
+      ...buildExercise(se.exerciseId, se.name, se.series, exercises.find((e) => e.id === se.exerciseId)),
+      superset: partnerOf(pairs, se.exerciseId),
+    })),
   };
 }
 
@@ -214,9 +221,17 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       const added = buildExercise(exercise.id, exercise.name, action.series ?? DEFAULT_SERIES, exercise);
       return { ...state, exercises: [...state.exercises, added] };
     }
-    case 'removeExercise':
-      if (!state.exercises[action.ex]) return state;
-      return { ...state, exercises: state.exercises.filter((_, i) => i !== action.ex) };
+    case 'removeExercise': {
+      const removed = state.exercises[action.ex];
+      if (!removed) return state;
+      // Le partenaire de superset continue seul.
+      return {
+        ...state,
+        exercises: state.exercises
+          .filter((_, i) => i !== action.ex)
+          .map((e) => (e.superset !== null && e.superset === removed.exerciseId ? { ...e, superset: null } : e)),
+      };
+    }
     case 'setDate':
       return { ...state, date: action.date };
     case 'setMood':
@@ -315,8 +330,8 @@ export function parseWorkoutState(raw: unknown): WorkoutState | null {
   if (!isWorkoutState(raw)) return null;
   const r = { ...(raw as object) } as Omit<WorkoutState, 'mood' | 'exercises' | 'warmup'> & {
     form?: unknown; mood?: unknown; warmup?: unknown;
-    exercises: (Omit<WorkoutExercise, 'energy' | 'note' | 'warmupSets'> & {
-      energy?: unknown; feeling?: unknown; note?: unknown; warmupSets?: unknown;
+    exercises: (Omit<WorkoutExercise, 'energy' | 'note' | 'warmupSets' | 'superset'> & {
+      energy?: unknown; feeling?: unknown; note?: unknown; warmupSets?: unknown; superset?: unknown;
     })[];
   };
   // Séances sauvegardées avant l'état du jour : champs absents → valeurs par défaut ;
@@ -331,6 +346,19 @@ export function parseWorkoutState(raw: unknown): WorkoutState | null {
       energy: parseEnergy(e.energy, feeling),
       note: isString(e.note) ? (e.note as string) : '',
       warmupSets: Array.isArray(e.warmupSets) ? ((e.warmupSets as unknown[]).filter(isWarmupSet) as WarmupSetEntry[]) : [],
+      superset: isString(e.superset) ? (e.superset as string) : null,
     })),
   };
+}
+
+/**
+ * Superset : index du partenaire de l'exercice `ex` s'il lui reste une série à faire
+ * (non arrêté), sinon `null` (l'exercice continue seul).
+ */
+export function supersetNext(state: WorkoutState, ex: number): number | null {
+  const partner = state.exercises[ex]?.superset;
+  if (!partner) return null;
+  const i = state.exercises.findIndex((e, k) => k !== ex && e.exerciseId === partner);
+  const p = state.exercises[i];
+  return p && !p.stoppedEarly && p.series.some((s) => !s.validated) ? i : null;
 }

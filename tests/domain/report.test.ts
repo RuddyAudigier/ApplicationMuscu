@@ -17,7 +17,7 @@ const serie = (reps: number, kg: number, over: Partial<SerieEntry> = {}): SerieE
   variantKey: 'v-tng', reps: String(reps), kg: String(kg), rpe: 9, target: null, validated: true, validatedAt: null, ...over,
 });
 const wex = (series: SerieEntry[], over: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
-  exerciseId: 'bench', name: 'Développé couché', plannedSeries: 3, stoppedEarly: false, energy: null, note: '', warmupSets: [], series, ...over,
+  exerciseId: 'bench', name: 'Développé couché', plannedSeries: 3, stoppedEarly: false, energy: null, note: '', warmupSets: [], superset: null, series, ...over,
 });
 const state = (exs: WorkoutExercise[], over: Partial<WorkoutState> = {}): WorkoutState => ({
   version: 2, sessionId: 's1', sessionName: 'Haut A', cycle: 'A', date: '2026-11-23', startedAt: START.toISOString(),

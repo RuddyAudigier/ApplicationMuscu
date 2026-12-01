@@ -52,6 +52,7 @@ export const journalSchema = z.object({
   }).catch(emptyWarmups),
   setups: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
   coachNotes: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
+  supersets: z.record(z.string(), z.array(z.tuple([z.string(), z.string()])).catch([])).catch({}),
   // Une entrée illisible est ignorée seule (jamais tout le sommeil).
   sleep: z.record(z.string(), z.unknown()).catch({}).transform((rec) =>
     Object.fromEntries(Object.entries(rec).flatMap(([d, raw]) => {

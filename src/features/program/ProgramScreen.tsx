@@ -4,7 +4,8 @@ import { useCycleState, useExercises, useJournal, usePerformances, useSaveCycleS
 import { cancelPostpone, canCancelPostpone, canSetCycleLength, cycleStatus, defaultCycleState, postponeCycle, setCycleLength } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import type { CycleId, CycleState, Session } from '@/domain/model';
-import { warmupsForSession } from '@/domain/journal';
+import { supersetsForSession, warmupsForSession } from '@/domain/journal';
+import { partnerOf } from '@/domain/supersets';
 import { startWorkout } from '@/domain/workout';
 import {
   isJournalSettled,
@@ -84,7 +85,7 @@ export function ProgramScreen() {
   const launch = (session: Session) => {
     if (!exercisesQuery.isSuccess || !canStart) return;
     saveActiveWorkout(
-      startWorkout(session, exercisesQuery.data, new Date(), warmupsForSession(journalQuery.data, session.id)),
+      startWorkout(session, exercisesQuery.data, new Date(), warmupsForSession(journalQuery.data, session.id), supersetsForSession(journalQuery.data, session.id)),
     );
     // Le dernier compte rendu reste visible jusqu'au démarrage de la séance suivante : on le rattrape d'abord.
     pushPendingReport();
@@ -142,7 +143,12 @@ export function ProgramScreen() {
             {session.exercises.length === 0 && <span className={styles.muted}>Aucun exercice</span>}
             {session.exercises.slice(0, VISIBLE_EXERCISES).map((e) => (
               <span key={e.exerciseId} className={styles.exercise}>
-                <span>{e.name}</span>{' '}
+                <span>
+                  {e.name}
+                  {partnerOf(supersetsForSession(journalQuery.data, session.id), e.exerciseId) !== null && (
+                    <span className={styles.supersetMark}> · superset</span>
+                  )}
+                </span>{' '}
                 <span className={styles.muted}>{seriesLabel(e.series)}</span>{' '}
               </span>
             ))}

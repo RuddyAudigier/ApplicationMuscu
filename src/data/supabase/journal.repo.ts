@@ -37,11 +37,12 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
       }
       const row = data as { logs: unknown; block_notes: unknown; warmups: unknown };
       const extra = (typeof row.warmups === 'object' && row.warmups !== null ? row.warmups : {}) as Partial<
-        Record<'setups' | 'coachNotes' | 'sleep' | 'naps', unknown>
+        Record<'setups' | 'coachNotes' | 'sleep' | 'naps' | 'supersets', unknown>
       >;
       return parseJournal({
         logs: row.logs, blockNotes: row.block_notes, warmups: row.warmups,
         setups: extra.setups, coachNotes: extra.coachNotes, sleep: extra.sleep, naps: extra.naps,
+        supersets: extra.supersets,
       });
     },
 
@@ -51,9 +52,9 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
         id: SINGLETON_ID,
         logs: j.logs,
         block_notes: j.blockNotes,
-        // Réglages, remarques du coach par variante, nuits et siestes rangés dans la colonne JSON
+        // Réglages, remarques du coach par variante, nuits, siestes et supersets rangés dans la colonne JSON
         // `warmups` : aucune migration SQL.
-        warmups: { ...j.warmups, setups: j.setups, coachNotes: j.coachNotes, sleep: j.sleep, naps: j.naps },
+        warmups: { ...j.warmups, setups: j.setups, coachNotes: j.coachNotes, sleep: j.sleep, naps: j.naps, supersets: j.supersets },
         updated_at: new Date().toISOString(),
       }], { onConflict: 'id' }), ctx);
       if (!error) return;

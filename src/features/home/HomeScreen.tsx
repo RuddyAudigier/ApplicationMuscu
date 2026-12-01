@@ -8,7 +8,7 @@ import { formatWeight } from '@/domain/numbers';
 import { latestPrs } from '@/domain/records';
 import { plural } from '@/domain/text';
 import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
-import { warmupsForSession } from '@/domain/journal';
+import { supersetsForSession, warmupsForSession } from '@/domain/journal';
 import { startWorkout, type WorkoutState } from '@/domain/workout';
 import { hasSchedule } from '@/domain/planning';
 import { SleepHomeCard } from '@/features/sleep';
@@ -311,7 +311,7 @@ export function HomeScreen() {
   // Démarrage direct, avec le nombre de séries prévu dans le programme.
   const start = (session: Session, exercises: Exercise[]): void => {
     saveActiveWorkout(
-      startWorkout(session, exercises, new Date(), warmupsForSession(journalQuery.data, session.id)),
+      startWorkout(session, exercises, new Date(), warmupsForSession(journalQuery.data, session.id), supersetsForSession(journalQuery.data, session.id)),
     );
     // Le dernier compte rendu reste visible jusqu'à la séance suivante : on le rattrape d'abord.
     pushPendingReport();

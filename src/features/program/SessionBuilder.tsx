@@ -2,7 +2,9 @@ import { useId, useMemo, useState } from 'react';
 import { useDeleteSession, useExercises, useJournal, useSaveSession, useSessions } from '@/data/queries';
 import type { CycleId, Exercise, Id, Session } from '@/domain/model';
 import { normalizeSearch } from '@/domain/names';
-import { Button, ConfirmDialog, Field, Icon, IconButton, SectionTitle, Segmented, Sheet, useToast } from '@/ui';
+import { supersetsForSession } from '@/domain/journal';
+import { togglePair, validPairs, type SupersetPair } from '@/domain/supersets';
+import { Button, ConfirmDialog, cx, Field, Icon, IconButton, SectionTitle, Segmented, Sheet, useToast } from '@/ui';
 import { loadActiveWorkout, saveActiveWorkout, useJournalSync } from '@/features/workout';
 import { DEFAULT_SERIES, MAX_SERIES, MIN_SERIES, isDuplicateName } from './programModel';
 import styles from './SessionBuilder.module.css';
@@ -65,6 +67,16 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
     ...warmupIds.flatMap((id) => catalog.find((w) => w.id === id) ?? []),
     ...catalog.filter((w) => !warmupIds.includes(w.id)),
   ];
+
+  // Supersets : `null` = non touchés (valeur du journal), toujours ramenés à l'ordre courant.
+  const [pickedPairs, setPickedPairs] = useState<SupersetPair[] | null>(null);
+  const order = items.map((i) => i.exerciseId);
+  const pairs = validPairs(order, pickedPairs ?? (session ? supersetsForSession(journalQuery.data, session.id) : []));
+  const pairedWithNext = (index: number): boolean => {
+    const a = order[index];
+    return pairs.some(([x, y]) => x === a && y === order[index + 1]);
+  };
+  const inPair = (id: Id): boolean => pairs.some(([x, y]) => x === id || y === id);
 
   const toggleWarmup = (id: Id) => {
     setPickedWarmup(warmupIds.includes(id) ? warmupIds.filter((x) => x !== id) : [...warmupIds, id]);
@@ -138,19 +150,30 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
             toast.show(session ? 'Séance modifiée.' : 'Séance créée.', 'success');
             onClose();
           };
-          if (pickedWarmup === null) {
+          // Supersets relus dans l'ordre enregistré : une paire plus consécutive est retirée.
+          const savedPairs = validPairs(order, pairs);
+          const storedPairs = session ? supersetsForSession(journalQuery.data, session.id) : [];
+          const pairsChanged = JSON.stringify(savedPairs) !== JSON.stringify(storedPairs);
+          if (pickedWarmup === null && !pairsChanged) {
             finish();
             return;
           }
           setSyncing(true);
-          void syncJournal((j) => ({
-            ...j,
-            warmups: { ...j.warmups, bySession: { ...j.warmups.bySession, [saved.id]: pickedWarmup } },
-          })).then((ok) => {
+          void syncJournal((j) => {
+            const supersets = Object.fromEntries(Object.entries(j.supersets).filter(([k]) => k !== saved.id));
+            if (savedPairs.length > 0) supersets[saved.id] = savedPairs;
+            return {
+              ...j,
+              supersets,
+              warmups: pickedWarmup === null
+                ? j.warmups
+                : { ...j.warmups, bySession: { ...j.warmups.bySession, [saved.id]: pickedWarmup } },
+            };
+          }).then((ok) => {
             setSyncing(false);
             if (ok) finish();
             else {
-              toast.show('Séance enregistrée, mais pas son échauffement. Modifie la séance pour réessayer.', 'error');
+              toast.show('Séance enregistrée, mais pas son échauffement ni ses supersets. Modifie la séance pour réessayer.', 'error');
               onClose();
             }
           });
@@ -224,7 +247,10 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
             ) : (
               <ol className={styles.items}>
                 {items.map((item, index) => (
-                  <li key={item.exerciseId} className={styles.item}>
+                  <li
+                    key={item.exerciseId}
+                    className={cx(styles.item, inPair(item.exerciseId) && styles.itemPaired)}
+                  >
                     <div className={styles.itemHead}>
                       <span className={styles.itemIndex} aria-hidden="true">{index + 1}</span>
                       <span className={styles.itemName}>{item.name}</span>
@@ -250,6 +276,18 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
                       value={String(item.series)}
                       onChange={(v) => { setSeries(index, Number(v)); }}
                     />
+                    {index < items.length - 1 && (
+                      <button
+                        type="button"
+                        className={cx(styles.link, pairedWithNext(index) && styles.linkOn)}
+                        aria-pressed={pairedWithNext(index)}
+                        onClick={() => { setPickedPairs(togglePair(order, pairs, index)); }}
+                      >
+                        {pairedWithNext(index)
+                          ? `Superset avec ${items[index + 1]?.name ?? ''} · délier`
+                          : `Superset avec ${items[index + 1]?.name ?? ''}`}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ol>

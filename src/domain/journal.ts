@@ -1,5 +1,6 @@
 import type { CycleId, Id, IsoDate } from './model';
 import type { Nap, Night } from './sleep';
+import type { SupersetPair } from './supersets';
 import { parseReps, parseWeight } from './numbers';
 import type { Report } from './report';
 import type { WorkoutState } from './workout';
@@ -59,10 +60,12 @@ export interface Journal {
   coachNotes: Setups;
   sleep: Record<IsoDate, Night>;
   naps: Record<IsoDate, Nap[]>;
+  /** Supersets par séance : paires d'exercices consécutifs (`supersets[sessionId]`). */
+  supersets: Record<Id, SupersetPair[]>;
 }
 
 export const emptyJournal = (): Journal => ({
-  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {},
+  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {}, supersets: {},
 });
 
 /** Texte d'un exercice pour une variante (`''` si aucun) : réglage ou remarque du coach. */
@@ -175,4 +178,9 @@ export function applyReportEdits(log: SessionLog, report: Report): SessionLog {
       return r ? { ...e, energy: r.energy, note: r.note } : e;
     }),
   };
+}
+
+/** Supersets d'une séance (paires d'exercices consécutifs), `[]` si aucun. */
+export function supersetsForSession(j: Journal | null | undefined, sessionId: Id): SupersetPair[] {
+  return j?.supersets[sessionId] ?? [];
 }

@@ -63,6 +63,8 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Programme
 
+- **Supersets** : dans le constructeur de séance, bouton « Superset avec … » entre deux exercices consécutifs (un exercice dans un seul superset, barre citron à gauche des exercices liés ; retoucher délie). La carte de la séance indique « · superset ». Rangés dans le journal (sans migration) ; une paire qui n’est plus consécutive après un déplacement est retirée.
+
 - Onglets **A** / **B** : séances de chaque cycle et leurs exercices, démarrage d’une séance depuis la liste.
 - **Durée des cycles** : de **1 à 4 semaines** par demi-semaine (1 → 7 j, 1,5 → 11 j, 2 → 14 j, 2,5 → 18 j, 3 → 21 j, 3,5 → 25 j, 4 → 28 j).
 - **Reporter le prochain cycle d’une semaine** (+7 jours, sans limite) et **Annuler un report** (−7 jours). Le report ne vaut que pour le bloc en cours.
@@ -83,6 +85,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Échauffement** : bloc à cocher en tête de séance (choisi dans Programme). **Séries de chauffe** par exercice (« + Série de chauffe », reps × kg) : séparées des séries de travail, jamais comparées aux records, **jamais enregistrées comme performances**.
 - **Glisser à gauche ou à droite** passe à l’exercice suivant ou précédent ; le bouton « Exercice suivant › » reste.
 - **Séries modulables** : ajouter ou retirer des séries.
+- **Superset** (réglé dans le Programme) : pastille « SUPERSET avec … » sous le nom (un toucher passe au partenaire). Après **Valider**, l’écran bascule sur l’autre exercice : une série de chaque en alternance. Quand le partenaire n’a plus de série (fini ou « Arrêter à N séries »), l’exercice continue seul.
 - Détection en direct de chaque série validée : PR charge, PR reps, hybride, égalé, en dessous, prise de données (pastille « Prise de données », comptée comme un PR).
 - « Arrêter à N séries » termine un exercice plus tôt : seul le nombre de séries faites est affiché.
 - **Valider** enregistre la série. Corriger ou supprimer une série validée, retirer un exercice, abandonner la séance, choisir la date (saisie d’une séance passée).
@@ -293,7 +296,7 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | --- | --- | --- |
 | 1 | `scripts/sql/2026-11-23_cycles.sql` | `sessions.cycle` (A ou B), table `cycle_state` (cycle en cours, début, durée), `session_exercises.position` (ordre des exercices). |
 | 2 | `scripts/sql/2026-11-24_week_plan.sql` | Table `week_plan` : une semaine type par cycle, décalages et sauts. Convertit l’ancien format en planning vide. |
-| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, catalogue d’échauffements ; réglages et remarques du coach par variante, nuits et siestes (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
+| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, catalogue d’échauffements ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 
 `scripts/sql/reset_complet.sql` repart de zéro et **inclut déjà toutes ces migrations**.
