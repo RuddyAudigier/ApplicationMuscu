@@ -1,0 +1,29 @@
+# Changements à faire
+
+Liste des évolutions demandées, pas encore codées dans l'application.
+
+## 1. Échelle d'énergie de 1 à 10 par exercice (remplace les états)
+
+Demande : retirer partout « Fatigué / Motivé / Énergique / Mou » (l'état de chaque exercice) et le remplacer par une **pile d'énergie de 1 à 10**.
+
+- **10** : je vais forcément faire un PR, je me sens bouillant.
+- **1** : je me sens faible, proche de la blessure ou blessé.
+
+À faire :
+
+- **Séance** : sous la rangée « Variante », une pile de 10 segments à toucher (« Mon énergie », valeur « 8/10 ») ; retoucher la valeur l'efface. Couleur selon le niveau : 1–3 orange (alerte), 4–7 neutre, 8–10 citron. Rappel sous la pile : « 10 : je vais forcément PR · 1 : faible, proche de la blessure ».
+- **Compte rendu et PDF** : « Squat · Énergie 8/10 » à la place de l'état ; la pile reste modifiable depuis l'écran du compte rendu.
+- **Bilan du bloc** : énergie moyenne par exercice (« 7,5/10 ») et moyenne du bloc, à la place du décompte des états.
+- **Données déjà saisies** : conversion des anciens états — Mou → 2, Fatigué → 3, Motivé → 7, Énergique → 9.
+- **Inchangé** : le choix « Frais / Fatigué » au démarrage de la séance (forme du jour, pas l'état d'un exercice).
+- README à mettre à jour.
+
+Un début de modification (domaine et stockage seulement) est gardé dans `.superpowers/energie-partiel.patch`, non appliqué.
+
+## 2. Image récap à envoyer au coach
+
+Maquette validée : https://claude.ai/artifact/22Uh6ZDfRP3a4SkZWMz5xn
+
+- Générer en fin de séance une image (1080 × 1920) à partager au coach, au format de la maquette : en-tête (date, durée, cycle, nom de séance), tuiles PR / séries / exercices, forme du jour, état général, échauffement (cadre en pointillés), une carte par exercice avec variante, pile d'énergie, ligne « Chauffe » et séries (reps × kg, RPE, PR charge / reps / hybride, égalé).
+- La tuile « semaine 1/2 » est retirée.
+- Reste à décider : séance de plus de 3–4 exercices (tout en plus petit, ou plusieurs images).
