@@ -28,7 +28,8 @@ Maquette validée : https://claude.ai/artifact/22Uh6ZDfRP3a4SkZWMz5xn
 - La tuile « semaine 1/2 » est retirée.
 - **Prise de données** = un PR (première série à ce nombre de reps ou avec cette variante) : même pastille que les PR (pleine, citron), libellé « Prise de données », comptée dans le total des PR (« 4 PR (dont 1 prise de données) »). À appliquer aussi dans l'app (séance, compte rendu, PDF, bilan) : aujourd'hui elle est classée à part.
 - Ne plus écrire « 2 séries sur 3 » ni « fatigué » quand un exercice est arrêté plus tôt (compte rendu, PDF, image) : le nombre de séries faites suffit.
-- Reste à décider : séance de plus de 3–4 exercices (tout en plus petit, ou plusieurs images).
+- **Tous les exercices dans l'image** (décidé) : une carte détaillée par exercice, l'image s'allonge autant que nécessaire (largeur fixe 1080 px), pas de « suite dans le PDF ».
+- Ordre dans chaque carte : nom + variante + énergie, puis le réglage (petit, gris), puis les chauffes une par ligne (« CH. 10 × 40 kg », gris clair, entre deux filets), puis les séries effectives (blanc, gras), puis le ressenti (encadré, étiquette orange).
 
 ## 3. Remarques de standardisation et remarques de séance
 
