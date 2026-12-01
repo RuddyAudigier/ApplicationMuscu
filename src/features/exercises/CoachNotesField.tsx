@@ -63,8 +63,8 @@ export function CoachNotesField({ exercise }: { exercise: Exercise }) {
     <div className={styles.notesBlock}>
       <Field
         as="textarea"
-        label="Remarques du coach"
-        hint="Affichées en séance."
+        label="Remarques du coach — général"
+        hint="Affichées en séance, avant celles de la variante."
         rows={2}
         value={text}
         placeholder="Consignes d’exécution, tempo, points de vigilance…"

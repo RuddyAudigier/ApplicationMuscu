@@ -6,12 +6,12 @@
 export interface PdfTableSection {
   /** Titre de la section (nom de l'exercice). */
   heading: string;
-  /** Légende à droite du titre (« 3 séries · fatigué »). */
+  /** Légende à droite du titre (« 3 séries »). */
   caption: string;
   /** Lignes du tableau, une cellule par colonne. */
   rows: string[][];
-  /** Ligne atténuée sous le tableau (séries de chauffe), `null` si aucune. */
-  note?: string | null;
+  /** Lignes atténuées sous le tableau (réglage, chauffe, ressenti), vide si aucune. */
+  notes?: string[];
 }
 
 export interface PdfReportModel {
@@ -188,12 +188,12 @@ export async function buildPdf(model: PdfReportModel): Promise<Blob> {
       });
       y += height;
     }
-    if (section.note) {
-      // Chauffe : italique atténué, clairement distinct des séries de travail.
+    for (const note of section.notes ?? []) {
+      // Réglage, chauffe, ressenti : italique atténué, clairement distinct des séries de travail.
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(9);
       doc.setTextColor(...MUTED);
-      const lines = split(section.note, CONTENT_W - 2);
+      const lines = split(note, CONTENT_W - 2);
       ensure(LINE_H * lines.length + 2);
       doc.text(lines, MARGIN + 1, y + 1);
       y += LINE_H * lines.length + 2;

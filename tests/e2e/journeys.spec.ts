@@ -27,7 +27,7 @@ test('1. séance A1 : cible choisie dans « Mes records », arrêt à 2 séries,
   await fillSerie(page, '6', '95', '9');
   await expect(page.getByRole('list', { name: 'Séries faites' }).getByRole('listitem')).toHaveCount(2);
 
-  await page.getByRole('button', { name: 'Fatigué ? Arrêter à 2 séries' }).click();
+  await page.getByRole('button', { name: 'Arrêter à 2 séries' }).click();
   await expect(page.getByRole('heading', { name: 'Squat', level: 1 })).toBeVisible();
 
   await page.getByRole('button', { name: 'Terminer', exact: true }).click();
@@ -101,7 +101,7 @@ test('5. hors ligne au moment de terminer : rien n’est perdu, la séance arriv
   await todayCard(page).click();
   await expect(page.getByRole('heading', { name: BENCH, level: 1 })).toBeVisible();
   await fillSerie(page, '2', '107,5', '10');
-  await page.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }).click();
+  await page.getByRole('button', { name: 'Arrêter à 1 série' }).click();
 
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Terminer', exact: true }).click();

@@ -1,8 +1,8 @@
 import type { Exercise, Performance, Variant } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
-import { buildReport } from '@/domain/report';
+import { classifyWorkout, type ReportPrKind } from '@/domain/report';
 import { normalizeVariants } from '@/domain/variants';
-import { canValidate, type WorkoutState } from '@/domain/workout';
+import type { WorkoutState } from '@/domain/workout';
 
 /** Clé de variante d'une série (même règle que le domaine) : id si connu, sinon nom. */
 export const variantKeyOf = (v: Variant): string => v.id ?? v.name;
@@ -18,7 +18,7 @@ export const variantsOf = (exercise: Exercise | undefined, exerciseId: string): 
 /**
  * Signature des seules séries validées (+ en-tête de séance utile au compte rendu).
  * Les séries en cours de saisie y sont vidées : taper reps/kg ne la change pas.
- * `JSON.parse` de la signature redonne un `WorkoutState` équivalent pour `livePrFlags`.
+ * `JSON.parse` de la signature redonne un `WorkoutState` équivalent pour `livePrKinds`.
  */
 export function prSignature(state: WorkoutState): string {
   return JSON.stringify({
@@ -27,6 +27,9 @@ export function prSignature(state: WorkoutState): string {
     warmup: [],
     exercises: state.exercises.map((we) => ({
       ...we,
+      // Énergie et remarque de séance n'influent pas non plus : taper une remarque ne recalcule rien.
+      energy: null,
+      note: '',
       warmupSets: [],
       series: we.series.map((s) =>
         s.validated
@@ -38,25 +41,17 @@ export function prSignature(state: WorkoutState): string {
 }
 
 /**
- * Badges PR en direct : `flags[ex][serie]`.
+ * Badges PR en direct : `kinds[ex][serie]` = type de PR (prise de données comprise), `null` sinon.
  *
- * Calculés par `buildReport` lui-même (ordre réel de validation, séries précédentes de la séance,
- * historique antérieur au début de séance) : le badge en direct et le compte rendu concordent
- * toujours. `history` ne contient pas encore cette séance (elle n'est envoyée qu'à « Terminer »).
+ * Calculés par le classement du compte rendu lui-même (ordre réel de validation, séries précédentes
+ * de la séance, historique antérieur au début de séance) : le badge en direct et le compte rendu
+ * concordent toujours. `history` ne contient pas encore cette séance (envoyée à « Terminer »).
  */
-export function livePrFlags(state: WorkoutState, history: Performance[], exercises: Exercise[]): boolean[][] {
-  const report = buildReport(state, history, exercises);
-  const flags = state.exercises.map((we) => we.series.map(() => false));
-  // buildReport ne garde, dans l'ordre de la séance, que les exercices ayant une série valide.
-  let k = 0;
-  state.exercises.forEach((we, ex) => {
-    if (!we.series.some((s) => s.validated && canValidate(s))) return;
-    const reported = report.exercises[k];
-    k += 1;
-    for (const s of reported?.series ?? []) {
-      const row = flags[ex];
-      if (row && s.isPr) row[s.n - 1] = true;
-    }
+export function livePrKinds(state: WorkoutState, history: Performance[], exercises: Exercise[]): (ReportPrKind | null)[][] {
+  const { byExercise } = classifyWorkout(state, history, exercises);
+  return state.exercises.map((we, ex) => {
+    const row: (ReportPrKind | null)[] = we.series.map(() => null);
+    for (const s of byExercise.get(ex) ?? []) if (s.isPr) row[s.n - 1] = s.prKind ?? 'charge';
+    return row;
   });
-  return flags;
 }

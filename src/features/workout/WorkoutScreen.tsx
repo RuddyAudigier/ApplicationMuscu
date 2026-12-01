@@ -2,8 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Exercise, Performance, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight, stepReps, stepWeight } from '@/domain/numbers';
-import { logFromWorkout, upsertLog } from '@/domain/journal';
-import { buildReport } from '@/domain/report';
+import { coachBlock, logFromWorkout, setSetup, setupFor, upsertLog } from '@/domain/journal';
+import { buildReport, type ReportPrKind } from '@/domain/report';
 import { variantLabel } from '@/domain/variants';
 import {
   canValidate,
@@ -14,7 +14,7 @@ import {
   type WorkoutState,
 } from '@/domain/workout';
 import { todayIso } from '@/domain/dates';
-import { useAddPerformances, useExercises, usePerformances, useSessions } from '@/data/queries';
+import { useAddPerformances, useExercises, useJournal, usePerformances, useSessions } from '@/data/queries';
 import {
   Badge,
   Button,
@@ -31,9 +31,10 @@ import {
   useToast,
 } from '@/ui';
 import { AddExerciseSheet } from './AddExerciseSheet';
-import { FeelingChips } from './FeelingChips';
-import { isSameVariant, livePrFlags, prSignature, variantKeyOf, variantsOf } from './livePr';
+import { EnergyMeter } from './EnergyMeter';
+import { isSameVariant, livePrKinds, prSignature, variantKeyOf, variantsOf } from './livePr';
 import { RecordsSheet } from './RecordsSheet';
+import { SetupSheet } from './SetupSheet';
 import { sessionCode } from './sessionCode';
 import { loadActiveWorkout, loadLastReport, saveActiveWorkout, saveLastReport } from './storage';
 import { JOURNAL_NOT_SYNCED_MESSAGE, useJournalSync } from './useJournalSync';
@@ -41,6 +42,8 @@ import { WorkoutProvider, useWorkout } from './WorkoutContext';
 import styles from './WorkoutScreen.module.css';
 
 const RPES = [6, 7, 8, 9, 10] as const;
+/** Délai de calme après la saisie des reps avant de remplir cible et charge depuis les records. */
+const REPS_FILL_DELAY_MS = 300;
 const NO_PERFS: Performance[] = [];
 const NO_EXERCISES: Exercise[] = [];
 
@@ -59,6 +62,16 @@ function firstPendingIndex(state: WorkoutState): number {
 }
 
 const seriesWord = (n: number): string => `${String(n)} série${n > 1 ? 's' : ''}`;
+
+const SETUP_ERROR_MESSAGE = 'Réglage non enregistré : vérifie ta connexion.';
+
+/** Libellé de la pastille PR d'une série faite. */
+const PR_BADGE: Record<ReportPrKind, string> = {
+  charge: 'PR',
+  reps: 'PR',
+  hybride: 'PR',
+  donnees: 'Prise de données',
+};
 
 /** Route `/workout` : sans séance en cours sauvegardée, retour à l'accueil. */
 export function WorkoutScreen() {
@@ -87,6 +100,10 @@ function WorkoutView() {
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [moodOpen, setMoodOpen] = useState(false);
+  /** Remarque de séance dépliée (index de l'exercice), repliée en changeant d'exercice. */
+  const [noteOpenFor, setNoteOpenFor] = useState<number | null>(null);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const journalQuery = useJournal();
   /** Choix explicite de l'utilisateur ; `null` = automatique (ouvert sur le premier exercice tant que tout n'est pas coché). */
   const [warmupChoice, setWarmupChoice] = useState<boolean | null>(null);
   const syncJournal = useJournalSync();
@@ -98,13 +115,20 @@ function WorkoutView() {
   const dataError = perfsQuery.isError || exercisesQuery.isError;
   // Recalcul (buildReport) seulement quand les séries validées changent, pas à chaque frappe.
   const signature = prSignature(state);
-  const prFlags = useMemo(
-    () => (dataReady ? livePrFlags(JSON.parse(signature) as WorkoutState, perfs, exercises) : null),
+  const prKinds = useMemo(
+    () => (dataReady ? livePrKinds(JSON.parse(signature) as WorkoutState, perfs, exercises) : null),
     [dataReady, signature, perfs, exercises],
   );
   const nextExId = useId();
   const addSerieId = useId();
   const focusAfterLast = useRef(false);
+  /** Remplissage depuis le tableau des records, différé tant que les reps bougent (anti-rafale). */
+  const fillTimer = useRef<number | null>(null);
+  const cancelFill = (): void => {
+    if (fillTimer.current !== null) window.clearTimeout(fillTimer.current);
+    fillTimer.current = null;
+  };
+  useEffect(() => cancelFill, []);
   useEffect(() => {
     if (!focusAfterLast.current) return;
     focusAfterLast.current = false;
@@ -172,7 +196,7 @@ function WorkoutView() {
     try {
       // Historique lu AVANT l'envoi : il ne contient pas encore les séries de cette séance.
       const logId = crypto.randomUUID();
-      saveLastReport({ ...buildReport(state, perfs, exercises), logId });
+      saveLastReport({ ...buildReport(state, perfs, exercises, new Date(), journalQuery.data?.setups), logId });
       const result = await addPerformances.mutateAsync(inputs);
       stopPersisting();
       saveActiveWorkout(null);
@@ -461,14 +485,30 @@ function WorkoutView() {
     : undefined;
   // Jamais de variantes devinées (chargement, erreur, exercice inconnu) : seulement celles de l'exercice.
   const variants = exercise ? variantsOf(exercise, we.exerciseId) : [];
-  const prs = prFlags?.[current] ?? [];
+  const prs = prKinds?.[current] ?? [];
   const serieIdx = we.series.findIndex((s) => !s.validated);
   const serie = serieIdx >= 0 ? we.series[serieIdx] : undefined;
   const doneCount = we.series.filter((s) => s.validated).length;
   const lastSerie = we.series[we.series.length - 1];
   const activeKey =
     serie?.variantKey ?? lastSerie?.variantKey ?? (variants[0] ? variantKeyOf(variants[0]) : '');
-  const coachNotes = exercise?.coachNotes.trim() ?? '';
+  const activeVariant = variants.find((v) => isSameVariant(v, activeKey));
+  const activeVariantName = variantLabel(activeVariant?.name ?? activeKey);
+  const setupKey = activeVariant ? variantKeyOf(activeVariant) : activeKey;
+  // Un seul bloc « Coach » : remarque générale puis celle de la variante en cours.
+  const coachNotes = coachBlock(
+    exercise?.coachNotes ?? '',
+    setupFor(journalQuery.data?.coachNotes, we.exerciseId, setupKey),
+  );
+  const setup = setupFor(journalQuery.data?.setups, we.exerciseId, setupKey);
+  const saveSetup = (text: string): void => {
+    setSetupOpen(false);
+    const exerciseId = we.exerciseId;
+    void syncJournal((j) => setSetup(j, exerciseId, setupKey, text)).then((ok) => {
+      if (!ok) toast.show(SETUP_ERROR_MESSAGE, 'error');
+    });
+  };
+  const noteOpen = noteOpenFor === current || we.note.trim() !== '';
 
   /** Change la variante de la série en cours ; la cible est recalculée pour les reps saisies. */
   const switchVariant = (v: Variant): void => {
@@ -520,6 +560,26 @@ function WorkoutView() {
         </div>
       )}
 
+      {exercise && (
+        <div className={styles.setup}>
+          <p className={styles.setupText}>
+            <span className={styles.setupLabel}>Réglage</span>{' '}
+            {setup === '' ? <span className={styles.muted}>aucun</span> : setup}
+          </p>
+          <button
+            type="button"
+            className={styles.editBtn}
+            disabled={!journalQuery.isSuccess}
+            aria-label={`${setup === '' ? 'Ajouter' : 'Modifier'} le réglage — ${activeVariantName}`}
+            onClick={() => {
+              setSetupOpen(true);
+            }}
+          >
+            {setup === '' ? 'Ajouter' : 'Modifier'}
+          </button>
+        </div>
+      )}
+
       {exercise ? (
         <>
           <p className={styles.rowLabel}>Variante</p>
@@ -552,15 +612,42 @@ function WorkoutView() {
         )
       )}
 
-      <FeelingChips
-        label={`Ressenti — ${name}`}
-        caption="Mon état"
+      <EnergyMeter
+        exercise={name}
         spaced
-        value={we.feeling}
-        onChange={(feeling) => {
-          dispatch({ type: 'setFeeling', ex: current, feeling });
+        hint
+        value={we.energy}
+        onChange={(energy) => {
+          dispatch({ type: 'setEnergy', ex: current, energy });
         }}
       />
+
+      <section className={styles.mood}>
+        {noteOpen ? (
+          <Field
+            as="textarea"
+            label="Ressenti sur cet exercice"
+            hint="Propre à cette séance (ex. tension dans le biceps)."
+            rows={2}
+            value={we.note}
+            onChange={(e) => {
+              dispatch({ type: 'setNote', ex: current, note: e.target.value });
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className={styles.moodToggle}
+            aria-expanded={false}
+            onClick={() => {
+              setNoteOpenFor(current);
+            }}
+          >
+            <span className={styles.moodLabel}>Ajouter un ressenti sur cet exercice</span>
+            <Icon name="chevron" size={16} className={styles.chev} />
+          </button>
+        )}
+      </section>
 
       <WarmupSets
         we={we}
@@ -602,19 +689,23 @@ function WorkoutView() {
           onChange={(field, value) => {
             dispatch({ type: 'setField', ex: current, serie: serieIdx, field, value });
             if (field !== 'reps') return;
-            // La cible suit les reps saisies : record exact à ce nombre de reps pour la variante, sinon vide.
+            // Reps saisies = toucher la ligne du tableau des records : cible et charge du record
+            // (charge inchangée sans record), appliquées après 300 ms de calme.
             const variant = variants.find((v) => isSameVariant(v, serie.variantKey));
-            dispatch({
-              type: 'retarget',
-              ex: current,
-              serie: serieIdx,
-              target: variant ? targetForReps(perfs, we.exerciseId, variant, value) : null,
-            });
+            const target = variant ? targetForReps(perfs, we.exerciseId, variant, value) : null;
+            const { variantKey } = serie;
+            const [ex, idx] = [current, serieIdx];
+            cancelFill();
+            fillTimer.current = window.setTimeout(() => {
+              fillTimer.current = null;
+              dispatch({ type: 'fillFromRecord', ex, serie: idx, reps: value, variantKey, target });
+            }, REPS_FILL_DELAY_MS);
           }}
           onRpe={(value) => {
             dispatch({ type: 'setField', ex: current, serie: serieIdx, field: 'rpe', value });
           }}
           onValidate={() => {
+            cancelFill();
             focusAfterLast.current = we.series.every((s, i) => i === serieIdx || s.validated);
             dispatch({
               type: 'validate',
@@ -623,7 +714,7 @@ function WorkoutView() {
               at: new Date().toISOString(),
             });
           }}
-          stopLabel={doneCount > 0 ? `Fatigué ? Arrêter à ${seriesWord(doneCount)}` : null}
+          stopLabel={doneCount > 0 ? `Arrêter à ${seriesWord(doneCount)}` : null}
           onStop={() => {
             void stopExercise();
           }}
@@ -632,7 +723,6 @@ function WorkoutView() {
         <div className={styles.doneBox}>
           <p className={styles.doneText}>
             <Icon name="check" size={18} /> Exercice terminé · {seriesWord(doneCount)}
-            {we.stoppedEarly && ' · fatigué'}
           </p>
           <Button
             id={addSerieId}
@@ -695,6 +785,7 @@ function WorkoutView() {
         perfs={perfs}
         onSelectVariant={switchVariant}
         onPick={(row, variant) => {
+          cancelFill();
           if (serieIdx >= 0) {
             dispatch({
               type: 'setTarget',
@@ -706,6 +797,17 @@ function WorkoutView() {
           setRecordsOpen(false);
         }}
       />
+      {setupOpen && (
+        <SetupSheet
+          open
+          onClose={() => {
+            setSetupOpen(false);
+          }}
+          title={`${name} · ${activeVariantName}`}
+          initial={setup}
+          onSave={saveSetup}
+        />
+      )}
       {bonusSheet}
       {optionsSheet}
     </div>
@@ -811,7 +913,7 @@ function WarmupSets({ we, onAdd, onChange, onRemove }: WarmupSetsProps) {
 
 interface DoneSeriesProps {
   we: WorkoutExercise;
-  prs: boolean[];
+  prs: (ReportPrKind | null)[];
   variants: Variant[];
   /** Rouvre la série (déverrouillage) pour la corriger. */
   onEdit: (serie: number) => void;
@@ -836,7 +938,7 @@ function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
               </span>
             </span>
             <span className={styles.doneActions}>
-              {prs[i] && <Badge tone="pr">PR</Badge>}
+              {prs[i] && <Badge tone="pr">{PR_BADGE[prs[i]]}</Badge>}
               <button
                 type="button"
                 className={styles.editBtn}

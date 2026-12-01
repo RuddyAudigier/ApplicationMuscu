@@ -8,12 +8,12 @@ import { formatWeight } from '@/domain/numbers';
 import { latestPrs } from '@/domain/records';
 import { plural } from '@/domain/text';
 import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
-import { warmupsForSession, type Form } from '@/domain/journal';
+import { warmupsForSession } from '@/domain/journal';
 import { startWorkout, type WorkoutState } from '@/domain/workout';
 import { hasSchedule } from '@/domain/planning';
+import { SleepHomeCard } from '@/features/sleep';
 import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
 import {
-  FormSheet,
   isJournalSettled,
   loadActiveWorkout,
   loadLastReport,
@@ -61,16 +61,25 @@ function MonthCalendar({ perfs, cycleState, today }: { perfs: Performance[]; cyc
           if (!cell) return <span key={i} />;
           const day = Number(cell.date.slice(8, 10));
           const label = `${String(day)} ${name}${cell.trained ? ` : séance (cycle ${cell.cycle})` : ''}`;
-          return (
-            <span
-              key={i}
-              className={styles.calDay}
-              data-trained={cell.trained || undefined}
-              data-cycle={cell.cycle}
-              data-today={cell.isToday || undefined}
-            >
-              <span className="visually-hidden">{label}</span>
+          const content = (
+            <>
+              <span className="visually-hidden">{cell.trained ? `${label}, voir le compte rendu` : label}</span>
               <span className={styles.calNum} aria-hidden="true">{day}</span>
+            </>
+          );
+          const data = {
+            'data-trained': cell.trained || undefined,
+            'data-cycle': cell.cycle,
+            'data-today': cell.isToday || undefined,
+          };
+          // Jour avec séance : un toucher ouvre son compte rendu.
+          return cell.trained ? (
+            <Link key={i} to={`/report?date=${cell.date}`} className={cx(styles.calDay, styles.calLink)} {...data}>
+              {content}
+            </Link>
+          ) : (
+            <span key={i} className={styles.calDay} {...data}>
+              {content}
             </span>
           );
         })}
@@ -297,19 +306,13 @@ export function HomeScreen() {
   const status = state ? cycleStatus(state, today) : null;
   const segments = state && status ? weekSegments(state, today) : [];
   const cycle: Query<CycleId> = { ...cycleQuery, data: status?.current };
-  const prs = useMemo(() => (perfsQuery.data ? latestPrs(perfsQuery.data) : []), [perfsQuery.data]);
+  const prs = useMemo(() => (perfsQuery.data ? latestPrs(perfsQuery.data, 3, { dataCapture: true }) : []), [perfsQuery.data]);
 
-  // Séance à démarrer, en attente du choix de la forme du jour.
-  const [pending, setPending] = useState<{ session: Session; exercises: Exercise[] } | null>(null);
+  // Démarrage direct, avec le nombre de séries prévu dans le programme.
   const start = (session: Session, exercises: Exercise[]): void => {
-    setPending({ session, exercises });
-  };
-  const launch = (form: Form): void => {
-    if (!pending) return;
     saveActiveWorkout(
-      startWorkout(pending.session, pending.exercises, new Date(), form, warmupsForSession(journalQuery.data, pending.session.id)),
+      startWorkout(session, exercises, new Date(), warmupsForSession(journalQuery.data, session.id)),
     );
-    setPending(null);
     // Le dernier compte rendu reste visible jusqu'à la séance suivante : on le rattrape d'abord.
     pushPendingReport();
     saveLastReport(null);
@@ -377,7 +380,7 @@ export function HomeScreen() {
         />
       )}
 
-      <FormSheet open={pending !== null} onClose={() => { setPending(null); }} onPick={launch} />
+      <SleepHomeCard today={today} cycleState={state} />
 
       {lastReport && (
         <Link to="/report" className={styles.report}>

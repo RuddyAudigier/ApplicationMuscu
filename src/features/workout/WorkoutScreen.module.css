@@ -61,6 +61,10 @@
   overflow-wrap: anywhere;
 }
 
+.coach p {
+  white-space: pre-line;
+}
+
 .coach {
   display: flex;
   align-items: flex-start;
@@ -83,6 +87,31 @@
 .coach strong {
   color: var(--color-text);
   font-weight: var(--weight-semibold);
+}
+
+/* Réglage (remarque de standardisation de la variante) : petit, gris, sous le nom. */
+.setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: 6px;
+  padding-left: 14px;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.setupText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.setupLabel {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .rowLabel {

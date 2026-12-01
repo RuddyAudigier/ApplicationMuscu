@@ -140,3 +140,34 @@ export async function shareFile(
   download(file);
   return 'downloaded';
 }
+
+export type ShareTextResult = 'shared' | 'cancelled' | 'copied' | 'unavailable';
+
+/**
+ * Partage un texte (messagerie…) : partage système en natif ou via Web Share,
+ * sinon copie dans le presse-papiers.
+ */
+export async function shareText(text: string, meta: { title: string; dialogTitle?: string }): Promise<ShareTextResult> {
+  if (isNative()) {
+    try {
+      await Share.share({ title: meta.title, text, dialogTitle: meta.dialogTitle ?? meta.title });
+      return 'shared';
+    } catch (error) {
+      if (isCancel(error)) return 'cancelled';
+    }
+  }
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: meta.title, text });
+      return 'shared';
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  } catch {
+    return 'unavailable';
+  }
+}

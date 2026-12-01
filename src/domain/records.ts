@@ -221,7 +221,8 @@ export function classify(perf: { reps: number; weight: number }, ref: Reference 
   }
 }
 
-export type PrKind = 'charge' | 'reps' | 'hybride';
+/** `donnees` : prise de données (première série à ce nombre de reps ou avec cette variante). */
+export type PrKind = 'charge' | 'reps' | 'hybride' | 'donnees';
 export interface RecentPr {
   key: string;
   exerciseName: string;
@@ -232,8 +233,8 @@ export interface RecentPr {
   kind: PrKind;
 }
 
-/** Type de PR d'une classification, `null` si ce n'est pas un PR. */
-export function prKind(c: Classification): PrKind | null {
+/** Type de PR d'une classification, `null` si ce n'est pas un PR (prise de données exclue). */
+export function prKind(c: Classification): Exclude<PrKind, 'donnees'> | null {
   if (c.improvementStatus !== 'improved') return null;
   return c.isHybridPr ? 'hybride' : c.isRepsPr ? 'reps' : 'charge';
 }
@@ -242,8 +243,9 @@ export function prKind(c: Classification): PrKind | null {
  * Les `limit` PR les plus récents, du plus récent au plus ancien : même règle que
  * `findPreviousBest` + `classify`, sur un index construit au fil de l'eau (ordre chronologique)
  * et compacté (seuls les candidats non battus à reps égales restent), donc quasi linéaire.
+ * `dataCapture` : les prises de données comptent aussi (hors lignes de référence importées).
  */
-export function latestPrs(perfs: Performance[], limit = 3): RecentPr[] {
+export function latestPrs(perfs: Performance[], limit = 3, opts: { dataCapture?: boolean } = {}): RecentPr[] {
   const valid = perfs
     .map((p) => ({ p, ts: performanceTimestamp(p), date: parseDateToIso(p.performanceDate) }))
     .filter((x): x is { p: Performance & { weight: number }; ts: number; date: IsoDate } =>
@@ -257,7 +259,9 @@ export function latestPrs(perfs: Performance[], limit = 3): RecentPr[] {
     while (j < valid.length && valid[j]?.ts === valid[i]?.ts) j += 1;
     const batch = valid.slice(i, j);
     for (const { p, date } of batch) {
-      const kind = prKind(classify({ reps: p.reps, weight: p.weight }, findPreviousBest(index as HistoryIndex, p.exerciseId, p)));
+      const c = classify({ reps: p.reps, weight: p.weight }, findPreviousBest(index as HistoryIndex, p.exerciseId, p));
+      const capture = opts.dataCapture === true && c.improvementStatus === 'data-capture' && !p.isBaseline;
+      const kind: PrKind | null = prKind(c) ?? (capture ? 'donnees' : null);
       if (kind) {
         found.push({ key: p.id, exerciseName: p.exerciseName, variantName: p.variantName, reps: p.reps, weight: p.weight, date, kind });
       }

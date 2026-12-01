@@ -45,6 +45,7 @@
 .exercise {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
   padding: 14px 0 6px;
   border-top: 1px solid var(--color-border);
 }
@@ -143,7 +144,7 @@
   background: linear-gradient(to bottom, transparent, var(--color-bg) 24%);
 }
 
-/* Forme du jour et état général (modifiables). */
+/* État général (modifiable). */
 .state {
   display: flex;
   flex-direction: column;
@@ -173,12 +174,58 @@
   list-style: none;
 }
 
-.warmupSets {
-  margin: var(--space-2) 0 0;
+.exVariant {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+/* Réglage : petit, gris. */
+.setup {
+  margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
+.setupLabel {
+  color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Chauffes : une par ligne, gris clair, entre deux filets. */
+.warmupSets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-2) 0 0;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
 .warmupLabel {
-  font-weight: var(--weight-medium);
+  display: inline-block;
+  width: 2.5em;
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.equaled {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* Plusieurs séances le même jour (compte rendu passé) */
+.sessionPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

@@ -13,6 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/program', label: 'Programme', icon: 'dumbbell' },
   { to: '/records', label: 'Records', icon: 'trend' },
   { to: '/exercises', label: 'Exercices', icon: 'list' },
+  { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
 ];
 
 /** Écrans plein écran (séance, compte rendu) : pas de navigation. */
@@ -45,7 +46,7 @@ export function Layout() {
   // (séance persistée, l'accueil propose « Reprendre »).
   useAndroidBackButton(goBack, closeTopSheet);
   const showNav = !NAV_HIDDEN.includes(pathname);
-  // Glisser entre les 4 onglets (gauche → suivant, droite → précédent) ; ailleurs, sans effet.
+  // Glisser entre les onglets (gauche → suivant, droite → précédent) ; ailleurs, sans effet.
   const tab = NAV_ITEMS.findIndex((item) =>
     item.to === '/records'
       ? pathname !== '/records/add' && (matchPath('/records', pathname) !== null || matchPath('/records/:exerciseId', pathname) !== null)

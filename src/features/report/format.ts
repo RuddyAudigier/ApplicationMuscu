@@ -1,9 +1,9 @@
 import { isoToFr, isoToShortFr, todayIso } from '@/domain/dates';
-import { FEELINGS, type Form } from '@/domain/journal';
 import { plural } from '@/domain/text';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
 import type { Report } from '@/domain/report';
 import type { PdfReportModel } from '@/platform/pdf';
+import type { RecapImageModel } from '@/platform/shareImage';
 
 export type ReportSerie = Report['exercises'][number]['series'][number];
 export type PrKind = NonNullable<ReportSerie['prKind']>;
@@ -13,6 +13,7 @@ export const PR_KIND_LABEL: Record<PrKind, string> = {
   charge: 'charge',
   reps: 'reps',
   hybride: 'hybride',
+  donnees: 'données',
 };
 
 /** Libellé accessible / PDF du type de PR. */
@@ -20,12 +21,14 @@ export const PR_KIND_LONG: Record<PrKind, string> = {
   charge: 'record de charge',
   reps: 'record de répétitions',
   hybride: 'record hybride',
+  donnees: 'prise de données',
 };
 
-export const FORM_LABEL: Record<Form, string> = { frais: 'Frais', fatigue: 'Fatigué' };
+/** Pastille d'une série PR (image, PDF) : « PR charge », « Prise de données ». */
+const prTag = (kind: PrKind | null): string => (kind === 'donnees' ? 'Prise de données' : kind ? `PR ${PR_KIND_LABEL[kind]}` : 'PR');
 
-export const feelingLabel = (id: NonNullable<Report['exercises'][number]['feeling']>): string =>
-  FEELINGS.find((f) => f.id === id)?.label ?? id;
+/** « Énergie 8/10 » */
+const energyLabel = (energy: number): string => `Énergie ${String(energy)}/10`;
 
 const localDate = (iso: string): Date | null => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -72,9 +75,33 @@ export function formatWarmupSets(sets: Report['exercises'][number]['warmupSets']
 /** « Rotations d'épaules (2 × 15) » */
 export const warmupLabel = (w: Report['warmup'][number]): string => (w.detail === '' ? w.name : `${w.name} (${w.detail})`);
 
+/** Séries par classement : PR (dont prises de données), égalées, sous le record. */
+function outcomeCounts(r: Report): { pr: number; dataCapture: number; equaled: number; below: number } {
+  const all = r.exercises.flatMap((e) => e.series);
+  return {
+    pr: r.prCount,
+    dataCapture: all.filter((s) => s.isPr && s.prKind === 'donnees').length,
+    equaled: all.filter((s) => s.status === 'equaled').length,
+    below: all.filter((s) => s.status === 'below').length,
+  };
+}
 
+/** « 4 PR (dont 1 prise de données) » */
+function prLabel(r: Report): string {
+  const { pr, dataCapture } = outcomeCounts(r);
+  const base = plural(pr, 'PR', 'PR');
+  return dataCapture > 0 ? `${base} (dont ${plural(dataCapture, 'prise de données', 'prises de données')})` : base;
+}
+
+/** « 4 PR (dont 1 prise de données) · 14 séries · 5 exercices » */
 export function summaryLine(r: Report): string {
-  return [plural(r.prCount, 'PR', 'PR'), plural(r.seriesCount, 'série', 'séries'), plural(r.exerciseCount, 'exercice', 'exercices')].join(' · ');
+  return [prLabel(r), plural(r.seriesCount, 'série', 'séries'), plural(r.exerciseCount, 'exercice', 'exercices')].join(' · ');
+}
+
+/** « 4 PR (dont 1 prise de données) · 2 égalés · 8 sous le record » */
+export function outcomeLine(r: Report): string {
+  const { equaled, below } = outcomeCounts(r);
+  return [prLabel(r), plural(equaled, 'égalé', 'égalés'), `${String(below)} sous le record`].join(' · ');
 }
 
 const slug = (v: string): string =>
@@ -100,7 +127,6 @@ export function reportPdfModel(r: Report, generatedAt: Date = new Date()): PdfRe
     `Séance du ${longDate(r.date)}`,
     `Durée : ${formatDuration(r.durationMin)}`,
   ];
-  if (r.form) meta.push(`Forme du jour : ${FORM_LABEL[r.form]}`);
   if (r.mood.trim() !== '') meta.push(`État général : ${r.mood.trim()}`);
   return {
     title: `Compte rendu · ${r.title}`,
@@ -110,17 +136,70 @@ export function reportPdfModel(r: Report, generatedAt: Date = new Date()): PdfRe
     widths: [12, 38, 24, 10, 26],
     warmup: r.warmup.length > 0 ? { heading: 'Échauffement', lines: r.warmup.map(warmupLabel) } : null,
     sections: r.exercises.map((ex) => ({
-      heading: ex.feeling ? `${ex.name} · ${feelingLabel(ex.feeling)}` : ex.name,
+      heading: ex.energy === null ? ex.name : `${ex.name} · ${energyLabel(ex.energy)}`,
       caption: ex.seriesLabel,
-      note: ex.warmupSets.length > 0 ? `Chauffe : ${formatWarmupSets(ex.warmupSets)}` : null,
+      notes: [
+        ...(ex.setup !== '' ? [`Réglage : ${ex.setup}`] : []),
+        ...(ex.warmupSets.length > 0 ? [`Chauffe : ${formatWarmupSets(ex.warmupSets)}`] : []),
+        ...(ex.note !== '' ? [`Ressenti : ${ex.note}`] : []),
+      ],
       rows: ex.series.map((s) => [
         `S${String(s.n)}`,
         s.variant,
         formatPerf(s),
         formatDecimal(s.rpe),
-        s.isPr ? (s.prKind ? `PR ${PR_KIND_LABEL[s.prKind]}` : 'PR') : '—',
+        s.isPr ? prTag(s.prKind) : s.status === 'equaled' ? 'égalé' : '—',
       ]),
     })),
     footer: `MyMuscle · généré le ${isoToFr(todayIso(generatedAt))}`,
+  };
+}
+
+/** « Mardi 1 décembre 2026 » */
+function fullDate(iso: string): string {
+  const d = localDate(iso);
+  if (!d) return isoToFr(iso);
+  const text = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `recap-{seance}-{date}.png`, sans accents ni caractères spéciaux. */
+export function recapFileName(r: Pick<Report, 'title' | 'date'>): string {
+  return reportFileName(r).replace(/^compte-rendu-/, 'recap-').replace(/[.]pdf$/, '.png');
+}
+
+/** Image récap à envoyer au coach : tous les exercices, une carte détaillée chacun. */
+export function recapImageModel(r: Report): RecapImageModel {
+  return {
+    dateLine: `${fullDate(r.date)} · ${formatDuration(r.durationMin)}`,
+    cycle: r.cycle,
+    title: r.title,
+    stats: [
+      { value: String(r.prCount), label: 'PR', accent: true },
+      { value: String(r.seriesCount), label: r.seriesCount > 1 ? 'séries' : 'série', accent: false },
+      { value: String(r.exerciseCount), label: r.exerciseCount > 1 ? 'exercices' : 'exercice', accent: false },
+    ],
+    mood: r.mood.trim() === '' ? null : r.mood.trim(),
+    warmup: r.warmup,
+    exercises: r.exercises.map((ex) => ({
+      name: ex.name,
+      variant: ex.variant,
+      energy: ex.energy,
+      setup: ex.setup,
+      warmups: ex.warmupSets.map((w) => formatWarmupSets([w])),
+      series: ex.series.map((s) => ({
+        n: s.n,
+        perf: formatPerf(s),
+        rpe: `RPE ${formatDecimal(s.rpe)}`,
+        tag: s.isPr
+          ? { text: prTag(s.prKind), kind: 'pr' as const }
+          : s.status === 'equaled'
+            ? { text: 'égalé', kind: 'equaled' as const }
+            : { text: '—', kind: 'none' as const },
+      })),
+      note: ex.note,
+    })),
+    footerLeft: outcomeLine(r),
+    footerRight: r.cycle ? `Cycle ${r.cycle}` : 'Hors cycle',
   };
 }

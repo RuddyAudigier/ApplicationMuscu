@@ -4,10 +4,9 @@ import { useCycleState, useExercises, useJournal, usePerformances, useSaveCycleS
 import { cancelPostpone, canCancelPostpone, canSetCycleLength, cycleStatus, defaultCycleState, postponeCycle, setCycleLength } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import type { CycleId, CycleState, Session } from '@/domain/model';
-import { warmupsForSession, type Form } from '@/domain/journal';
+import { warmupsForSession } from '@/domain/journal';
 import { startWorkout } from '@/domain/workout';
 import {
-  FormSheet,
   isJournalSettled,
   loadActiveWorkout,
   saveActiveWorkout,
@@ -82,13 +81,10 @@ export function ProgramScreen() {
   const canStart = exercisesQuery.isSuccess && isJournalSettled(journalQuery);
   const pushPendingReport = usePendingReportSync();
 
-  // Séance en attente du choix de la forme du jour.
-  const [formFor, setFormFor] = useState<Session | null>(null);
-
-  const launch = (session: Session, form: Form) => {
+  const launch = (session: Session) => {
     if (!exercisesQuery.isSuccess || !canStart) return;
     saveActiveWorkout(
-      startWorkout(session, exercisesQuery.data, new Date(), form, warmupsForSession(journalQuery.data, session.id)),
+      startWorkout(session, exercisesQuery.data, new Date(), warmupsForSession(journalQuery.data, session.id)),
     );
     // Le dernier compte rendu reste visible jusqu'au démarrage de la séance suivante : on le rattrape d'abord.
     pushPendingReport();
@@ -105,7 +101,7 @@ export function ProgramScreen() {
       setPendingStart(session);
       return;
     }
-    setFormFor(session);
+    launch(session);
   };
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -315,16 +311,6 @@ export function ProgramScreen() {
         />
       )}
 
-      <FormSheet
-        open={formFor !== null}
-        onClose={() => { setFormFor(null); }}
-        onPick={(form) => {
-          const session = formFor;
-          setFormFor(null);
-          if (session) launch(session, form);
-        }}
-      />
-
       <ConfirmDialog
         open={pendingStart !== null}
         title="Abandonner la séance en cours ?"
@@ -334,7 +320,7 @@ export function ProgramScreen() {
         onConfirm={() => {
           const session = pendingStart;
           setPendingStart(null);
-          if (session) setFormFor(session);
+          if (session) launch(session);
         }}
         onCancel={() => { setPendingStart(null); }}
       />

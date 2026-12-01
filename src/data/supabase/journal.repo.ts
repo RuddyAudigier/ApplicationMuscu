@@ -36,7 +36,13 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
         return readLocal(storage);
       }
       const row = data as { logs: unknown; block_notes: unknown; warmups: unknown };
-      return parseJournal({ logs: row.logs, blockNotes: row.block_notes, warmups: row.warmups });
+      const extra = (typeof row.warmups === 'object' && row.warmups !== null ? row.warmups : {}) as Partial<
+        Record<'setups' | 'coachNotes' | 'sleep' | 'naps', unknown>
+      >;
+      return parseJournal({
+        logs: row.logs, blockNotes: row.block_notes, warmups: row.warmups,
+        setups: extra.setups, coachNotes: extra.coachNotes, sleep: extra.sleep, naps: extra.naps,
+      });
     },
 
     async save(j) {
@@ -45,7 +51,9 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
         id: SINGLETON_ID,
         logs: j.logs,
         block_notes: j.blockNotes,
-        warmups: j.warmups,
+        // Réglages, remarques du coach par variante, nuits et siestes rangés dans la colonne JSON
+        // `warmups` : aucune migration SQL.
+        warmups: { ...j.warmups, setups: j.setups, coachNotes: j.coachNotes, sleep: j.sleep, naps: j.naps },
         updated_at: new Date().toISOString(),
       }], { onConflict: 'id' }), ctx);
       if (!error) return;

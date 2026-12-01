@@ -9,15 +9,17 @@ const mocks = vi.hoisted(() => ({
   buildPdf: vi.fn(),
   preloadPdf: vi.fn(),
   shareFile: vi.fn(),
+  renderRecapImage: vi.fn(),
 }));
 
 vi.mock('@/platform/pdf', () => ({ buildPdf: mocks.buildPdf, preloadPdf: mocks.preloadPdf }));
 vi.mock('@/platform/share', () => ({ shareFile: mocks.shareFile }));
+vi.mock('@/platform/shareImage', () => ({ renderRecapImage: mocks.renderRecapImage }));
 
 import { createMockBackend } from '@/data/mock';
 import { BackendProvider } from '@/data/queries';
 import { ReportScreen } from '@/features/report';
-import { saveLastReport } from '@/features/workout';
+import { loadLastReport, saveLastReport } from '@/features/workout';
 import { UiProvider } from '@/ui';
 
 function renderScreen() {
@@ -44,6 +46,7 @@ describe('ReportScreen', () => {
     vi.resetAllMocks();
     mocks.buildPdf.mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
     mocks.preloadPdf.mockResolvedValue({});
+    mocks.renderRecapImage.mockResolvedValue(new Blob(['png'], { type: 'image/png' }));
   });
 
   it('shows an empty state with a link home when there is no report', async () => {
@@ -77,7 +80,9 @@ describe('ReportScreen', () => {
     expect(within(rows[0] as HTMLElement).getByText('PR')).toHaveAttribute('aria-hidden', 'true');
     expect(rows[1]).toHaveTextContent('5 × 82,5 kg');
     expect(within(rows[1] as HTMLElement).queryByText('PR')).toBeNull();
-    expect(screen.getByText('1 série · fatigué')).toBeInTheDocument();
+    expect(screen.getByText('1 série')).toBeInTheDocument();
+    expect(screen.queryByText(/fatigué/i)).toBeNull();
+    expect(screen.queryByText('Forme du jour')).toBeNull();
     expect(screen.getByText('Record personnel : record hybride')).toBeInTheDocument();
     expect(mocks.preloadPdf).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +105,7 @@ describe('ReportScreen', () => {
   it('shows a bare PR badge when the kind is unknown', () => {
     saveLastReport({
       ...sampleReport,
-      exercises: [{ exerciseId: 'x', feeling: null, warmupSets: [], name: 'X', seriesLabel: '1 série', series: [{ n: 1, variant: 'Classique', reps: 1, weight: 1, rpe: 8, isPr: true, prKind: null }] }],
+      exercises: [{ exerciseId: 'x', energy: null, warmupSets: [], variant: 'Classique', setup: '', note: '', name: 'X', seriesLabel: '1 série', series: [{ n: 1, variant: 'Classique', reps: 1, weight: 1, rpe: 8, isPr: true, prKind: null, status: 'pr' }] }],
     });
     renderScreen();
     expect(screen.getByRole('list', { name: 'Séries — X' })).toContainElement(screen.getByText('Record personnel'));
@@ -110,14 +115,14 @@ describe('ReportScreen', () => {
     mocks.preloadPdf.mockRejectedValue(new Error('offline'));
     saveLastReport(sampleReport);
     renderScreen();
-    expect(screen.getByRole('button', { name: 'Envoyer au coach (PDF)' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Envoyer le PDF' })).toBeEnabled();
   });
 
   it('shows an error, not a false success, when sharing fails', async () => {
     saveLastReport(sampleReport);
     mocks.shareFile.mockRejectedValue(new Error('native share failed'));
     renderScreen();
-    await userEvent.click(screen.getByRole('button', { name: 'Envoyer au coach (PDF)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le PDF' }));
     expect(await screen.findByRole('alert')).toHaveTextContent("Le partage du PDF a échoué : il n’a pas été envoyé.");
     expect(screen.queryByText(/PDF téléchargé/)).toBeNull();
     expect(screen.queryByText('Compte rendu partagé.')).toBeNull();
@@ -127,7 +132,7 @@ describe('ReportScreen', () => {
     saveLastReport(sampleReport);
     mocks.shareFile.mockResolvedValue('shared');
     renderScreen();
-    await userEvent.click(screen.getByRole('button', { name: 'Envoyer au coach (PDF)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le PDF' }));
     await screen.findByText('Compte rendu partagé.');
     const model = mocks.buildPdf.mock.calls[0]?.[0] as { title: string; summary: string };
     expect(model.title).toBe('Compte rendu · Haut du corps');
@@ -142,7 +147,7 @@ describe('ReportScreen', () => {
     saveLastReport(sampleReport);
     mocks.shareFile.mockResolvedValueOnce('downloaded').mockResolvedValueOnce('cancelled');
     renderScreen();
-    const button = screen.getByRole('button', { name: 'Envoyer au coach (PDF)' });
+    const button = screen.getByRole('button', { name: 'Envoyer le PDF' });
     await userEvent.click(button);
     await screen.findByText('PDF téléchargé : compte-rendu-haut-du-corps-2026-11-23.pdf');
     await waitFor(() => {
@@ -159,9 +164,48 @@ describe('ReportScreen', () => {
     saveLastReport(sampleReport);
     mocks.buildPdf.mockRejectedValue(new Error('boom'));
     renderScreen();
-    await userEvent.click(screen.getByRole('button', { name: 'Envoyer au coach (PDF)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le PDF' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de générer le PDF.');
     expect(mocks.shareFile).not.toHaveBeenCalled();
+  });
+
+  it('shares the recap image with every exercise and the notes being typed', async () => {
+    saveLastReport(sampleReport);
+    mocks.shareFile.mockResolvedValue('shared');
+    renderScreen();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ressenti — Curl' }), 'Coude sensible');
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le récap au coach (image)' }));
+    await screen.findByText('Récap partagé.');
+    const model = mocks.renderRecapImage.mock.calls[0]?.[0] as { exercises: { name: string; note: string }[] };
+    expect(model.exercises.map((e) => [e.name, e.note])).toEqual([['Développé couché', ''], ['Curl', 'Coude sensible']]);
+    const [file] = mocks.shareFile.mock.calls[0] as [File];
+    expect(file.name).toBe('recap-haut-du-corps-2026-11-23.png');
+    expect(file.type).toBe('image/png');
+  });
+
+  it('reports image generation errors', async () => {
+    saveLastReport(sampleReport);
+    mocks.renderRecapImage.mockRejectedValue(new Error('canvas'));
+    renderScreen();
+    await userEvent.click(screen.getByRole('button', { name: 'Envoyer le récap au coach (image)' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de générer l’image.');
+    expect(mocks.shareFile).not.toHaveBeenCalled();
+  });
+
+  it('edits the energy (tap again clears) and the session note, kept in the local report', async () => {
+    saveLastReport(sampleReport);
+    renderScreen();
+    const pile = screen.getByRole('group', { name: 'Énergie — Curl' });
+    await userEvent.click(within(pile).getByRole('button', { name: 'Énergie 3 sur 10' }));
+    expect(loadLastReport()?.exercises[1]?.energy).toBe(3);
+    expect(within(pile).getByRole('button', { name: 'Énergie 3 sur 10' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(pile).getByRole('button', { name: 'Énergie 3 sur 10' }));
+    expect(loadLastReport()?.exercises[1]?.energy).toBeNull();
+
+    const note = screen.getByRole('textbox', { name: 'Ressenti — Développé couché' });
+    await userEvent.type(note, 'Épaule ok ');
+    await userEvent.tab();
+    expect(loadLastReport()?.exercises[0]?.note).toBe('Épaule ok');
   });
 
   it('links back home', async () => {

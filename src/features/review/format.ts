@@ -1,8 +1,8 @@
-import { feelingCountsLabel, type BlockRange, type BlockReview } from '@/domain/blockReview';
+import type { BlockRange, BlockReview } from '@/domain/blockReview';
 import { isoToFr, isoToShortFr, todayIso } from '@/domain/dates';
 import type { IsoDate } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
-import { formatWeight } from '@/domain/numbers';
+import { formatDecimal, formatWeight } from '@/domain/numbers';
 import type { RecentPr } from '@/domain/records';
 import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
 import type { PdfReportModel } from '@/platform/pdf';
@@ -21,8 +21,11 @@ export const prLabel = (pr: RecentPr): string => {
   const variant = normalizeVariantName(pr.variantName) === normalizeVariantName(DEFAULT_VARIANT)
     ? ''
     : ` · ${variantLabel(pr.variantName)}`;
-  return `${pr.exerciseName}${variant}`;
+  return `${pr.exerciseName}${variant}${pr.kind === 'donnees' ? ' · prise de données' : ''}`;
 };
+
+/** « 7,5/10 » */
+export const energyValue = (average: number): string => `${formatDecimal(average)}/10`;
 export const prValue = (pr: RecentPr): string => `${String(pr.reps)} × ${formatWeight(pr.weight)} kg`;
 
 export const reviewFileName = (b: BlockRange): string => `bilan-bloc-${b.cycle}-${b.start}.pdf`;
@@ -39,11 +42,13 @@ export function reviewPdfModel(
   };
   add('Records', String(r.prs.length), r.prs.map((pr) => [prLabel(pr), `${prValue(pr)} · ${isoToShortFr(pr.date)}`]));
   add('Sans PR', String(r.exercisesWithoutPr.length), r.exercisesWithoutPr.map((n) => [n, '']));
-  add('Forme du jour', '', [
-    ...(r.forms.frais > 0 ? [['Frais', String(r.forms.frais)]] : []),
-    ...(r.forms.fatigue > 0 ? [['Fatigué', String(r.forms.fatigue)]] : []),
-  ]);
-  add('États par exercice', '', r.feelings.map((f) => [f.exercise, feelingCountsLabel(f.counts)]));
+  add(
+    'Énergie par exercice',
+    r.blockEnergy === null ? '' : `Moyenne du bloc : ${energyValue(r.blockEnergy)}`,
+    r.energies.map((e) => [e.exercise, energyValue(e.average)]),
+  );
+  add('Ressentis par exercice', '', r.notes.flatMap((n) =>
+    n.items.map((it) => [n.exercise, `${isoToShortFr(it.date)} · ${it.note}`])));
   add('États généraux', '', r.moods.map((m) => [`${isoToShortFr(m.date)} · ${m.sessionName}`, m.mood]));
   if (note.trim() !== '') add('Ressenti du bloc', '', [[note.trim(), '']]);
   const skipped = r.sessionsSkipped;

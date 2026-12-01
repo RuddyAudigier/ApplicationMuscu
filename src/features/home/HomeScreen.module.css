@@ -440,6 +440,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+.calLink {
+  min-height: 44px;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.calLink:active {
+  background: var(--color-surface-3);
+}
+
 .calDay[data-today] {
   color: var(--color-text);
   font-weight: var(--weight-bold);

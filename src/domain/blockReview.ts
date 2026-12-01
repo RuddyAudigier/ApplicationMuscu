@@ -1,12 +1,15 @@
 import { currentBlock } from './cycles';
 import { parseDateToIso } from './dates';
-import { FEELINGS, type Feeling, type Form, type Journal } from './journal';
+import type { Journal } from './journal';
 import type { CycleId, CycleState, IsoDate, Performance, Session, WeekPlan } from './model';
 import { addDays, mondayOf, weekOccurrences } from './planning';
 import { latestPrs, type RecentPr } from './records';
 
 /** Bloc de cycle : `end` inclus. */
 export interface BlockRange { cycle: CycleId; start: IsoDate; end: IsoDate }
+
+/** Moyenne arrondie au dixième. */
+const mean = (values: number[]): number => Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 
 const other = (c: CycleId): CycleId => (c === 'A' ? 'B' : 'A');
 
@@ -31,8 +34,14 @@ export interface BlockReview {
   sessionsDone: number; sessionsPlanned: number;
   /** Sautées volontairement (`skipped`) ; les séances oubliées sont comptées à part (`missed`). */
   sessionsSkipped: number; sessionsMissed: number;
+  /** PR du bloc, prises de données comprises. */
   prs: RecentPr[]; exercisesWithoutPr: string[];
-  forms: Record<Form, number>; feelings: { exercise: string; counts: Partial<Record<Feeling, number>> }[];
+  /** Énergie moyenne (1–10) par exercice, sur les séances où elle est notée. */
+  energies: { exercise: string; average: number; count: number }[];
+  /** Énergie moyenne du bloc (toutes notes confondues), `null` si aucune. */
+  blockEnergy: number | null;
+  /** Remarques de séance (ressentis), datées, par exercice. */
+  notes: { exercise: string; items: { date: IsoDate; sessionName: string; note: string }[] }[];
   moods: { date: IsoDate; sessionName: string; mood: string }[];
 }
 
@@ -75,36 +84,38 @@ export function blockReview(input: {
     planned = done;
   }
 
-  const prs = latestPrs(perfs, Infinity).filter((pr) => inBlock(pr.date) && pr.date <= today);
+  const prs = latestPrs(perfs, Infinity, { dataCapture: true }).filter((pr) => inBlock(pr.date) && pr.date <= today);
   const prNames = new Set(prs.map((pr) => pr.exerciseName));
   const exercisesWithoutPr = [...new Set(dated.map((x) => x.p.exerciseName))]
     .filter((n) => !prNames.has(n))
     .sort((a, b) => a.localeCompare(b, 'fr'));
 
   const logs = journal.logs.filter((l) => inBlock(l.date));
-  const forms: Record<Form, number> = { frais: 0, fatigue: 0 };
-  const byExercise = new Map<string, Partial<Record<Feeling, number>>>();
+  const energyByExercise = new Map<string, number[]>();
+  const notesByExercise = new Map<string, BlockReview['notes'][number]['items']>();
   for (const l of logs) {
-    if (l.form) forms[l.form] += 1;
     for (const e of l.exercises) {
-      if (!e.feeling) continue;
-      const counts = byExercise.get(e.name) ?? {};
-      counts[e.feeling] = (counts[e.feeling] ?? 0) + 1;
-      byExercise.set(e.name, counts);
+      if (e.energy !== null) energyByExercise.set(e.name, [...(energyByExercise.get(e.name) ?? []), e.energy]);
+      const note = e.note.trim();
+      if (note !== '') {
+        notesByExercise.set(e.name, [...(notesByExercise.get(e.name) ?? []), { date: l.date, sessionName: l.sessionName, note }]);
+      }
     }
   }
-  const feelings = [...byExercise]
-    .map(([exercise, counts]) => ({ exercise, counts }))
-    .sort((a, b) => a.exercise.localeCompare(b.exercise, 'fr'));
+  const byName = (a: { exercise: string }, b: { exercise: string }): number => a.exercise.localeCompare(b.exercise, 'fr');
+  const energies = [...energyByExercise]
+    .map(([exercise, values]) => ({ exercise, average: mean(values), count: values.length }))
+    .sort(byName);
+  const allEnergies = [...energyByExercise.values()].flat();
+  const blockEnergy = allEnergies.length > 0 ? mean(allEnergies) : null;
+  const notes = [...notesByExercise].map(([exercise, items]) => ({ exercise, items })).sort(byName);
   const moods = logs
     .filter((l) => l.mood.trim() !== '')
     .map((l) => ({ date: l.date, sessionName: l.sessionName, mood: l.mood.trim() }))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
-  return { sessionsDone: done, sessionsPlanned: planned, sessionsSkipped: skipped, sessionsMissed: missed, prs, exercisesWithoutPr, forms, feelings, moods };
-}
-
-/** Ressentis comptés, dans l'ordre fixe de `FEELINGS` (« Fatigué ×2, Motivé ×1 »). */
-export function feelingCountsLabel(counts: Partial<Record<Feeling, number>>): string {
-  return FEELINGS.flatMap((f) => (counts[f.id] ? [`${f.label} ×${String(counts[f.id])}`] : [])).join(', ');
+  return {
+    sessionsDone: done, sessionsPlanned: planned, sessionsSkipped: skipped, sessionsMissed: missed,
+    prs, exercisesWithoutPr, energies, blockEnergy, notes, moods,
+  };
 }

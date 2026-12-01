@@ -72,7 +72,7 @@ export function planReminders(input: {
           const d = parseDateToIso(p.performanceDate);
           if (d !== null && d >= blockStart && d <= last) done.add(`${d}|${p.sessionName}`);
         }
-        const prs = latestPrs(perfs, Infinity).filter((pr) => pr.date >= blockStart && pr.date <= last).length;
+        const prs = latestPrs(perfs, Infinity, { dataCapture: true }).filter((pr) => pr.date >= blockStart && pr.date <= last).length;
         body += ` · ${plural(done.size, 'séance', 'séances')} · ${String(prs)} PR`;
       }
       out.push({

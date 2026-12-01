@@ -17,7 +17,7 @@ const startName = (verb: string, title: string) => new RegExp(`^${verb} ${title.
 
 const activeOf = (sessionId: string, sessionName: string) => ({
   version: 2 as const, sessionId, sessionName, cycle: 'A' as const, date: todayIso(),
-  startedAt: new Date().toISOString(), form: null, mood: '', warmup: [], exercises: [],
+  startedAt: new Date().toISOString(), mood: '', warmup: [], exercises: [],
 });
 
 function setup(backend: DataBackend = createMockBackend(localStorage)) {
@@ -85,7 +85,7 @@ describe('ProgramScreen', () => {
     saveLastReport({ exercises: [] } as never);
     const { user } = setup();
     await user.click(await seedRow());
-    await user.click(await screen.findByRole('button', { name: 'Frais' }));
+    expect(screen.queryByRole('button', { name: 'Fatigué' })).toBeNull();
     expect(await screen.findByRole('heading', { name: 'Séance en cours' })).toBeInTheDocument();
     const state = loadActiveWorkout();
     expect(state?.sessionName).toBe(SEED);
@@ -108,7 +108,7 @@ describe('ProgramScreen', () => {
   it('demande confirmation avant d’abandonner une autre séance en cours', async () => {
     saveActiveWorkout({
       version: 2, sessionId: 'other', sessionName: 'Autre', cycle: 'B', date: todayIso(),
-      startedAt: new Date().toISOString(), form: null, mood: '', warmup: [], exercises: [],
+      startedAt: new Date().toISOString(), mood: '', warmup: [], exercises: [],
     });
     const { user } = setup();
     await user.click(await seedRow());
@@ -117,7 +117,6 @@ describe('ProgramScreen', () => {
     expect(loadActiveWorkout()?.sessionId).toBe('other');
     await user.click(await seedRow());
     await user.click(screen.getByRole('button', { name: 'Abandonner et démarrer' }));
-    await user.click(await screen.findByRole('button', { name: 'Frais' }));
     expect(await screen.findByRole('heading', { name: 'Séance en cours' })).toBeInTheDocument();
     expect(loadActiveWorkout()?.sessionName).toBe(SEED);
   });
@@ -127,7 +126,7 @@ describe('ProgramScreen', () => {
     const [session] = await backend.sessions.list();
     saveActiveWorkout({
       version: 2, sessionId: session?.id ?? '', sessionName: SEED, cycle: 'A', date: todayIso(),
-      startedAt: new Date().toISOString(), form: null, mood: '', warmup: [], exercises: [],
+      startedAt: new Date().toISOString(), mood: '', warmup: [], exercises: [],
     });
     const { user } = setup(backend);
     const row = await screen.findByRole('button', { name: startName('Reprendre', `Cycle A : ${SEED}`) });

@@ -1,25 +1,35 @@
 import { parseDateToIso, performanceTimestamp, todayIso } from './dates';
-import { toWarmupSets, type Feeling, type Form, type WarmupSet } from './journal';
+import { setupFor, toWarmupSets, type SessionLog, type Setups, type WarmupSet } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, Performance } from './model';
 import { parseReps, parseWeight } from './numbers';
 import { buildHistoryIndex, classify, findPreviousBest } from './records';
 import { variantLabel } from './variants';
 import { type WorkoutState, canValidate, resolveVariant } from './workout';
 
-type PrKind = 'charge' | 'reps' | 'hybride';
-interface ReportSerie {
-  n: number; variant: string; reps: number; weight: number; rpe: number; isPr: boolean; prKind: PrKind | null;
+/** Type de PR ; `donnees` = prise de données (première série à ce nombre de reps ou avec cette variante). */
+export type ReportPrKind = 'charge' | 'reps' | 'hybride' | 'donnees';
+/** Classement d'une série face à l'historique (`null` : compte rendu ancien, non renseigné). */
+type ReportSerieStatus = 'pr' | 'equaled' | 'below';
+export interface ReportSerie {
+  n: number; variant: string; reps: number; weight: number; rpe: number; isPr: boolean; prKind: ReportPrKind | null;
+  status: ReportSerieStatus | null;
 }
-export interface ReportExercise { exerciseId: Id; name: string; seriesLabel: string; feeling: Feeling | null; series: ReportSerie[];
+export interface ReportExercise { exerciseId: Id; name: string; seriesLabel: string; energy: number | null; series: ReportSerie[];
   /** Séries de chauffe valides (hors PR, hors performances). */
   warmupSets: WarmupSet[];
+  /** Variante(s) des séries faites (« Classique », « Pause 2 temps »), `''` si aucune série. */
+  variant: string;
+  /** Remarque de standardisation de la variante utilisée (« banc cran 3 »), `''` si aucune. */
+  setup: string;
+  /** Remarque de séance (ressenti du jour), `''` si aucune. */
+  note: string;
 }
 export interface Report {
   title: string; cycle: CycleId | null; date: IsoDate; durationMin: number;
+  /** PR, prises de données comprises. */
   prCount: number; seriesCount: number; exerciseCount: number; exercises: ReportExercise[];
   /** Compte rendu du journal lié (`null` tant que non créé). */
   logId: string | null;
-  form: Form | null;
   mood: string;
   /** Échauffement général fait. */
   warmup: { name: string; detail: string }[];
@@ -29,8 +39,11 @@ interface Pending {
   exIndex: number; n: number; rpe: number; order: number; perf: Omit<Performance, 'createdAt'>;
 }
 
-const seriesLabel = (count: number, stoppedEarly: boolean): string =>
-  `${String(count)} ${count > 1 ? 'séries' : 'série'}${stoppedEarly ? ' · fatigué' : ''}`;
+/** « 2 séries » : le nombre de séries faites suffit, même si l'exercice a été arrêté plus tôt. */
+const seriesLabel = (count: number): string => `${String(count)} ${count > 1 ? 'séries' : 'série'}`;
+
+/** Variantes distinctes des séries, dans l'ordre (« Classique / Pause 2 temps »). */
+const variantsLabel = (series: ReportSerie[]): string => [...new Set(series.map((s) => s.variant))].join(' / ');
 
 const localMidnight = (iso: IsoDate): number => {
   const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
@@ -38,19 +51,15 @@ const localMidnight = (iso: IsoDate): number => {
 };
 
 /**
- * Compte rendu de fin de séance.
- *
- * - Les séries validées sont traitées dans l'ordre réel de validation (`validatedAt`), à défaut
- *   dans l'ordre de la séance ; chacune est comparée à l'historique + aux séries précédentes.
- * - Début de séance W = min(`startedAt`, premier `validatedAt`). Une ligne d'historique compte si
- *   sa date est antérieure à `state.date`, ou si elle est du même jour avec un horodatage < W.
- *
- * Précondition stricte : `history` ne doit PAS contenir les performances de cette séance
- * (l'appelant les filtre) ; aucune marque ne permet de les reconnaître ici.
+ * Séries validées classées face à l'historique (voir `buildReport`), par index d'exercice de la séance.
+ * Sert aussi aux badges PR en direct : séance et compte rendu concordent toujours.
  */
-export function buildReport(state: WorkoutState, history: Performance[], exercises: Exercise[], now: Date = new Date()): Report {
+export function classifyWorkout(
+  state: WorkoutState,
+  history: Performance[],
+  exercises: Exercise[],
+): { byExercise: Map<number, ReportSerie[]>; prCount: number; seriesCount: number } {
   const start = Date.parse(state.startedAt);
-
   const pending: Pending[] = [];
   state.exercises.forEach((we, exIndex) => {
     const exercise = exercises.find((e) => e.id === we.exerciseId);
@@ -106,22 +115,60 @@ export function buildReport(state: WorkoutState, history: Performance[], exercis
     const weight = p.perf.weight ?? 0;
     const ref = findPreviousBest(index, p.perf.exerciseId, p.perf, { atTimestamp: p.at });
     const c = classify({ reps: p.perf.reps, weight }, ref);
-    const isPr = c.improvementStatus === 'improved';
-    const prKind: PrKind | null = !isPr ? null : c.isHybridPr ? 'hybride' : c.isRepsPr ? 'reps' : 'charge';
+    const capture = c.improvementStatus === 'data-capture';
+    const isPr = c.improvementStatus === 'improved' || capture;
+    const prKind: ReportPrKind | null = !isPr
+      ? null
+      : capture ? 'donnees' : c.isHybridPr ? 'hybride' : c.isRepsPr ? 'reps' : 'charge';
+    const status: ReportSerieStatus = isPr ? 'pr' : c.improvementStatus === 'equaled' ? 'equaled' : 'below';
     if (isPr) prCount += 1;
     const list = byExercise.get(p.exIndex) ?? [];
-    list.push({ n: p.n, variant: variantLabel(p.perf.variantName), reps: p.perf.reps, weight, rpe: p.rpe, isPr, prKind });
+    list.push({ n: p.n, variant: variantLabel(p.perf.variantName), reps: p.perf.reps, weight, rpe: p.rpe, isPr, prKind, status });
     byExercise.set(p.exIndex, list);
   }
+
+  return { byExercise, prCount, seriesCount: pending.length };
+}
+
+/**
+ * Compte rendu de fin de séance.
+ *
+ * - Les séries validées sont traitées dans l'ordre réel de validation (`validatedAt`), à défaut
+ *   dans l'ordre de la séance ; chacune est comparée à l'historique + aux séries précédentes.
+ * - Début de séance W = min(`startedAt`, premier `validatedAt`). Une ligne d'historique compte si
+ *   sa date est antérieure à `state.date`, ou si elle est du même jour avec un horodatage < W.
+ * - Une prise de données (aucune référence comparable) compte comme un PR.
+ *
+ * Précondition stricte : `history` ne doit PAS contenir les performances de cette séance
+ * (l'appelant les filtre) ; aucune marque ne permet de les reconnaître ici.
+ * `setups` : remarques de standardisation du journal (réglage de la variante utilisée).
+ */
+export function buildReport(
+  state: WorkoutState,
+  history: Performance[],
+  exercises: Exercise[],
+  now: Date = new Date(),
+  setups: Setups = {},
+): Report {
+  const start = Date.parse(state.startedAt);
+  const { byExercise, prCount, seriesCount } = classifyWorkout(state, history, exercises);
 
   const reportExercises: ReportExercise[] = [];
   state.exercises.forEach((we, exIndex) => {
     const series = byExercise.get(exIndex) ?? [];
     const warmupSets = toWarmupSets(we.warmupSets);
-    // Même règle que `logFromWorkout` : séries validées, chauffe valide ou ressenti (échauffement seul : « 0 série »).
-    if (series.length === 0 && warmupSets.length === 0 && we.feeling === null) return;
+    const note = we.note.trim();
+    // Même règle que `logFromWorkout` : séries validées, chauffe valide, énergie ou remarque (échauffement seul : « 0 série »).
+    if (series.length === 0 && warmupSets.length === 0 && we.energy === null && note === '') return;
     const name = exercises.find((e) => e.id === we.exerciseId)?.name ?? we.name;
-    reportExercises.push({ exerciseId: we.exerciseId, name, seriesLabel: seriesLabel(series.length, we.stoppedEarly), feeling: we.feeling, series: series.sort((x, y) => x.n - y.n), warmupSets });
+    series.sort((x, y) => x.n - y.n);
+    // Réglage de la variante de la dernière série faite (sinon de la série prévue).
+    const done = we.series.filter((s) => s.validated && canValidate(s));
+    const variantKey = (done[done.length - 1] ?? we.series[0])?.variantKey ?? '';
+    reportExercises.push({
+      exerciseId: we.exerciseId, name, seriesLabel: seriesLabel(series.length), energy: we.energy, series, warmupSets,
+      variant: variantsLabel(series), setup: setupFor(setups, we.exerciseId, variantKey), note,
+    });
   });
 
   return {
@@ -130,12 +177,90 @@ export function buildReport(state: WorkoutState, history: Performance[], exercis
     date: state.date,
     durationMin: Number.isFinite(start) ? Math.max(0, Math.round((now.getTime() - start) / 60_000)) : 0,
     prCount,
-    seriesCount: pending.length,
+    seriesCount,
     exerciseCount: reportExercises.length,
     exercises: reportExercises,
     logId: null,
-    form: state.form,
     mood: state.mood,
     warmup: state.warmup.filter((w) => w.done).map((w) => ({ name: w.name, detail: w.detail })),
   };
+}
+
+/** Séance passée retrouvée dans l'historique : un jour, un nom de séance. */
+export interface PastSession { date: IsoDate; sessionName: string }
+
+/** Séances d'un jour (performances hors records importés, puis comptes rendus du journal), dans l'ordre. */
+export function sessionsOn(date: IsoDate, perfs: Performance[], logs: SessionLog[]): PastSession[] {
+  const names: string[] = [];
+  const ordered = perfs
+    .filter((p) => p.performanceDate === date && !p.isBaseline)
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.serieNumber - b.serieNumber);
+  for (const p of ordered) if (!names.includes(p.sessionName)) names.push(p.sessionName);
+  for (const l of logs) if (l.date === date && !names.includes(l.sessionName)) names.push(l.sessionName);
+  return names.map((sessionName) => ({ date, sessionName }));
+}
+
+/**
+ * Compte rendu d'une séance passée, reconstitué : séries = performances du jour pour cette séance
+ * (classées contre l'historique antérieur), énergie / ressenti / chauffe / état général = journal.
+ * `null` si rien n'est retrouvé. Durée : de la première à la dernière série enregistrée.
+ */
+export function reportFromHistory(
+  session: PastSession, perfs: Performance[], exercises: Exercise[], logs: SessionLog[], setups: Setups = {},
+): Report | null {
+  const mine = (p: Performance): boolean =>
+    p.performanceDate === session.date && p.sessionName === session.sessionName && !p.isBaseline;
+  const own = perfs.filter(mine)
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.serieNumber - b.serieNumber);
+  const log = logs.find((l) => l.date === session.date && l.sessionName === session.sessionName) ?? null;
+  if (own.length === 0 && !log) return null;
+
+  const stamps = own.flatMap((p) => (p.createdAt ? [Date.parse(p.createdAt)] : [])).filter(Number.isFinite);
+  const first = stamps.length > 0 ? Math.min(...stamps) : Date.parse(`${session.date}T12:00:00`);
+  const last = stamps.length > 0 ? Math.max(...stamps) : first;
+
+  const order: string[] = [];
+  const byExercise = new Map<string, Performance[]>();
+  for (const p of own) {
+    const key = p.exerciseId ?? p.exerciseName;
+    if (!byExercise.has(key)) order.push(key);
+    byExercise.set(key, [...(byExercise.get(key) ?? []), p]);
+  }
+  for (const e of log?.exercises ?? []) if (!byExercise.has(e.exerciseId)) order.push(e.exerciseId);
+
+  const state: WorkoutState = {
+    version: 2,
+    sessionId: log?.sessionId ?? '',
+    sessionName: session.sessionName,
+    cycle: log?.cycle ?? null,
+    date: session.date,
+    startedAt: new Date(first).toISOString(),
+    mood: log?.mood ?? '',
+    warmup: (log?.warmupDone ?? []).map((w) => ({ name: w.name, detail: w.detail, done: true })),
+    exercises: order.map((key) => {
+      const list = byExercise.get(key) ?? [];
+      const entry = log?.exercises.find((e) => e.exerciseId === key);
+      return {
+        exerciseId: key,
+        name: list[0]?.exerciseName ?? entry?.name ?? key,
+        plannedSeries: list.length,
+        stoppedEarly: false,
+        energy: entry?.energy ?? null,
+        note: entry?.note ?? '',
+        warmupSets: (entry?.warmupSets ?? []).map((w) => ({ reps: String(w.reps), kg: w.weight === null ? '' : String(w.weight) })),
+        series: list.map((p) => ({
+          variantKey: p.variantId ?? p.variantName,
+          reps: String(p.reps),
+          kg: p.weight === null ? '0' : String(p.weight),
+          rpe: p.rpe ?? 9,
+          target: null,
+          validated: true,
+          validatedAt: p.createdAt,
+        })),
+      };
+    }),
+  };
+  const history = perfs.filter((p) => !mine(p));
+  const report = buildReport(state, history, exercises, new Date(last), setups);
+  return { ...report, logId: log?.id ?? null };
 }

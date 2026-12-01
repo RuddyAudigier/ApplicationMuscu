@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useCycleState, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
-import { blockReview, feelingCountsLabel, recentBlocks, type BlockRange, type BlockReview } from '@/domain/blockReview';
+import { blockReview, recentBlocks, type BlockRange, type BlockReview } from '@/domain/blockReview';
 import { defaultCycleState } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
-import { setBlockNote, type Journal } from '@/domain/journal';
+import { emptyJournal, setBlockNote, type Journal } from '@/domain/journal';
 import { buildPdf, preloadPdf } from '@/platform/pdf';
 import { shareFile } from '@/platform/share';
 import { useJournalSync } from '@/features/workout';
 import { Button, ErrorNotice, Field, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
 import styles from './ReviewScreen.module.css';
-import { blockLabel, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
+import { blockLabel, energyValue, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
 
 const NOTE_ERROR = 'Ressenti non enregistré : vérifie ta connexion.';
 
@@ -92,23 +92,40 @@ function Counts({ r }: { r: BlockReview }) {
         )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-form">
-        <SectionTitle id="review-form">Forme</SectionTitle>
-        <p className={styles.line}>Frais : {r.forms.frais} · Fatigué : {r.forms.fatigue}</p>
+      <section className={styles.section} aria-labelledby="review-energy">
+        <SectionTitle id="review-energy">Énergie par exercice</SectionTitle>
+        {r.energies.length === 0 ? (
+          <p className={styles.none}>Aucune énergie notée.</p>
+        ) : (
+          <>
+            {r.blockEnergy !== null && (
+              <p className={styles.line}>Moyenne du bloc : {energyValue(r.blockEnergy)}</p>
+            )}
+            <ul className={styles.list}>
+              {r.energies.map((e) => (
+                <li key={e.exercise} className={styles.row}>
+                  <span className={styles.rowName}>{e.exercise}</span>
+                  <span className={styles.rowValue}>{energyValue(e.average)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
-      <section className={styles.section} aria-labelledby="review-feel">
-        <SectionTitle id="review-feel">États par exercice</SectionTitle>
-        {r.feelings.length === 0 ? (
+      <section className={styles.section} aria-labelledby="review-notes">
+        <SectionTitle id="review-notes">Ressentis par exercice</SectionTitle>
+        {r.notes.length === 0 ? (
           <p className={styles.none}>Aucun ressenti noté.</p>
         ) : (
           <ul className={styles.list}>
-            {r.feelings.map((f) => (
-              <li key={f.exercise} className={styles.row}>
-                <span className={styles.rowName}>{f.exercise}</span>
-                <span className={styles.rowMeta}>{feelingCountsLabel(f.counts)}</span>
-              </li>
-            ))}
+            {r.notes.flatMap((n) =>
+              n.items.map((it, i) => (
+                <li key={`${n.exercise}-${it.date}-${String(i)}`} className={styles.moodRow}>
+                  <span className={styles.rowMeta}>{n.exercise} · {isoToShortFr(it.date)}</span>
+                  <span>{it.note}</span>
+                </li>
+              )))}
           </ul>
         )}
       </section>
@@ -155,7 +172,7 @@ export function ReviewScreen() {
       block && cycleState && sessions && perfs && journalQuery.isSuccess
         ? blockReview({
             block, today, plan: planQuery.data ?? null, sessions, cycleState, perfs,
-            journal: journalQuery.data ?? { logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} } },
+            journal: journalQuery.data ?? emptyJournal(),
           })
         : null,
     [block, today, planQuery.data, sessions, cycleState, perfs, journalQuery.isSuccess, journalQuery.data],

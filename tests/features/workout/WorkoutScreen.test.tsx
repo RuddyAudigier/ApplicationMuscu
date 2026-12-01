@@ -8,9 +8,12 @@ import { MOCK_QUEUE_KEYS } from '@/data/offlineQueue';
 import { NetworkError, ValidationError, type DataBackend } from '@/data/ports';
 import { BackendProvider } from '@/data/queries';
 import { todayIso } from '@/domain/dates';
+import { emptyJournal } from '@/domain/journal';
 import type { Report } from '@/domain/report';
 import { startWorkout, type WorkoutState } from '@/domain/workout';
 import {
+  variantKeyOf,
+  variantsOf,
   WorkoutScreen,
   loadActiveWorkout,
   loadLastReport,
@@ -21,15 +24,15 @@ import { UiProvider } from '@/ui';
 
 const SESSION = 'Séance test (mock)';
 
-/** Compteur d'appels à buildReport (implémentation réelle conservée). */
+/** Compteur d'appels au classement des séries des badges PR (implémentation réelle conservée). */
 const reportCalls = vi.hoisted(() => ({ n: 0 }));
 vi.mock('@/domain/report', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/domain/report')>();
   return {
     ...actual,
-    buildReport: (...args: Parameters<typeof actual.buildReport>) => {
+    classifyWorkout: (...args: Parameters<typeof actual.classifyWorkout>) => {
       reportCalls.n += 1;
-      return actual.buildReport(...args);
+      return actual.classifyWorkout(...args);
     },
   };
 });
@@ -110,6 +113,51 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     vi.restoreAllMocks();
   });
 
+  it('réglage par variante, énergie et ressenti de l’exercice', async () => {
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    await seedWorkout(backend);
+    renderWorkout(backend);
+    await ready();
+    // Réglage de la variante active, enregistré dans le journal.
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Ajouter le réglage — Classique' })).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', { name: 'Ajouter le réglage — Classique' }));
+    await user.type(screen.getByRole('textbox', { name: 'Réglage de la variante' }), 'Banc cran 3');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Banc cran 3')).toBeInTheDocument();
+    const bench = (await backend.exercises.list()).find((e) => e.name === 'Développé couché');
+    const classique = variantsOf(bench, bench?.id ?? '').find((v) => v.isDefault);
+    const key = classique ? variantKeyOf(classique) : '';
+    await waitFor(async () => {
+      expect((await backend.journal.get())?.setups).toEqual({ [bench?.id ?? '']: { [key]: 'Banc cran 3' } });
+    });
+    // Autre variante : son propre réglage (aucun).
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Variante' })).getByRole('radio', { name: 'Pause' }));
+    expect(screen.getByRole('button', { name: 'Ajouter le réglage — Pause' })).toBeInTheDocument();
+
+    // Énergie 1–10 ; plus d’états « Fatigué / Motivé ».
+    expect(screen.queryByRole('button', { name: 'Motivé' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Énergie 8 sur 10' }));
+    expect(loadActiveWorkout()?.exercises[0]?.energy).toBe(8);
+
+    await user.click(screen.getByRole('button', { name: 'Ajouter un ressenti sur cet exercice' }));
+    await user.type(screen.getByRole('textbox', { name: 'Ressenti sur cet exercice' }), 'Tension biceps');
+    expect(loadActiveWorkout()?.exercises[0]?.note).toBe('Tension biceps');
+  });
+
+  it('première série sans historique : pastille « Prise de données »', async () => {
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    await seedWorkout(backend);
+    renderWorkout(backend);
+    await ready();
+    await doSerie(user, '17', '33');
+    const done = screen.getByRole('list', { name: 'Séries faites' });
+    expect(within(done).getByText('Prise de données')).toBeInTheDocument();
+  });
+
   it('redirige vers l’accueil sans séance en cours', async () => {
     renderWorkout(makeBackend());
     expect(await screen.findByRole('heading', { name: 'Accueil' })).toBeInTheDocument();
@@ -130,7 +178,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.getByRole('heading', { name: 'Série 1' })).toBeInTheDocument();
     expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Valider la série' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /^Fatigué \?/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Arrêter à/ })).toBeNull();
   });
 
   it('« Mes records » : choisir une ligne fixe la cible et pré-remplit reps/kg', async () => {
@@ -156,6 +204,54 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.getByLabelText('Reps')).toHaveValue('6');
     expect(screen.getByLabelText('Poids (kg)')).toHaveValue('92.5');
     expect(loadActiveWorkout()?.exercises[0]?.series[0]?.target).toEqual({ reps: 6, weight: 92.5 });
+  });
+
+  it('un seul bloc coach : remarque générale puis celle de la variante en cours', async () => {
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    await seedWorkout(backend);
+    const bench = (await backend.exercises.list()).find((e) => e.name === 'Développé couché');
+    const pause = bench ? variantsOf(bench, bench.id).find((v) => v.name === 'Pause') : undefined;
+    if (!bench || !pause) throw new Error('seed');
+    await backend.journal.save({ ...emptyJournal(), coachNotes: { [bench.id]: { [variantKeyOf(pause)]: 'Pause 2 s sur la poitrine.' } } });
+    renderWorkout(backend);
+    await ready();
+    const block = (await screen.findByText(/Coudes ouverts/)).closest('p');
+    expect(block).not.toHaveTextContent('Pause 2 s');
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Variante' })).getByRole('radio', { name: 'Pause' }));
+    const merged = screen.getByText(/Coudes ouverts/).closest('p');
+    expect(merged?.textContent).toBe('Coach : Coudes ouverts. Rack à 8.\nPause 2 s sur la poitrine.');
+  });
+
+  it('saisir les reps = toucher la ligne du tableau : charge du record après un court délai', async () => {
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    await seedWorkout(backend);
+    renderWorkout(backend);
+    await ready();
+    const reps = screen.getByLabelText('Reps');
+    const kg = screen.getByLabelText('Poids (kg)');
+    // Rafale : seule la dernière valeur compte.
+    fireEvent.change(reps, { target: { value: '5' } });
+    fireEvent.change(reps, { target: { value: '6' } });
+    expect(kg).toHaveValue('');
+    await waitFor(() => {
+      expect(kg).toHaveValue('92.5');
+    });
+    expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
+    // Ligne « à conquérir » : charge inchangée, cible vide.
+    fireEvent.change(reps, { target: { value: '5' } });
+    await waitFor(() => {
+      expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
+    });
+    expect(kg).toHaveValue('92.5');
+    // La charge saisie à la main est remplacée, comme en touchant la ligne.
+    await user.clear(kg);
+    await user.type(kg, '80');
+    fireEvent.change(reps, { target: { value: '6' } });
+    await waitFor(() => {
+      expect(kg).toHaveValue('92.5');
+    });
   });
 
   it('cible sur une autre variante (ligne vide) : la série passe sur cette variante', async () => {
@@ -222,21 +318,22 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.getByRole('heading', { name: 'Série 4' })).toBeInTheDocument();
   });
 
-  it('« Fatigué ? Arrêter à N séries » termine l’exercice et passe au suivant', async () => {
+  it('« Arrêter à N séries » termine l’exercice et passe au suivant', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
     renderWorkout(backend);
     await ready();
     await doSerie(user, '5', '80');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Squat' })).toBeInTheDocument();
     expect(screen.getByText('Exercice 2 sur 2')).toBeInTheDocument();
     const bench = loadActiveWorkout()?.exercises[0];
     expect(bench?.stoppedEarly).toBe(true);
     expect(bench?.series).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: '‹ Exercice précédent' }));
-    expect(screen.getByText(/Exercice terminé · 1 série · fatigué/)).toBeInTheDocument();
+    expect(screen.getByText(/Exercice terminé · 1 série$/)).toBeInTheDocument();
+    expect(screen.queryByText(/fatigué/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Exercice suivant ›' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Squat' })).toBeInTheDocument();
   });
@@ -312,9 +409,9 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     renderWorkout(backend);
     await ready();
     await doSerie(user, '5', '80');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await doSerie(user, '5', '100');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await user.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(await screen.findByRole('heading', { name: 'Compte rendu' })).toBeInTheDocument();
     expect(await screen.findByText(/Connexion instable…/)).toBeInTheDocument();
@@ -331,9 +428,9 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     renderWorkout(backend);
     await ready();
     await doSerie(user, '5', '80');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await doSerie(user, '5', '100');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await user.click(screen.getByRole('button', { name: 'Terminer' }));
     const alert = await screen.findByText(/Enregistrement impossible/);
     expect(alert).toBeInTheDocument();
@@ -492,18 +589,18 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     renderWorkout(backend);
     await ready();
     await doSerie(user, '5', '80');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await doSerie(user, '5', '100');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await user.click(screen.getByRole('button', { name: 'Terminer' }));
     expect(await screen.findByText(/Enregistrement impossible/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Compte rendu' })).toBeNull();
     expect(loadActiveWorkout()?.exercises[1]?.series[0]?.validated).toBe(true);
-    expect(loadLastReport()).toEqual({ ...previous, logId: null, form: null, mood: '', warmup: [] });
+    expect(loadLastReport()).toEqual({ ...previous, logId: null, mood: '', warmup: [] });
     expect(localStorage.getItem(MOCK_QUEUE_KEYS.queue)).toBeNull();
   });
 
-  it('badges PR : buildReport n’est pas rappelé quand seule la saisie non validée change', async () => {
+  it('badges PR : le classement n’est pas rappelé quand seule la saisie non validée change', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
@@ -690,7 +787,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(within(row).getByText('auj.')).toBeInTheDocument();
   });
 
-  it('« Fatigué » avec une série saisie non validée : confirmation', async () => {
+  it('« Arrêter » avec une série saisie non validée : confirmation', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
@@ -698,13 +795,13 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     await ready();
     await doSerie(user, '5', '80');
     await user.type(screen.getByLabelText('Reps'), '4');
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Arrêter l’exercice ?' });
     expect(dialog).toHaveTextContent('La série 2 est saisie mais pas validée');
     await user.click(within(dialog).getByRole('button', { name: 'Annuler' }));
     expect(screen.getByRole('heading', { name: 'Série 2' })).toBeInTheDocument();
     expect(loadActiveWorkout()?.exercises[0]?.stoppedEarly).toBe(false);
-    await user.click(screen.getByRole('button', { name: 'Fatigué ? Arrêter à 1 série' }));
+    await user.click(screen.getByRole('button', { name: 'Arrêter à 1 série' }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Arrêter' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Squat' })).toBeInTheDocument();
     expect(loadActiveWorkout()?.exercises[0]?.series).toHaveLength(1);

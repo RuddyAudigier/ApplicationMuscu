@@ -1,8 +1,8 @@
 # Changements à faire
 
-Liste des évolutions demandées, pas encore codées dans l'application.
+Liste des évolutions demandées. Les points 1 à 4 sont **faits** (décembre 2026) ; le détail reste ici pour référence.
 
-## 1. Échelle d'énergie de 1 à 10 par exercice (remplace les états)
+## 1. Échelle d'énergie de 1 à 10 par exercice (remplace les états) — fait
 
 Demande : retirer partout « Fatigué / Motivé / Énergique / Mou » (l'état de chaque exercice) et le remplacer par une **pile d'énergie de 1 à 10**.
 
@@ -18,9 +18,9 @@ Demande : retirer partout « Fatigué / Motivé / Énergique / Mou » (l'état d
 - La forme du jour est supprimée (voir point 4).
 - README à mettre à jour.
 
-Un début de modification (domaine et stockage seulement) est gardé dans `.superpowers/energie-partiel.patch`, non appliqué.
+Le début de modification `.superpowers/energie-partiel.patch` a été appliqué puis complété.
 
-## 2. Image récap à envoyer au coach
+## 2. Image récap à envoyer au coach — fait
 
 Maquette validée : https://claude.ai/artifact/22Uh6ZDfRP3a4SkZWMz5xn
 
@@ -31,14 +31,14 @@ Maquette validée : https://claude.ai/artifact/22Uh6ZDfRP3a4SkZWMz5xn
 - **Tous les exercices dans l'image** (décidé) : une carte détaillée par exercice, l'image s'allonge autant que nécessaire (largeur fixe 1080 px), pas de « suite dans le PDF ».
 - Ordre dans chaque carte : nom + variante + énergie, puis le réglage (petit, gris), puis les chauffes une par ligne (« CH. 10 × 40 kg », gris clair, entre deux filets), puis les séries effectives (blanc, gras), puis le ressenti (encadré, étiquette orange).
 
-## 3. Remarques de standardisation et remarques de séance
+## 3. Remarques de standardisation et remarques de séance — fait
 
 En plus des remarques du coach, deux nouveaux types de remarques par exercice :
 
 - **Standardisation** (réglages qui restent d'une séance à l'autre) : par ex. « poulie à 9 », « banc cran 3 », « rack à 8 ». Saisie depuis la fiche exercice et depuis la séance ; affichée en séance sous le nom de l'exercice, à côté des remarques du coach. **Une remarque par variante** (décidé) : « poulie à 9 » en Classique peut différer de la variante « Pause 2 temps » ; changer de variante en séance affiche celle de la variante choisie. Pas obligatoire dans le compte rendu (optionnel).
 - **Remarque de séance / ressenti** (propre à ce jour-là) : par ex. « je sentais une tension dans mon biceps ». Ajoutée pendant la séance sur l'exercice en cours ; enregistrée dans le journal de la séance ; **affichée dans le compte rendu** (écran, modifiable, et PDF) sous l'exercice concerné, ainsi que dans l'image récap du coach ; reprise dans le bilan du bloc (liste datée par exercice).
 
-## 4. Supprimer la forme du jour
+## 4. Supprimer la forme du jour — fait
 
 Décidé : la « Forme du jour » (Frais / Fatigué) disparaît partout.
 

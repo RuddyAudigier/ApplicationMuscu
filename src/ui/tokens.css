@@ -40,6 +40,7 @@
   --color-success-soft: rgb(74 222 128 / 0.14);
   --color-warning: #fbbf24;
   --color-warning-soft: rgb(251 191 36 / 0.14);
+  --color-alert: #f5a43c; /* énergie basse (1–3), ressenti : orange ≈ 9.6:1 sur #0a0a0a */
   --color-danger: #f87171;
   --color-danger-solid: #dc2626;
   --color-on-danger: #ffffff; /* sur danger-solid ≈ 4.8:1 */

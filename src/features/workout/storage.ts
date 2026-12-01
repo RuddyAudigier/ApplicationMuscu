@@ -1,4 +1,4 @@
-import { FEELINGS } from '@/domain/journal';
+import { parseEnergy } from '@/domain/journal';
 import type { Report } from '@/domain/report';
 import { parseWorkoutState, type WorkoutState } from '@/domain/workout';
 
@@ -35,9 +35,6 @@ export const saveActiveWorkout = (state: WorkoutState | null): boolean => write(
 const isReport = (v: unknown): v is Report =>
   typeof v === 'object' && v !== null && Array.isArray((v as { exercises?: unknown }).exercises);
 
-const FORMS: readonly unknown[] = ['frais', 'fatigue'];
-const FEELING_IDS: readonly unknown[] = FEELINGS.map((f) => f.id);
-
 /** Comptes rendus enregistrés avant l'état du jour : champs absents → valeurs par défaut. */
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const isWarmupDone = (v: unknown): v is Report['warmup'][number] =>
@@ -45,21 +42,37 @@ const isWarmupDone = (v: unknown): v is Report['warmup'][number] =>
 const isWarmupSetDone = (v: unknown): v is Report['exercises'][number]['warmupSets'][number] =>
   isRec(v) && typeof v.reps === 'number' && (v.weight === null || typeof v.weight === 'number');
 
+const STATUSES: readonly unknown[] = ['pr', 'equaled', 'below'];
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** Anciens comptes rendus : forme du jour et état par exercice retirés, champs récents par défaut. */
 const normalizeReport = (r: Report): Report => {
-  const loose = r as unknown as { logId?: unknown; form?: unknown; mood?: unknown; warmup?: unknown };
+  const loose = { ...r } as unknown as Report & { form?: unknown; logId?: unknown; mood?: unknown; warmup?: unknown };
+  Reflect.deleteProperty(loose, 'form');
   return {
-    ...r,
+    ...loose,
     logId: typeof loose.logId === 'string' ? loose.logId : null,
-    form: FORMS.includes(loose.form) ? (loose.form as Report['form']) : null,
-    mood: typeof loose.mood === 'string' ? loose.mood : '',
+    mood: str(loose.mood),
     warmup: Array.isArray(loose.warmup) ? (loose.warmup as unknown[]).filter(isWarmupDone) : [],
     exercises: r.exercises.map((e) => {
-      const ex = e as unknown as { exerciseId?: unknown; feeling?: unknown; warmupSets?: unknown };
+      const { feeling, ...ex } = e as unknown as Report['exercises'][number] & { feeling?: unknown };
+      const loose = ex as unknown as Record<string, unknown>;
       return {
-        ...e,
-        exerciseId: typeof ex.exerciseId === 'string' ? ex.exerciseId : '',
-        feeling: FEELING_IDS.includes(ex.feeling) ? (ex.feeling as Report['exercises'][number]['feeling']) : null,
-        warmupSets: Array.isArray(ex.warmupSets) ? (ex.warmupSets as unknown[]).filter(isWarmupSetDone) : [],
+        ...ex,
+        exerciseId: str(loose.exerciseId),
+        energy: parseEnergy(loose.energy, feeling),
+        variant: str(loose.variant),
+        setup: str(loose.setup),
+        note: str(loose.note),
+        // « · fatigué » n'est plus affiché : le nombre de séries faites suffit.
+        seriesLabel: str(loose.seriesLabel).replace(/ · fatigué$/, ''),
+        warmupSets: Array.isArray(loose.warmupSets) ? (loose.warmupSets as unknown[]).filter(isWarmupSetDone) : [],
+        series: Array.isArray(loose.series)
+          ? (loose.series as Report['exercises'][number]['series']).map((s) => ({
+              ...s,
+              status: STATUSES.includes(s.status) ? s.status : s.isPr ? 'pr' : null,
+            }))
+          : [],
       };
     }),
   };

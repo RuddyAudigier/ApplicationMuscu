@@ -1,5 +1,5 @@
 import { todayIso } from './dates';
-import { FEELINGS, type Feeling, type Form, type WarmupItem } from './journal';
+import { parseEnergy, type WarmupItem } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, IsoDateTime, Performance, PerformanceInput, Session, Variant } from './model';
 import { normalizeVariantName } from './names';
 import { parseReps, parseRpe, parseWeight } from './numbers';
@@ -14,8 +14,10 @@ export interface SerieEntry {
 }
 export interface WorkoutExercise {
   exerciseId: Id; name: string; plannedSeries: number; stoppedEarly: boolean; series: SerieEntry[];
-  /** Ressenti de l'exercice (`null` = non renseigné). */
-  feeling: Feeling | null;
+  /** Énergie de 1 à 10 pour cet exercice (`null` = non renseignée). */
+  energy: number | null;
+  /** Remarque de séance (ressenti du jour sur cet exercice, texte libre). */
+  note: string;
   /** Séries de chauffe (jamais des performances : ni classées, ni envoyées). */
   warmupSets: WarmupSetEntry[];
 }
@@ -26,8 +28,6 @@ export interface WarmupEntry { name: string; detail: string; done: boolean }
 export interface WorkoutState {
   version: 2; sessionId: Id; sessionName: string; cycle: CycleId | null; date: IsoDate; startedAt: IsoDateTime;
   exercises: WorkoutExercise[];
-  /** Forme du jour choisie au démarrage (`null` = non renseignée). */
-  form: Form | null;
   /** État général de la séance (texte libre). */
   mood: string;
   /** Échauffement général de la séance (vide si aucun). */
@@ -39,6 +39,11 @@ export type WorkoutAction =
   | { type: 'setField'; ex: number; serie: number; field: 'rpe'; value: number }
   | { type: 'retarget'; ex: number; serie: number; target: SerieTarget | null }
   | { type: 'setTarget'; ex: number; serie: number; target: (SerieTarget & { variantKey: string }) | null }
+  /**
+   * Reps saisies = ligne du tableau « Mes records » : cible et charge du record (charge inchangée sans record).
+   * Ignorée si la série a changé depuis (reps, variante) ou est validée : un délai en retard ne casse rien.
+   */
+  | { type: 'fillFromRecord'; ex: number; serie: number; reps: string; variantKey: string; target: SerieTarget | null }
   | { type: 'validate'; ex: number; serie: number; at: IsoDateTime }
   | { type: 'unlock'; ex: number; serie: number }
   | { type: 'addSerie'; ex: number }
@@ -47,9 +52,9 @@ export type WorkoutAction =
   | { type: 'addExercise'; exercise: Exercise; series?: number }
   | { type: 'removeExercise'; ex: number }
   | { type: 'setDate'; date: IsoDate }
-  | { type: 'setForm'; form: Form | null }
   | { type: 'setMood'; mood: string }
-  | { type: 'setFeeling'; ex: number; feeling: Feeling | null }
+  | { type: 'setEnergy'; ex: number; energy: number | null }
+  | { type: 'setNote'; ex: number; note: string }
   | { type: 'toggleWarmup'; index: number }
   | { type: 'addWarmupSet'; ex: number }
   | { type: 'setWarmupSet'; ex: number; index: number; field: 'reps' | 'kg'; value: string }
@@ -73,7 +78,8 @@ const buildExercise = (exerciseId: Id, name: string, series: number, exercise: E
   name,
   plannedSeries: series,
   stoppedEarly: false,
-  feeling: null,
+  energy: null,
+  note: '',
   warmupSets: [],
   series: Array.from({ length: series }, () => emptySerie(defaultKey(exercise))),
 });
@@ -86,14 +92,10 @@ export function resolveVariant(exercise: Exercise | undefined, key: string): { v
   return found ? { variantId: found.id, variantName: found.name } : { variantId: null, variantName: key };
 }
 
-/** Fatigué : une série de moins par exercice (jamais moins d'une). */
-const seriesFor = (planned: number, form: Form | null): number => (form === 'fatigue' ? Math.max(1, planned - 1) : planned);
-
 export function startWorkout(
   session: Session,
   exercises: Exercise[],
   now: Date,
-  form: Form | null = null,
   warmup: WarmupItem[] = [],
 ): WorkoutState {
   return {
@@ -103,11 +105,10 @@ export function startWorkout(
     cycle: session.cycle,
     date: todayIso(now),
     startedAt: now.toISOString(),
-    form,
     mood: '',
     warmup: warmup.map((w) => ({ name: w.name, detail: w.detail, done: false })),
     exercises: session.exercises.map((se) =>
-      buildExercise(se.exerciseId, se.name, seriesFor(se.series, form), exercises.find((e) => e.id === se.exerciseId)),
+      buildExercise(se.exerciseId, se.name, se.series, exercises.find((e) => e.id === se.exerciseId)),
     ),
   };
 }
@@ -177,6 +178,18 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
         };
       }));
     }
+    case 'fillFromRecord': {
+      const { target } = action;
+      return updateSerie(state, action.ex, action.serie, editable((s) => {
+        if (s.reps !== action.reps || s.variantKey !== action.variantKey) return s;
+        if (target === null) return s.target === null ? s : { ...s, target: null };
+        return {
+          ...s,
+          target: { reps: target.reps, weight: target.weight },
+          kg: target.weight === null ? s.kg : String(target.weight),
+        };
+      }));
+    }
     case 'validate':
       return updateSerie(state, action.ex, action.serie, (s) =>
         s.validated || !canValidate(s) ? s : { ...s, validated: true, validatedAt: action.at });
@@ -206,12 +219,12 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return { ...state, exercises: state.exercises.filter((_, i) => i !== action.ex) };
     case 'setDate':
       return { ...state, date: action.date };
-    case 'setForm':
-      return { ...state, form: action.form };
     case 'setMood':
       return { ...state, mood: action.mood };
-    case 'setFeeling':
-      return updateExercise(state, action.ex, (e) => (e.feeling === action.feeling ? e : { ...e, feeling: action.feeling }));
+    case 'setEnergy':
+      return updateExercise(state, action.ex, (e) => (e.energy === action.energy ? e : { ...e, energy: action.energy }));
+    case 'setNote':
+      return updateExercise(state, action.ex, (e) => (e.note === action.note ? e : { ...e, note: action.note }));
     case 'toggleWarmup':
       if (!state.warmup[action.index]) return state;
       return { ...state, warmup: state.warmup.map((w, i) => (i === action.index ? { ...w, done: !w.done } : w)) };
@@ -287,8 +300,6 @@ const isSerie = shape({
   variantKey: isString, reps: isString, kg: isString, rpe: isNumber, validated: isBoolean,
   validatedAt: orNull(isString), target: orNull(shape({ reps: isNumber, weight: orNull(isNumber) })),
 });
-const isFeeling: Guard = (v) => FEELINGS.some((f) => f.id === v);
-const isForm: Guard = (v) => v === 'frais' || v === 'fatigue';
 const isWarmupEntry: Guard = shape({ name: isString, detail: isString, done: isBoolean });
 const isWarmupSet: Guard = shape({ reps: isString, kg: isString });
 const isWorkoutState = shape({
@@ -302,19 +313,23 @@ const isWorkoutState = shape({
 /** Relit une séance en cours sauvegardée (localStorage) : `null` si autre version ou invalide. */
 export function parseWorkoutState(raw: unknown): WorkoutState | null {
   if (!isWorkoutState(raw)) return null;
-  const r = raw as Omit<WorkoutState, 'form' | 'mood' | 'exercises' | 'warmup'> & {
+  const r = { ...(raw as object) } as Omit<WorkoutState, 'mood' | 'exercises' | 'warmup'> & {
     form?: unknown; mood?: unknown; warmup?: unknown;
-    exercises: (Omit<WorkoutExercise, 'feeling' | 'warmupSets'> & { feeling?: unknown; warmupSets?: unknown })[];
+    exercises: (Omit<WorkoutExercise, 'energy' | 'note' | 'warmupSets'> & {
+      energy?: unknown; feeling?: unknown; note?: unknown; warmupSets?: unknown;
+    })[];
   };
-  // Séances sauvegardées avant l'état du jour : champs absents → valeurs par défaut.
+  // Séances sauvegardées avant l'état du jour : champs absents → valeurs par défaut ;
+  // ancienne forme du jour ignorée, ancien état par exercice converti en énergie.
+  Reflect.deleteProperty(r, 'form');
   return {
     ...r,
-    form: isForm(r.form) ? (r.form as Form) : null,
     mood: isString(r.mood) ? (r.mood as string) : '',
     warmup: Array.isArray(r.warmup) ? ((r.warmup as unknown[]).filter(isWarmupEntry) as WarmupEntry[]) : [],
-    exercises: r.exercises.map((e) => ({
+    exercises: r.exercises.map(({ feeling, ...e }) => ({
       ...e,
-      feeling: isFeeling(e.feeling) ? (e.feeling as Feeling) : null,
+      energy: parseEnergy(e.energy, feeling),
+      note: isString(e.note) ? (e.note as string) : '',
       warmupSets: Array.isArray(e.warmupSets) ? ((e.warmupSets as unknown[]).filter(isWarmupSet) as WarmupSetEntry[]) : [],
     })),
   };

@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import type { Journal } from '../../domain/journal';
+import { parseEnergy, type Journal } from '../../domain/journal';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-const feeling = z.enum(['fatigue', 'motive', 'energique', 'mou']);
 
 const warmupSet = z.object({
   reps: z.number().catch(0),
@@ -15,22 +14,30 @@ const logSchema = z.object({
   sessionId: z.string().nullable().catch(null),
   sessionName: z.string().catch(''),
   cycle: z.enum(['A', 'B']).nullable().catch(null),
-  form: z.enum(['frais', 'fatigue']).nullable().catch(null),
   mood: z.string().catch(''),
   exercises: z.array(z.object({
     exerciseId: z.string(),
     name: z.string().catch(''),
-    feeling: feeling.nullable().catch(null),
+    energy: z.unknown().optional(),
+    // Ancien état par exercice (Fatigué, Motivé…) : converti en énergie.
+    feeling: z.unknown().optional(),
+    note: z.string().catch(''),
     warmupSets: z.array(warmupSet).catch([]),
-  })).catch([]),
+  }).transform(({ exerciseId, name, energy, feeling, note, warmupSets }) => ({
+    exerciseId, name, energy: parseEnergy(energy, feeling), note, warmupSets,
+  }))).catch([]),
   warmupDone: z.array(z.object({ name: z.string(), detail: z.string().catch('') })).catch([]),
 });
+
+const hm = z.string().regex(/^\d{1,2}:\d{2}$/);
+const night = z.object({ bed: hm, wake: hm });
+const nap = z.object({ start: hm, end: hm });
 
 const emptyWarmups = () => ({ catalog: [], bySession: {} });
 
 /**
  * Format stocké (Supabase `journal`, mock, repli local) ; champs invalides → défauts,
- * comptes rendus illisibles ignorés.
+ * comptes rendus illisibles ignorés. L'ancienne « forme du jour » (`form`) est ignorée.
  */
 export const journalSchema = z.object({
   logs: z.array(z.unknown()).catch([]).transform((arr) =>
@@ -43,6 +50,23 @@ export const journalSchema = z.object({
     catalog: z.array(z.object({ id: z.string().min(1), name: z.string(), detail: z.string().catch('') })).catch([]),
     bySession: z.record(z.string(), z.array(z.string())).catch({}),
   }).catch(emptyWarmups),
+  setups: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
+  coachNotes: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
+  // Une entrée illisible est ignorée seule (jamais tout le sommeil).
+  sleep: z.record(z.string(), z.unknown()).catch({}).transform((rec) =>
+    Object.fromEntries(Object.entries(rec).flatMap(([d, raw]) => {
+      const n = night.safeParse(raw);
+      return n.success && isoDate.safeParse(d).success ? [[d, n.data]] : [];
+    }))),
+  naps: z.record(z.string(), z.unknown()).catch({}).transform((rec) =>
+    Object.fromEntries(Object.entries(rec).flatMap(([d, raw]) => {
+      if (!isoDate.safeParse(d).success) return [];
+      const list = z.array(z.unknown()).catch([]).parse(raw).flatMap((x) => {
+        const n = nap.safeParse(x);
+        return n.success ? [n.data] : [];
+      });
+      return list.length > 0 ? [[d, list]] : [];
+    }))),
 });
 
 export function parseJournal(raw: unknown): Journal | null {

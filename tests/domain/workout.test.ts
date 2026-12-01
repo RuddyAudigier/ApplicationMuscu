@@ -112,6 +112,27 @@ describe('workoutReducer', () => {
     expect(w.exercises[0]?.series[2]).toMatchObject({ target: null, reps: '12', kg: '70' });
   });
 
+  it('fillFromRecord fills target and kg only while reps and variant are unchanged', () => {
+    let w = workoutReducer(fresh(), { type: 'setField', ex: 0, serie: 0, field: 'reps', value: '6' });
+    const key = w.exercises[0]?.series[0]?.variantKey ?? '';
+    const fill = { type: 'fillFromRecord', ex: 0, serie: 0, variantKey: key } as const;
+    // Reps changées depuis : ignoré.
+    expect(workoutReducer(w, { ...fill, reps: '5', target: { reps: 5, weight: 90 } })).toBe(w);
+    w = workoutReducer(w, { ...fill, reps: '6', target: { reps: 6, weight: 92.5 } });
+    expect(w.exercises[0]?.series[0]).toMatchObject({ reps: '6', kg: '92.5', target: { reps: 6, weight: 92.5 } });
+    // Sans record : cible vide, charge gardée.
+    w = workoutReducer(w, { type: 'setField', ex: 0, serie: 0, field: 'reps', value: '7' });
+    w = workoutReducer(w, { ...fill, reps: '7', target: null });
+    expect(w.exercises[0]?.series[0]).toMatchObject({ kg: '92.5', target: null });
+    // Série validée : jamais modifiée.
+    w = workoutReducer(w, { type: 'validate', ex: 0, serie: 0, at: AT });
+    expect(workoutReducer(w, { ...fill, reps: '7', target: { reps: 7, weight: 80 } })).toBe(w);
+    // Variante changée : ignoré.
+    w = workoutReducer(w, { type: 'setField', ex: 0, serie: 1, field: 'reps', value: '6' });
+    w = workoutReducer(w, { type: 'setField', ex: 0, serie: 1, field: 'variantKey', value: 'autre' });
+    expect(workoutReducer(w, { ...fill, serie: 1, reps: '6', target: { reps: 6, weight: 92.5 } })).toBe(w);
+  });
+
   it('adds and removes series (validated series cannot be removed)', () => {
     let w = workoutReducer(fresh(), { type: 'setField', ex: 1, serie: 1, field: 'variantKey', value: 'Marteau' });
     w = workoutReducer(w, { type: 'addSerie', ex: 1 });
@@ -182,7 +203,7 @@ describe('toPerformanceInputs', () => {
           { ...filled(c.series[0] as SerieEntry, '12', '14'), variantKey: 'marteau', validated: true },
           { ...filled(c.series[1] as SerieEntry, '0', '14'), validated: true },
         ] },
-        { exerciseId: 'gone', name: 'Ancien', plannedSeries: 1, stoppedEarly: false, feeling: null, warmupSets: [], series: [
+        { exerciseId: 'gone', name: 'Ancien', plannedSeries: 1, stoppedEarly: false, energy: null, note: '', warmupSets: [], series: [
           { variantKey: 'Pause', reps: '3', kg: '50', rpe: 9, target: null, validated: true, validatedAt: null },
         ] },
       ],

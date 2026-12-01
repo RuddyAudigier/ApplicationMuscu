@@ -117,6 +117,7 @@ describe('layout navigation', () => {
         'Programme',
         'Records',
         'Exercices',
+        'Sommeil',
       ]);
     },
   );

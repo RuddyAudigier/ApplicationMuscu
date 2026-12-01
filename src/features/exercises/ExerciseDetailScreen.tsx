@@ -4,6 +4,7 @@ import { useDeleteExercise, useExercises, usePerformances, useSessions } from '@
 import type { Exercise } from '@/domain/model';
 import { Button, Icon, iconButtonClasses, PageHeader, Sheet, Skeleton, useToast } from '@/ui';
 import { CoachNotesField } from './CoachNotesField';
+import { CoachVariantNotesSection, SetupNotesSection } from './SetupNotesSection';
 import { CycleBadgesFor } from './CycleBadges';
 import { EditExerciseSheet } from './EditExerciseSheet';
 import { SessionsError } from './SessionsError';
@@ -136,6 +137,9 @@ function ExerciseDetail({ exercise }: { exercise: Exercise }) {
       </div>
 
       <CoachNotesField exercise={exercise} />
+      <CoachVariantNotesSection exercise={exercise} />
+
+      <SetupNotesSection exercise={exercise} />
 
       <VariantsSection exercise={exercise} perfs={perfs} />
 

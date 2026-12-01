@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise, Performance, Variant } from '@/domain/model';
-import { buildReport } from '@/domain/report';
+import type { SessionLog } from '@/domain/journal';
+import { buildReport, reportFromHistory, sessionsOn } from '@/domain/report';
 import type { SerieEntry, WorkoutExercise, WorkoutState } from '@/domain/workout';
 
 const tng: Variant = { id: 'v-tng', exerciseId: 'bench', name: 'Touch and Go', isDefault: true };
@@ -16,11 +17,11 @@ const serie = (reps: number, kg: number, over: Partial<SerieEntry> = {}): SerieE
   variantKey: 'v-tng', reps: String(reps), kg: String(kg), rpe: 9, target: null, validated: true, validatedAt: null, ...over,
 });
 const wex = (series: SerieEntry[], over: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
-  exerciseId: 'bench', name: 'Développé couché', plannedSeries: 3, stoppedEarly: false, feeling: null, warmupSets: [], series, ...over,
+  exerciseId: 'bench', name: 'Développé couché', plannedSeries: 3, stoppedEarly: false, energy: null, note: '', warmupSets: [], series, ...over,
 });
 const state = (exs: WorkoutExercise[], over: Partial<WorkoutState> = {}): WorkoutState => ({
   version: 2, sessionId: 's1', sessionName: 'Haut A', cycle: 'A', date: '2026-11-23', startedAt: START.toISOString(),
-  form: null, mood: '', warmup: [], exercises: exs, ...over,
+  mood: '', warmup: [], exercises: exs, ...over,
 });
 
 let seq = 0;
@@ -34,15 +35,30 @@ const END = new Date(2026, 10, 23, 19, 12, 20);
 describe('buildReport', () => {
   it('summary: title, cycle, date, duration, counts', () => {
     const r = buildReport(state([wex([serie(5, 100), serie(5, 100, { validated: false })], { stoppedEarly: true })]), [], exercises, END);
+    // Sans historique : prise de données, comptée comme un PR ; arrêt anticipé sans « fatigué ».
     expect(r).toMatchObject({
-      title: 'Haut A', cycle: 'A', date: '2026-11-23', durationMin: 72, prCount: 0, seriesCount: 1, exerciseCount: 1,
+      title: 'Haut A', cycle: 'A', date: '2026-11-23', durationMin: 72, prCount: 1, seriesCount: 1, exerciseCount: 1,
     });
     expect(r.exercises).toEqual([{
-      exerciseId: 'bench', feeling: null, warmupSets: [],
+      exerciseId: 'bench', energy: null, warmupSets: [], variant: 'Classique', setup: '', note: '',
       name: 'Développé couché',
-      seriesLabel: '1 série · fatigué',
-      series: [{ n: 1, variant: 'Classique', reps: 5, weight: 100, rpe: 9, isPr: false, prKind: null }],
+      seriesLabel: '1 série',
+      series: [{ n: 1, variant: 'Classique', reps: 5, weight: 100, rpe: 9, isPr: true, prKind: 'donnees', status: 'pr' }],
     }]);
+  });
+
+  it('carries energy, session note and the setup of the variant used', () => {
+    const r = buildReport(
+      state([wex([serie(5, 100, { variantKey: 'v-pause' })], { energy: 8, note: '  tension biceps  ' })]),
+      [],
+      exercises,
+      END,
+      { bench: { 'v-pause': 'banc cran 3', 'v-tng': 'cran 2' } },
+    );
+    expect(r.exercises[0]).toMatchObject({ energy: 8, note: 'tension biceps', setup: 'banc cran 3', variant: 'Pause' });
+    // Énergie ou remarque seule : l'exercice figure au compte rendu (0 série).
+    const only = buildReport(state([wex([serie(5, 100, { validated: false })], { note: 'mal au dos' })]), [], exercises, END);
+    expect(only.exercises[0]).toMatchObject({ seriesLabel: '0 série', note: 'mal au dos', variant: '' });
   });
 
   it('4 × 100 after 3 × 100 is a reps PR', () => {
@@ -54,7 +70,7 @@ describe('buildReport', () => {
   it('3 × 100 after 4 × 100 is not a PR', () => {
     const r = buildReport(state([wex([serie(3, 100)])]), [hist(4, 100, '2026-11-10')], exercises, END);
     expect(r.prCount).toBe(0);
-    expect(r.exercises[0]?.series[0]).toMatchObject({ isPr: false, prKind: null });
+    expect(r.exercises[0]?.series[0]).toMatchObject({ isPr: false, prKind: null, status: 'below' });
   });
 
   it('charge and hybrid PR kinds; separate records per variant', () => {
@@ -64,10 +80,10 @@ describe('buildReport', () => {
       serie(6, 105),
       serie(3, 80, { variantKey: 'v-pause' }),
     ])]), history, exercises, END);
-    expect(r.exercises[0]?.series.map((s) => [s.variant, s.prKind])).toEqual([
-      ['Classique', 'charge'],
-      ['Classique', 'hybride'],
-      ['Pause', null],
+    expect(r.exercises[0]?.series.map((s) => [s.variant, s.prKind, s.status])).toEqual([
+      ['Classique', 'charge', 'pr'],
+      ['Classique', 'hybride', 'pr'],
+      ['Pause', null, 'equaled'],
     ]);
     expect(r.prCount).toBe(2);
     expect(r.exercises[0]?.seriesLabel).toBe('3 séries');
@@ -76,9 +92,10 @@ describe('buildReport', () => {
   it('earlier series of the same workout count as history', () => {
     const r = buildReport(state([wex([serie(5, 100), serie(5, 100), serie(5, 102)])]), [hist(5, 90, '2026-11-01')], exercises, END);
     expect(r.exercises[0]?.series.map((s) => s.prKind)).toEqual(['charge', null, 'charge']);
-    // Premier essai sans historique : pas de PR (capture de données).
+    // Premier essai sans historique : prise de données, comptée comme un PR.
     const first = buildReport(state([wex([serie(5, 100), serie(6, 100)])]), [], exercises, END);
-    expect(first.exercises[0]?.series.map((s) => s.prKind)).toEqual([null, 'reps']);
+    expect(first.exercises[0]?.series.map((s) => s.prKind)).toEqual(['donnees', 'reps']);
+    expect(first.prCount).toBe(2);
   });
 
   it('works when the workout date was moved to another day', () => {
@@ -148,9 +165,9 @@ describe('buildReport', () => {
     ], { cycle: null }), [], exercises, new Date(START.getTime() - 60_000));
     expect(r).toMatchObject({ cycle: null, durationMin: 0, seriesCount: 1, exerciseCount: 1 });
     expect(r.exercises).toEqual([{
-      exerciseId: 'gone', feeling: null, warmupSets: [],
+      exerciseId: 'gone', energy: null, warmupSets: [], variant: 'Classique', setup: '', note: '',
       name: 'Ancien', seriesLabel: '1 série',
-      series: [{ n: 3, variant: 'Classique', reps: 10, weight: 20, rpe: 7, isPr: false, prKind: null }],
+      series: [{ n: 3, variant: 'Classique', reps: 10, weight: 20, rpe: 7, isPr: true, prKind: 'donnees', status: 'pr' }],
     }]);
   });
 
@@ -158,5 +175,43 @@ describe('buildReport', () => {
     const r = buildReport(state([]), [], exercises);
     expect(r.durationMin).toBeGreaterThanOrEqual(0);
     expect(r.exercises).toEqual([]);
+  });
+});
+
+describe('reportFromHistory', () => {
+  const day = '2026-11-23';
+  const at = (h: number, m: number): string => new Date(2026, 10, 23, h, m).toISOString();
+  const perfs: Performance[] = [
+    hist(5, 95, '2026-11-09'),
+    hist(5, 100, day, { createdAt: at(18, 10), serieNumber: 1 }),
+    hist(5, 95, day, { createdAt: at(18, 20), serieNumber: 2 }),
+    hist(8, 60, day, { createdAt: at(17, 0), sessionName: 'Matin', serieNumber: 1 }),
+    hist(3, 120, day, { isBaseline: true, sessionName: 'Import' }),
+  ];
+  const log: SessionLog = {
+    id: 'log-1', date: day, sessionId: 's1', sessionName: 'Haut A', cycle: 'A', mood: 'En forme',
+    exercises: [{ exerciseId: 'bench', name: 'Développé couché', energy: 8, note: 'tension biceps', warmupSets: [{ reps: 10, weight: 40 }] }],
+    warmupDone: [{ name: 'Vélo', detail: '5 min' }],
+  };
+
+  it('lists the sessions of a day (imported records excluded)', () => {
+    expect(sessionsOn(day, perfs, [log])).toEqual([
+      { date: day, sessionName: 'Matin' },
+      { date: day, sessionName: 'Haut A' },
+    ]);
+  });
+
+  it('rebuilds series (classified against earlier history) and journal data', () => {
+    const r = reportFromHistory({ date: day, sessionName: 'Haut A' }, perfs, exercises, [log]);
+    expect(r).toMatchObject({
+      title: 'Haut A', cycle: 'A', date: day, durationMin: 10, prCount: 1, seriesCount: 2, logId: 'log-1',
+      mood: 'En forme', warmup: [{ name: 'Vélo', detail: '5 min' }],
+    });
+    expect(r?.exercises[0]).toMatchObject({ energy: 8, note: 'tension biceps', warmupSets: [{ reps: 10, weight: 40 }] });
+    expect(r?.exercises[0]?.series.map((x) => [x.reps, x.weight, x.status])).toEqual([[5, 100, 'pr'], [5, 95, 'below']]);
+  });
+
+  it('null when nothing was recorded', () => {
+    expect(reportFromHistory({ date: '2026-11-24', sessionName: 'Haut A' }, perfs, exercises, [log])).toBeNull();
   });
 });

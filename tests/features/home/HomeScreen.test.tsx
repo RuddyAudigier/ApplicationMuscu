@@ -1,9 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { todayIso } from '@/domain/dates';
 import { RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BackendProvider } from '@/data/queries';
+import { UiProvider } from '@/ui';
 import { createTestRouter } from '@/app/router';
 import { createMockBackend } from '@/data/mock';
 import type { DataBackend } from '@/data/ports';
@@ -52,12 +54,24 @@ function renderHome(backend: DataBackend = backendWith()) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <BackendProvider backend={backend}>
-        <RouterProvider router={router} />
+        <UiProvider>
+          <RouterProvider router={router} />
+        </UiProvider>
       </BackendProvider>
     </QueryClientProvider>,
   );
   return router;
 }
+
+/** Alertes de la page (hors zone des notifications, toujours présente). */
+const pageAlerts = (): HTMLElement[] =>
+  screen.queryAllByRole('alert').filter((el) => el.getAttribute('aria-live') !== 'assertive');
+const findPageAlert = (): Promise<HTMLElement> =>
+  waitFor(() => {
+    const [a] = pageAlerts();
+    if (!a) throw new Error('Aucune alerte');
+    return a;
+  });
 
 describe('HomeScreen', () => {
   beforeEach(() => {
@@ -101,8 +115,8 @@ describe('HomeScreen', () => {
     expect(card).toHaveTextContent('Séance du jour · Cycle A');
     expect(card).toHaveTextContent('5 séries prévuessur 2 exercices');
     await waitFor(() => { expect(card).toBeEnabled(); });
+    // Démarrage direct : plus de choix de forme du jour, séries du programme.
     await user.click(card);
-    await user.click(await screen.findByRole('button', { name: 'Frais' }));
     await waitFor(() => { expect(router.state.location.pathname).toBe('/workout'); });
     expect(loadActiveWorkout()).toMatchObject({ sessionId: 's1', date: '2026-11-26' });
     expect(loadLastReport()).toBeNull();
@@ -135,7 +149,7 @@ describe('HomeScreen', () => {
   it('signale une erreur de chargement', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     renderHome(backendWith({ sessionsError: true }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger les séances');
+    expect(await findPageAlert()).toHaveTextContent('Impossible de charger les séances');
   });
 
   it('ordonne les séances comme le Programme (createdAt) et affiche le code', async () => {
@@ -156,7 +170,7 @@ describe('HomeScreen', () => {
 
   it('exercices en erreur : séance bloquée et erreur avec relance', async () => {
     renderHome(backendWith({ sessions: [A1], exercisesError: true }));
-    const alert = await screen.findByRole('alert');
+    const alert = await findPageAlert();
     expect(alert).toHaveTextContent('Impossible de charger les exercices');
     expect(screen.getByRole('button', { name: /^Démarrer Séance du jour · Cycle A A1 · Haut du corps/ })).toBeDisabled();
     expect(within(alert).getByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
@@ -170,8 +184,8 @@ describe('HomeScreen', () => {
     backend.cycles.get = get;
     const user = userEvent.setup({ advanceTimers: () => undefined });
     renderHome(backend);
-    await waitFor(() => { expect(screen.getAllByRole('alert')).toHaveLength(2); });
-    const [cycleAlert, cardAlert] = screen.getAllByRole('alert');
+    await waitFor(() => { expect(pageAlerts()).toHaveLength(2); });
+    const [cycleAlert, cardAlert] = pageAlerts();
     expect(cycleAlert).toHaveTextContent('Impossible de charger ton cycle A/B');
     expect(cardAlert).toHaveTextContent('Impossible de déterminer la séance du jour');
     expect(screen.queryByRole('heading', { name: /^Cycle / })).toBeNull();
@@ -186,7 +200,7 @@ describe('HomeScreen', () => {
     renderHome(backendWith({ sessions: [A1], perfsError: true }));
     const section = await screen.findByRole('region', { name: 'Derniers PR' });
     expect(await within(section).findByRole('alert')).toHaveTextContent('Impossible de charger tes performances');
-    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('Impossible de déterminer la séance du jour');
+    expect(pageAlerts()[0]).toHaveTextContent('Impossible de déterminer la séance du jour');
     expect(screen.queryByText(/Aucun PR pour l’instant/)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Démarrer/ })).toBeNull();
   });
@@ -204,6 +218,38 @@ describe('HomeScreen', () => {
     expect(items[2]).toHaveTextContent('6 × 90 kg');
     expect(screen.getAllByText(/Record charge/)).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'Tout voir' })).toHaveAttribute('href', '/records');
+  });
+
+  it('Ta nuit : heures préremplies, durée calculée, enregistrement dans le journal', async () => {
+    const user = userEvent.setup();
+    const backend = backendWith();
+    renderHome(backend);
+    const card = await screen.findByRole('region', { name: 'Ta nuit' });
+    expect(within(card).getByLabelText('Coucher')).toHaveValue('23:00');
+    expect(within(card).getByLabelText('Lever')).toHaveValue('07:00');
+    expect(within(card).getByLabelText('Date du réveil')).toHaveValue(todayIso());
+    expect(within(card).getByRole('status')).toHaveTextContent('Durée : 8 h');
+    await user.click(within(card).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(card).findByText('8 h')).toBeInTheDocument();
+    expect((await backend.journal.get())?.sleep).toEqual({ [todayIso()]: { bed: '23:00', wake: '07:00' } });
+    expect(within(card).getByRole('link', { name: /Mon sommeil/ })).toHaveAttribute('href', '/sommeil');
+  });
+
+  it('calendrier : toucher un jour de séance ouvre son compte rendu', async () => {
+    const user = userEvent.setup();
+    const backend = backendWith();
+    const [bench] = await backend.exercises.list();
+    await backend.performances.add([{
+      exerciseId: bench?.id ?? null, exerciseName: bench?.name ?? 'Développé couché', sessionName: 'Séance du calendrier',
+      reps: 5, weight: 100, rpe: 9, variantId: null, variantName: 'Classique', serieNumber: 1, performanceDate: todayIso(),
+    }]);
+    renderHome(backend);
+    const day = await screen.findByRole('link', { name: /séance \(cycle [AB]\), voir le compte rendu/ });
+    expect(day).toHaveAttribute('href', `/report?date=${todayIso()}`);
+    await user.click(day);
+    expect(await screen.findByRole('heading', { name: 'Compte rendu' })).toBeInTheDocument();
+    expect(await screen.findByText(/Séance du calendrier/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Envoyer le récap au coach (image)' })).toBeInTheDocument();
   });
 
   it('sans PR : message honnête', async () => {

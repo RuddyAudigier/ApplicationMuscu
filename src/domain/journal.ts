@@ -1,42 +1,101 @@
 import type { CycleId, Id, IsoDate } from './model';
+import type { Nap, Night } from './sleep';
 import { parseReps, parseWeight } from './numbers';
 import type { Report } from './report';
 import type { WorkoutState } from './workout';
 
-/** Forme du jour à l'arrivée en salle. */
-export type Form = 'frais' | 'fatigue';
+/** Énergie d'un exercice : 1 (faible, proche de la blessure) à 10 (je vais forcément faire un PR). */
+export const ENERGY_MAX = 10;
 
-/** Ressenti par exercice (ordre et libellés fixes). */
-export const FEELINGS = [
-  { id: 'fatigue', label: 'Fatigué' },
-  { id: 'motive', label: 'Motivé' },
-  { id: 'energique', label: 'Énergique' },
-  { id: 'mou', label: 'Mou' },
-] as const;
-export type Feeling = (typeof FEELINGS)[number]['id'];
+/** Palier d'affichage : 1–3 alerte, 4–7 neutre, 8–10 haut. */
+export function energyLevel(energy: number): 'low' | 'mid' | 'high' {
+  return energy <= 3 ? 'low' : energy >= 8 ? 'high' : 'mid';
+}
+
+/** Anciens états par exercice, convertis en énergie à la relecture des données enregistrées. */
+const LEGACY_FEELING_ENERGY: Record<string, number> = { fatigue: 3, mou: 2, motive: 7, energique: 9 };
+
+/**
+ * Énergie d'un exercice (entier 1–10) relue depuis des données quelconques : `energy` si valide,
+ * sinon conversion de l'ancien `feeling`, sinon `null`.
+ */
+export function parseEnergy(energy: unknown, feeling?: unknown): number | null {
+  if (typeof energy === 'number' && Number.isInteger(energy) && energy >= 1 && energy <= 10) return energy;
+  if (typeof feeling === 'string' && Object.hasOwn(LEGACY_FEELING_ENERGY, feeling)) return LEGACY_FEELING_ENERGY[feeling] ?? null;
+  return null;
+}
 
 /** Exercice d'échauffement du catalogue. */
 export interface WarmupItem { id: Id; name: string; detail: string }
 /** Série de chauffe : jamais une performance, jamais classée PR. */
 export interface WarmupSet { reps: number; weight: number | null }
 
+/** Exercice d'un compte rendu du journal : énergie 1–10, remarque de séance (ressenti du jour), chauffe. */
+interface LogExercise { exerciseId: Id; name: string; energy: number | null; note: string; warmupSets: WarmupSet[] }
+
 export interface SessionLog {
   id: Id; date: IsoDate; sessionId: Id | null; sessionName: string; cycle: CycleId | null;
-  form: Form | null; mood: string;
-  exercises: { exerciseId: Id; name: string; feeling: Feeling | null; warmupSets: WarmupSet[] }[];
+  mood: string;
+  exercises: LogExercise[];
   warmupDone: { name: string; detail: string }[];
 }
 
-/** Journal : comptes rendus de séance, notes de bloc (clé = début du bloc) et échauffements. */
+/**
+ * Remarques de standardisation (réglages qui restent d'une séance à l'autre : « banc cran 3 »),
+ * une par variante : `setups[exerciseId][variantKey]`, `variantKey` = id de la variante, sinon son nom.
+ */
+export type Setups = Record<Id, Record<string, string>>;
+
+/**
+ * Journal : comptes rendus de séance, notes de bloc (clé = début du bloc), échauffements, réglages,
+ * remarques du coach par variante, nuits (clé = date du réveil) et siestes (clé = jour).
+ */
 export interface Journal {
   logs: SessionLog[];
   blockNotes: Record<IsoDate, string>;
   warmups: { catalog: WarmupItem[]; bySession: Record<Id, Id[]> };
+  setups: Setups;
+  /** Remarques du coach propres à une variante : `coachNotes[exerciseId][variantKey]` (la générale reste sur l'exercice). */
+  coachNotes: Setups;
+  sleep: Record<IsoDate, Night>;
+  naps: Record<IsoDate, Nap[]>;
 }
 
 export const emptyJournal = (): Journal => ({
-  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} },
+  logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {},
 });
+
+/** Texte d'un exercice pour une variante (`''` si aucun) : réglage ou remarque du coach. */
+export function setupFor(setups: Setups | null | undefined, exerciseId: Id, variantKey: string): string {
+  return setups?.[exerciseId]?.[variantKey] ?? '';
+}
+
+/** Texte par variante ; vide ou blanc → supprimé (exercice sans texte → retiré). */
+function withVariantText(map: Setups, exerciseId: Id, variantKey: string, text: string): Setups {
+  const value = text.trim();
+  const forExercise = Object.fromEntries(
+    Object.entries(map[exerciseId] ?? {}).filter(([k]) => k !== variantKey),
+  );
+  if (value !== '') forExercise[variantKey] = value;
+  const out = Object.fromEntries(Object.entries(map).filter(([k]) => k !== exerciseId));
+  if (Object.keys(forExercise).length > 0) out[exerciseId] = forExercise;
+  return out;
+}
+
+/** Enregistre le réglage d'une variante ; vide ou blanc → supprimé. */
+export function setSetup(j: Journal, exerciseId: Id, variantKey: string, text: string): Journal {
+  return { ...j, setups: withVariantText(j.setups, exerciseId, variantKey, text) };
+}
+
+/** Enregistre la remarque du coach d'une variante ; vide ou blanc → supprimée. */
+export function setVariantCoachNote(j: Journal, exerciseId: Id, variantKey: string, text: string): Journal {
+  return { ...j, coachNotes: withVariantText(j.coachNotes, exerciseId, variantKey, text) };
+}
+
+/** Bloc « Coach » de la séance : remarque générale puis celle de la variante, séparées d'un saut de ligne. */
+export function coachBlock(general: string, variantNote: string): string {
+  return [general.trim(), variantNote.trim()].filter((t) => t !== '').join('\n');
+}
 
 /** Remplace le compte rendu de même id ou l'ajoute ; triés par date croissante (ordre stable). */
 export function upsertLog(j: Journal, log: SessionLog): Journal {
@@ -77,14 +136,14 @@ export function removeWarmupItem(j: Journal, id: Id): Journal {
   return { ...j, warmups: { catalog: j.warmups.catalog.filter((w) => w.id !== id), bySession } };
 }
 
-/** Compte rendu du journal tiré d'une séance terminée (exercices avec séries validées, chauffe valide ou ressenti). */
+/** Compte rendu du journal tiré d'une séance terminée (exercices avec séries validées, chauffe valide, énergie ou remarque). */
 export function logFromWorkout(state: WorkoutState, id: Id): SessionLog {
   return {
     id, date: state.date, sessionId: state.sessionId, sessionName: state.sessionName, cycle: state.cycle,
-    form: state.form, mood: state.mood,
+    mood: state.mood,
     exercises: state.exercises
-      .filter((e) => e.feeling !== null || e.series.some((s) => s.validated) || toWarmupSets(e.warmupSets).length > 0)
-      .map((e) => ({ exerciseId: e.exerciseId, name: e.name, feeling: e.feeling, warmupSets: toWarmupSets(e.warmupSets) })),
+      .filter((e) => e.energy !== null || e.note.trim() !== '' || e.series.some((s) => s.validated) || toWarmupSets(e.warmupSets).length > 0)
+      .map((e) => ({ exerciseId: e.exerciseId, name: e.name, energy: e.energy, note: e.note.trim(), warmupSets: toWarmupSets(e.warmupSets) })),
     warmupDone: state.warmup.filter((w) => w.done).map((w) => ({ name: w.name, detail: w.detail })),
   };
 }
@@ -93,20 +152,19 @@ export function logFromWorkout(state: WorkoutState, id: Id): SessionLog {
 export function logFromReport(report: Report, id: Id): SessionLog {
   return {
     id, date: report.date, sessionId: null, sessionName: report.title, cycle: report.cycle,
-    form: report.form, mood: report.mood,
-    exercises: report.exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, feeling: e.feeling, warmupSets: e.warmupSets })),
+    mood: report.mood,
+    exercises: report.exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, energy: e.energy, note: e.note, warmupSets: e.warmupSets })),
     warmupDone: report.warmup,
   };
 }
 
-/** Reporte les modifications du compte rendu (forme, état général, ressentis) ; échauffements intacts. */
+/** Reporte les modifications du compte rendu (état général, énergie, remarques de séance) ; échauffements intacts. */
 export function applyReportEdits(log: SessionLog, report: Report): SessionLog {
   const sameLength = log.exercises.length === report.exercises.length;
   const rank = (list: SessionLog['exercises'], i: number): number =>
     list.slice(0, i).filter((x) => x.exerciseId === list[i]?.exerciseId).length;
   return {
     ...log,
-    form: report.form,
     mood: report.mood,
     exercises: log.exercises.map((e, i) => {
       // Même nombre d'exercices : appariés par position (comptes rendus anciens sans exerciseId) ;
@@ -114,7 +172,7 @@ export function applyReportEdits(log: SessionLog, report: Report): SessionLog {
       const r = sameLength
         ? report.exercises[i]
         : report.exercises.filter((x) => x.exerciseId === e.exerciseId)[rank(log.exercises, i)];
-      return r ? { ...e, feeling: r.feeling } : e;
+      return r ? { ...e, energy: r.energy, note: r.note } : e;
     }),
   };
 }

@@ -126,7 +126,7 @@ describe('buildPdf', () => {
     const section = m.sections[0];
     if (section) {
       section.heading = long;
-      section.caption = '3 séries · fatigué';
+      section.caption = '3 séries · Pause 2 temps';
     }
     await buildPdf(m);
     const multi = texts().filter((x) => Array.isArray(x) && x.length > 1 && x.join('') === long);
@@ -135,10 +135,10 @@ describe('buildPdf', () => {
     const rect = state.calls.find((c) => c.m === 'rect');
     expect(rect?.args[3]).toBeGreaterThan(12);
     // Le titre de section est coupé à la largeur disponible moins la légende mesurée.
-    const captionW = '3 séries · fatigué'.length * 2;
+    const captionW = '3 séries · Pause 2 temps'.length * 2;
     const headingSplit = state.calls.filter((c) => c.m === 'split' && c.args[0] === long).map((c) => c.args[1] as number);
     expect(headingSplit).toContain(210 - 32 - captionW - 4);
-    const captionCall = state.calls.find((c) => c.m === 'text' && Array.isArray(c.args[0]) && (c.args[0] as string[]).join('') === '3 séries · fatigué');
+    const captionCall = state.calls.find((c) => c.m === 'text' && Array.isArray(c.args[0]) && (c.args[0] as string[]).join('') === '3 séries · Pause 2 temps');
     expect(captionCall?.args[3]).toEqual({ align: 'right' });
   });
 

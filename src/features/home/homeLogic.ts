@@ -88,6 +88,7 @@ export const PR_LABEL: Record<PrKind, string> = {
   charge: 'Record charge',
   reps: 'Record reps',
   hybride: 'PR hybride',
+  donnees: 'Prise de données',
 };
 
 export interface MonthCell {

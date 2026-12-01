@@ -1,6 +1,6 @@
 # MyMuscle
 
-MyMuscle est une application de suivi de musculation pensée pour la **méthode fontesque** : deux cycles A/B qui alternent, des tentatives de record choisies avant la série et des séries modulables selon la forme du jour. Elle fonctionne dans le navigateur et sur Android (Capacitor), avec Supabase comme base de données et un mode démo entièrement local.
+MyMuscle est une application de suivi de musculation pensée pour la **méthode fontesque** : deux cycles A/B qui alternent, des tentatives de record choisies avant la série et des séries modulables. Elle fonctionne dans le navigateur et sur Android (Capacitor), avec Supabase comme base de données et un mode démo entièrement local.
 
 Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typographie lisible en salle.
 
@@ -29,8 +29,10 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Accueil | `/` |
 | Programme | `/program` |
 | Séance en cours | `/workout` |
-| Compte rendu | `/report` |
+| Compte rendu (dernière séance, ou séance passée via `?date=AAAA-MM-JJ`) | `/report` |
 | Bilan du bloc | `/bilan` |
+| Sommeil | `/sommeil` |
+| Bilan sommeil A + B | `/sommeil/bilan` |
 | Records | `/records/:exerciseId?` |
 | Ajouter un PR hors séance | `/records/add` |
 | Exercices et fiche exercice | `/exercises`, `/exercises/:id` |
@@ -38,8 +40,8 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Navigation
 
-- Barre du bas : Accueil, Programme, Records, Exercices.
-- **Glisser à gauche ou à droite** sur ces quatre écrans passe à l’onglet voisin. Le geste est ignoré s’il part d’un champ, d’une zone qui défile horizontalement ou d’une feuille ouverte.
+- Barre du bas : Accueil, Programme, Records, Exercices, Sommeil (icône nuage).
+- **Glisser à gauche ou à droite** sur ces cinq écrans passe à l’onglet voisin. Le geste est ignoré s’il part d’un champ, d’une zone qui défile horizontalement ou d’une feuille ouverte.
 - Le changement d’onglet (barre ou glisser) joue une courte transition horizontale ; pas de transition sur les autres écrans, ni si « réduire les animations » est activé.
 
 ### Accueil
@@ -53,9 +55,11 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
   - **Décaler…** et **Sauter cette semaine** se trouvent dans la carte citron de la séance, sous les séries ;
   - une séance compte comme faite dès qu’une série porte son nom cette semaine ; décalage et saut ne valent que pour la semaine en cours et s’annulent.
 - Sans semaine type : la première séance du cycle pas encore faite depuis lundi.
-- **Ce mois-ci** : calendrier du mois (lundi → dimanche), un point par jour avec séance (A plein, B contour), aujourd’hui entouré, mois précédent / suivant, total de séances.
+- **Ce mois-ci** : calendrier du mois (lundi → dimanche), un point par jour avec séance (A plein, B contour), aujourd’hui entouré, mois précédent / suivant, total de séances. **Toucher un jour de séance ouvre son compte rendu** (voir Compte rendu).
 - **Bilan du bloc** : carte d’accès, mise en avant les 3 derniers jours du bloc.
-- **Derniers PR** : records récents avec leur type (charge, reps, hybride).
+- **Ta nuit** : date du réveil (modifiable), heure de coucher et de lever préremplies (médiane des 7 dernières nuits, sinon 23:00 / 07:00), durée calculée en direct, **Enregistrer** ; une fois saisie, ligne « Nuit : 7 h 25 · Modifier ». **Ajouter une sieste**. Pastille orange « N nuits non remplies » (7 derniers jours, après la première nuit saisie) : un toucher ouvre la nuit manquante. Lien **Mon sommeil**.
+- **Bilan sommeil A + B prêt** : carte citron les 3 premiers jours de chaque retour en A.
+- **Derniers PR** : records récents avec leur type (charge, reps, hybride, prise de données).
 
 ### Programme
 
@@ -67,33 +71,47 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Séance en cours
 
-- **Forme du jour** au démarrage : **Frais** (séries prévues) ou **Fatigué** (séries prévues − 1, minimum 1).
+- La séance **démarre directement**, avec le nombre de séries prévu dans le programme.
 - En-tête : **anneau de progression** « séries validées / séries prévues » (ex. 9/14).
 - Saisie des séries (reps, charge, RPE) exercice par exercice, avec boutons **− / +** : **0,5 kg** pour la charge, **1 rep** pour les reps (champ vide : + met 0,5 kg ou 1 rep). Mêmes boutons sur les séries de chauffe.
-- **La cible suit les reps** : changer les reps d’une série cale la cible sur le record à ce nombre de reps (même variante) ; sans record, la cible est vide (« à conquérir »).
+- **Saisir les reps = toucher la ligne du tableau** : changer les reps (clavier ou − / +) cale la cible **et la charge** sur le record à ce nombre de reps (même variante) ; sans record (« à conquérir »), cible vide et charge inchangée. Appliqué après **300 ms** sans nouvelle frappe : une rafale de touches ne garde que la dernière valeur ; une série validée n’est jamais modifiée.
 - **Mes records** : tableau 1 à 30 reps de l’exercice et de la variante pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible.
-- **Variante** : rangée de puces sous le nom de l’exercice. **Mon état** : rangée séparée (fatigué, motivé, énergique, mou, ou aucun).
+- **Réglage** (remarque de standardisation) sous le nom de l’exercice, à côté des remarques du coach : **un par variante** (« banc cran 3 », « poulie à 9 »), gardé d’une séance à l’autre ; changer de variante affiche le sien. Ajout / modification depuis la séance ou la fiche exercice.
+- **Variante** : rangée de puces sous le nom de l’exercice. **Mon énergie** : pile de 10 segments à toucher (1 = faible, proche de la blessure ; 10 = je vais forcément PR) ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
+- **Ressenti sur l’exercice** (remarque de séance, propre à ce jour) : texte libre, repris dans le compte rendu, le PDF, l’image et le bilan du bloc.
 - **État général** : texte libre, modifiable pendant la séance et dans le compte rendu.
 - **Échauffement** : bloc à cocher en tête de séance (choisi dans Programme). **Séries de chauffe** par exercice (« + Série de chauffe », reps × kg) : séparées des séries de travail, jamais comparées aux records, **jamais enregistrées comme performances**.
 - **Glisser à gauche ou à droite** passe à l’exercice suivant ou précédent ; le bouton « Exercice suivant › » reste.
 - **Séries modulables** : ajouter ou retirer des séries.
-- Détection en direct de chaque série validée : PR charge, PR reps, hybride, égalé, en dessous, prise de données.
+- Détection en direct de chaque série validée : PR charge, PR reps, hybride, égalé, en dessous, prise de données (pastille « Prise de données », comptée comme un PR).
+- « Arrêter à N séries » termine un exercice plus tôt : seul le nombre de séries faites est affiché.
 - **Valider** enregistre la série. Corriger ou supprimer une série validée, retirer un exercice, abandonner la séance, choisir la date (saisie d’une séance passée).
 - La séance en cours est conservée sur l’appareil : fermer l’application ne la perd pas.
 
 ### Compte rendu
 
-- Résumé de la séance : exercices, séries, PR obtenus.
-- Forme du jour, état général, état de chaque exercice, échauffement fait et lignes « Chauffe : 10 × 40 kg, … » sous chaque exercice (style atténué).
-- Forme, état et échauffement sont **modifiables depuis l’écran** ; le **PDF** pour le coach reflète les modifications. Partageable.
+- Résumé de la séance : exercices, séries, PR obtenus (« 4 PR (dont 1 prise de données) »).
+- État général, échauffement fait, puis par exercice : variante, **énergie** (« Énergie 8/10 », pile modifiable), réglage, chauffes une par ligne, séries, **ressenti** (modifiable).
+- **Image récap pour le coach** (PNG, 1080 px de large, hauteur selon la séance) : en-tête (date, durée, cycle, nom de séance), tuiles PR / séries / exercices, état général, échauffement, une carte détaillée par exercice (tous les exercices), bilan « 4 PR (dont 1 prise de données) · 2 égalés · 8 sous le record ».
+- **PDF** pour le coach (« Exercice · Énergie 8/10 », réglage, chauffe et ressenti sous les séries). Image et PDF reflètent les modifications.
 - Enregistré dans le journal (voir Base de données) à « Terminer » puis à chaque modification.
+- **Séance passée** (depuis le calendrier de l’accueil) : compte rendu reconstitué à partir des séries du jour (PR recalculés face à l’historique antérieur) et du journal (énergie, ressentis, chauffes, état général). Même écran, modifiable, envoi image ou PDF ; plusieurs séances le même jour : pastilles pour choisir. Le « Dernier compte rendu » de l’accueil n’est pas remplacé.
 
 ### Bilan du bloc
 
 - Bloc en cours par défaut, sélecteur des **6 blocs précédents** (reconstitués par tranches de la durée générale du cycle ; les reports passés ne sont pas mémorisés).
-- Contenu : cycle et dates, séances faites / prévues / sautées / manquées, PR par exercice, exercices sans PR, répartition Frais / Fatigué, états par exercice, états généraux datés.
+- Contenu : cycle et dates, séances faites / prévues / sautées / manquées, PR par exercice, exercices sans PR, **énergie moyenne par exercice** (« 7,5/10 ») et du bloc, **ressentis par exercice** datés, états généraux datés. Les prises de données comptent comme PR.
 - **Ressenti du bloc** : texte libre enregistré dans le journal.
 - Export **PDF** partageable pour le coach.
+
+### Sommeil
+
+- **Nuit** : date du réveil (« nuit du 29 au 30 » = le 30), heure de coucher, heure de lever. Coucher après le lever en heure (23:30 → 07:00) = coucher la veille ; sinon (00:40 → 07:30) même jour. Refus sous 1 h ou au-delà de 16 h.
+- **Sieste** : jour, début, fin (5 min à 4 h), plusieurs par jour possibles.
+- Écran **Sommeil** (onglet) : **Ajouter une nuit**, **Ajouter une sieste** ; **7 derniers jours** (durée moyenne, régularité, nuits < 7 h, nuits saisies, plus courte / plus longue, coucher et lever moyens « 23 h 10 ± 25 min », lever du week-end, siestes, total moyen nuit + siestes) ; **14 dernières nuits** en barres sur un axe 20 h → 12 h (citron ≥ 7 h, neutre 6–7 h, orange < 6 h, nuit non remplie en pointillé, sieste « +35 min ») ; **consignes du coach** sur le sommeil (modifiables, en ligne) ; liste des nuits et siestes, modifiables et supprimables.
+- **Régularité** : écart-type des heures de coucher et de lever, calculé autour de minuit ; « Régulier » ≤ 30 min, « Assez régulier » ≤ 60 min, « Irrégulier » au-delà (à partir de 3 nuits).
+- **Bilan sommeil A + B** : un bloc A puis le B qui suit ; période terminée la plus récente par défaut, 3 précédentes + celle en cours ; comparaison avec la période précédente ; envoi au coach en **image** (PNG noir & citron) ou en **texte** (partage, sinon copie).
+- Nuits et siestes de plus de **2 ans** supprimées automatiquement à l’enregistrement.
 
 ### Records
 
@@ -107,7 +125,8 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - Liste avec recherche et filtre par muscle, badges du cycle (A, B ou les deux).
 - Création et modification : nom, description, muscles.
 - **Variantes** (Classique, Pause, …) : chacune a ses propres records.
-- **Remarques du coach** : un champ unique, visible pendant la séance.
+- **Remarques du coach** : un champ **général** et un champ **par variante**. En séance, un seul bloc « Coach » : la remarque générale puis celle de la variante en cours.
+- **Réglages par variante** : un champ par variante (« Réglage — Pause »), affiché en séance.
 - **Suppression protégée** : un exercice ou une variante avec au moins une performance ne peut pas être supprimé ; il faut le renommer.
 
 ### Réglages
@@ -145,7 +164,7 @@ Une semaine manquée (vacances, maladie) ? Programme permet de **reporter d’un
 
 ### Séries modulables
 
-Le nombre de séries s’adapte à la forme : **3 séries quand on est frais, 2 quand on est fatigué**. Le programme indique une fourchette (par exemple « 2–3 séries »), la séance permet d’ajouter ou de retirer des séries.
+La séance démarre avec le nombre de séries prévu. Le programme indique une fourchette (par exemple « 2–3 séries ») : on peut s’arrêter plus tôt (« Arrêter à N séries »), ajouter ou retirer des séries.
 
 ### Choisir sa tentative de PR avant la série
 
@@ -161,7 +180,7 @@ Un même exercice peut apparaître dans A et dans B. Ses records sont communs, s
 
 ### Remarques du coach et compte rendu
 
-Les remarques du coach sont attachées à l’exercice et visibles pendant la séance. À la fin, le compte rendu PDF résume la séance pour le coach.
+Les remarques du coach (générale + variante en cours, en un seul bloc) et le réglage de la variante sont visibles pendant la séance. À la fin, l’image récap et le PDF résument la séance pour le coach.
 
 ---
 
@@ -180,7 +199,7 @@ Chaque série est comparée à une **référence** prise dans l’historique du 
 1. **Série dominée** : si une série antérieure a au moins autant de reps **et** au moins autant de charge (et strictement plus sur l’un des deux), la série est **en dessous**.
 2. **Mêmes reps** : sinon, la référence est la charge la plus lourde déjà faite à ce nombre de reps.
 3. **Reps inférieures** : sinon, la référence est le record au nombre de reps inférieur le plus proche.
-4. Aucune référence : **prise de données**.
+4. Aucune référence : **prise de données**, comptée comme un PR (séance, compte rendu, PDF, image, bilan du bloc).
 
 ### Classements
 
@@ -274,7 +293,7 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | --- | --- | --- |
 | 1 | `scripts/sql/2026-11-23_cycles.sql` | `sessions.cycle` (A ou B), table `cycle_state` (cycle en cours, début, durée), `session_exercises.position` (ordre des exercices). |
 | 2 | `scripts/sql/2026-11-24_week_plan.sql` | Table `week_plan` : une semaine type par cycle, décalages et sauts. Convertit l’ancien format en planning vide. |
-| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (forme, état, échauffement, séries de chauffe), notes de bloc, catalogue d’échauffements. |
+| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, catalogue d’échauffements ; réglages et remarques du coach par variante, nuits et siestes (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 
 `scripts/sql/reset_complet.sql` repart de zéro et **inclut déjà toutes ces migrations**.
@@ -297,7 +316,7 @@ Si la RLS est activée sur `cycle_state`, ajouter des politiques de lecture, d�
 - **Refus définitif** du serveur, ou envoi au résultat incertain (502/504, envoi interrompu) : la série est **archivée** pour éviter les doublons.
 - Dans Réglages : **Synchroniser** relance l’envoi, **Renvoyer les éléments archivés** remet les archives dans la file.
 - Les autres modifications (séances, exercices, cycles, remarques) demandent du réseau : hors-ligne, elles sont refusées avec un message explicite.
-- Le **journal** (forme, état, chauffe d’une séance) terminé hors-ligne reste sur l’appareil : un message l’indique, puis il est renvoyé tout seul dès que l’app retrouve le réseau (ouverture de l’accueil ou du compte rendu, démarrage de la séance suivante).
+- Le **journal** (état, énergie, ressentis, chauffe d’une séance ; nuits, siestes, remarques par variante) terminé hors-ligne reste sur l’appareil : un message l’indique, puis il est renvoyé tout seul dès que l’app retrouve le réseau (ouverture de l’accueil ou du compte rendu, démarrage de la séance suivante).
 
 ---
 
@@ -362,7 +381,6 @@ Tests :
 
 - Conseils et notes rapides.
 - Statistiques globales des records, copie Excel, pied de page de statistiques, graphiques de volume et de charge maximale.
-- Partage d’image.
 - Page de partage publique.
 - Ancien bandeau d’accueil.
 
