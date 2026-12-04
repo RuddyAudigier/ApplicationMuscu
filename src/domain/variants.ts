@@ -1,5 +1,5 @@
-import type { Id, Performance, Variant } from './model';
-import { normalizeVariantName } from './names';
+import type { Exercise, ExerciseDraft, Id, Performance, Variant } from './model';
+import { normalizeSearch, normalizeVariantName } from './names';
 
 export const DEFAULT_VARIANT = 'Touch and Go';
 
@@ -74,3 +74,39 @@ export function hasDuplicateVariantNames(list: Variant[]): boolean {
   }
   return false;
 }
+
+const variantNameKey = (name: string): string => normalizeSearch(variantLabel(name.trim())).replace(/\s+/g, ' ');
+
+/** Identité stable d'une variante : son id, sinon son nom (base sans table de variantes). */
+export function variantKey(v: Variant): string {
+  return v.id ?? `name:${v.name}`;
+}
+
+/**
+ * Valide un nom de variante (D11 : un nom déjà pris est refusé avec message).
+ * « Classique » et « Touch and Go » désignent la variante par défaut.
+ * `exceptKey` : la variante renommée (son propre nom ne compte pas).
+ */
+export function variantNameError(name: string, variants: Variant[], exceptKey: string | null = null): string | null {
+  const trimmed = name.trim();
+  if (!trimmed) return 'Donne un nom à la variante.';
+  const key = variantNameKey(trimmed);
+  const taken = variants.some((v) => variantKey(v) !== exceptKey && variantNameKey(v.name) === key);
+  return taken ? 'Une variante porte déjà ce nom.' : null;
+}
+
+/** Brouillon complet à envoyer au repo : seules les variantes changent. */
+export function draftWith(exercise: Exercise, variants: Variant[]): ExerciseDraft {
+  return {
+    name: exercise.name,
+    description: exercise.description,
+    muscleGroups: exercise.muscleGroups,
+    variants,
+  };
+}
+
+/** Nouvelle variante : id `null`, le repo renvoie l'id réel (D11). */
+export function newVariant(exercise: Exercise, name: string): Variant {
+  return { id: null, exerciseId: exercise.id, name: name.trim(), isDefault: false };
+}
+

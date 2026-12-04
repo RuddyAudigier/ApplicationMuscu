@@ -768,3 +768,64 @@
   text-transform: uppercase;
   color: var(--color-accent);
 }
+
+/* Créer une variante en séance */
+.addVariant {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px dashed var(--color-text-muted);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.variantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Page « Échauffement » */
+.warmupCount {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.warmupCard {
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.warmupCard .warmupItem {
+  min-height: 56px;
+  font-size: var(--text-base);
+}
+
+.warmupCard .warmupItem input {
+  width: 24px;
+  height: 24px;
+}
+
+.warmupCard li + li .warmupItem {
+  border-top: 1px solid var(--color-surface-3);
+}
+
+.warmupName {
+  font-weight: var(--weight-medium);
+}
+
+.warmupItemDone .warmupName {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

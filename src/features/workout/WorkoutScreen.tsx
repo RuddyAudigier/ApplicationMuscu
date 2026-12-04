@@ -34,6 +34,7 @@ import {
 import { AddExerciseSheet } from './AddExerciseSheet';
 import { EnergyMeter } from './EnergyMeter';
 import { isSameVariant, livePrKinds, prSignature, variantKeyOf, variantsOf } from './livePr';
+import { NewVariantSheet } from './NewVariantSheet';
 import { RecordsSheet } from './RecordsSheet';
 import { SetupSheet } from './SetupSheet';
 import { sessionCode } from './sessionCode';
@@ -104,9 +105,14 @@ function WorkoutView() {
   /** Remarque de séance dépliée (index de l'exercice), repliée en changeant d'exercice. */
   const [noteOpenFor, setNoteOpenFor] = useState<number | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [variantOpen, setVariantOpen] = useState(false);
   const journalQuery = useJournal();
-  /** Choix explicite de l'utilisateur ; `null` = automatique (ouvert sur le premier exercice tant que tout n'est pas coché). */
-  const [warmupChoice, setWarmupChoice] = useState<boolean | null>(null);
+  /** Page « Échauffement » affichée (avant le premier exercice) : au démarrage tant que rien n'est fait. */
+  const hasWarmup = state.warmup.length > 0;
+  const [onWarmup, setOnWarmup] = useState(
+    () => hasWarmup && !state.warmup.every((w) => w.done) && state.exercises.every((e) => e.series.every((x) => !x.validated)),
+  );
+  const showWarmup = onWarmup && hasWarmup;
   const syncJournal = useJournalSync();
 
   const exercises = exercisesQuery.data ?? NO_EXERCISES;
@@ -147,12 +153,17 @@ function WorkoutView() {
 
   // Glisser entre exercices (borné, sans boucle) ; ignoré dans les champs et les feuilles (useSwipe).
   useSwipe({
-    enabled: total > 1,
+    enabled: total > 1 || hasWarmup,
     onSwipeLeft: () => {
-      setExIdx(Math.min(current + 1, total - 1));
+      if (showWarmup) {
+        setOnWarmup(false);
+        setExIdx(0);
+      } else setExIdx(Math.min(current + 1, total - 1));
     },
     onSwipeRight: () => {
-      setExIdx(Math.max(current - 1, 0));
+      // Avant le premier exercice : la page « Échauffement ».
+      if (!showWarmup && current === 0 && hasWarmup) setOnWarmup(true);
+      else setExIdx(Math.max(current - 1, 0));
     },
   });
 
@@ -298,7 +309,7 @@ function WorkoutView() {
           )}
           <span
             className={styles.step}
-          >{`Exercice ${String(current + 1)} sur ${String(total)}`}</span>
+          >{showWarmup ? 'Échauffement' : `Exercice ${String(current + 1)} sur ${String(total)}`}</span>
         </div>
       )}
     </header>
@@ -339,59 +350,30 @@ function WorkoutView() {
   );
 
   const warmupDone = state.warmup.filter((w) => w.done).length;
-  const warmupAllDone = state.warmup.length > 0 && warmupDone === state.warmup.length;
-  const warmupOpen = warmupChoice ?? (current === 0 && !warmupAllDone);
-  const warmupSection = state.warmup.length > 0 && (current === 0 || !warmupAllDone) && (
-    <section className={styles.warmup}>
-      <h2 className={styles.warmupHeading}>
-        <button
-          type="button"
-          className={styles.moodToggle}
-          aria-expanded={warmupOpen}
-          onClick={() => {
-            setWarmupChoice(!warmupOpen);
-          }}
-        >
-          <span className={styles.moodLabel}>
-            {warmupAllDone
-              ? `Échauffement fait (${String(state.warmup.length)})`
-              : `Échauffement (${String(warmupDone)}/${String(state.warmup.length)})`}
-          </span>
-          <Icon
-            name="chevron"
-            size={16}
-            className={cx(styles.chev, warmupOpen && styles.chevOpen)}
-          />
-        </button>
-      </h2>
-      {warmupOpen && (
-        <ul className={styles.warmupList}>
-          {state.warmup.map((w, i) => (
-            <li key={i}>
-              {/* Titre de bloc au premier exercice de chaque bloc. */}
-              {w.block !== '' && w.block !== state.warmup[i - 1]?.block && (
-                <span className={styles.warmupBlock}>{w.block}</span>
-              )}
-              <label className={styles.warmupItem}>
-                <input
-                  type="checkbox"
-                  checked={w.done}
-                  onChange={() => {
-                    dispatch({ type: 'toggleWarmup', index: i });
-                    // Dernier élément coché : retour au repli automatique.
-                    if (!w.done && warmupDone + 1 === state.warmup.length) setWarmupChoice(null);
-                  }}
-                />
-                <span className={styles.warmupText}>
-                  <span>{w.name}</span>
-                  {w.detail !== '' && <span className={styles.muted}>{w.detail}</span>}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+  /** Liste à cocher de l'échauffement, groupée par bloc. */
+  const warmupList = (
+    <ul className={styles.warmupList} aria-label="Exercices d’échauffement">
+      {state.warmup.map((w, i) => (
+        <li key={i}>
+          {w.block !== '' && w.block !== state.warmup[i - 1]?.block && (
+            <span className={styles.warmupBlock}>{w.block}</span>
+          )}
+          <label className={cx(styles.warmupItem, w.done && styles.warmupItemDone)}>
+            <input
+              type="checkbox"
+              checked={w.done}
+              onChange={() => {
+                dispatch({ type: 'toggleWarmup', index: i });
+              }}
+            />
+            <span className={styles.warmupText}>
+              <span className={styles.warmupName}>{w.name}</span>
+              {w.detail !== '' && <span className={styles.muted}>{w.detail}</span>}
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
   );
 
   const optionsSheet = (
@@ -463,6 +445,39 @@ function WorkoutView() {
       }}
     />
   );
+
+  if (showWarmup) {
+    const first = state.exercises[0];
+    return (
+      <div className={styles.screen}>
+        {header}
+        {dataBanner}
+        <h1 className={styles.title}>Échauffement</h1>
+        <p className={styles.warmupCount}>
+          {warmupDone === state.warmup.length
+            ? `Fait · ${String(state.warmup.length)} exercice${state.warmup.length > 1 ? 's' : ''}`
+            : `${String(warmupDone)} sur ${String(state.warmup.length)} fait${warmupDone > 1 ? 's' : ''}`}
+        </p>
+        <section className={styles.warmupCard}>{warmupList}</section>
+        {first && (
+          <Button
+            variant={warmupDone === state.warmup.length ? 'accent' : 'secondary'}
+            size="lg"
+            fullWidth
+            onClick={() => {
+              setOnWarmup(false);
+              setExIdx(0);
+            }}
+          >
+            {`Commencer : ${first.name} ›`}
+          </Button>
+        )}
+        {moodSection}
+        {bonusSheet}
+        {optionsSheet}
+      </div>
+    );
+  }
 
   if (!we) {
     return (
@@ -571,7 +586,6 @@ function WorkoutView() {
         </button>
       )}
 
-      {warmupSection}
 
       {coachNotes !== '' && (
         <div className={styles.coach}>
@@ -605,6 +619,7 @@ function WorkoutView() {
       {exercise ? (
         <>
           <p className={styles.rowLabel}>Variante</p>
+          <div className={styles.variantRow}>
           <div role="radiogroup" aria-label="Variante" className={styles.pills}>
             {variants.map((v) => (
               <Pill
@@ -619,6 +634,34 @@ function WorkoutView() {
               </Pill>
             ))}
           </div>
+            {serie && (
+              <button
+                type="button"
+                className={styles.addVariant}
+                onClick={() => {
+                  setVariantOpen(true);
+                }}
+              >
+                <Icon name="plus" size={16} />
+                Variante
+              </button>
+            )}
+          </div>
+          {variantOpen && (
+            <NewVariantSheet
+              exercise={exercise}
+              onClose={() => {
+                setVariantOpen(false);
+              }}
+              onCreated={(v) => {
+                if (!serie) return;
+                // Nouvelle variante choisie pour la série en cours (cible : aucune, records vides).
+                dispatch({ type: 'setField', ex: current, serie: serieIdx, field: 'variantKey', value: variantKeyOf(v) });
+                dispatch({ type: 'retarget', ex: current, serie: serieIdx, target: null });
+                toast.show(`Variante « ${variantLabel(v.name)} » créée.`, 'success');
+              }}
+            />
+          )}
         </>
       ) : exercisesQuery.isPending ? (
         <div className={styles.pills} aria-busy="true">
@@ -763,15 +806,26 @@ function WorkoutView() {
       )}
 
       <div role="group" className={styles.exNav} aria-label="Exercices de la séance">
-        <Button
-          variant="ghost"
-          disabled={current === 0}
-          onClick={() => {
-            setExIdx(current - 1);
-          }}
-        >
-          ‹ Exercice précédent
-        </Button>
+        {current === 0 && hasWarmup ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setOnWarmup(true);
+            }}
+          >
+            ‹ Échauffement
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            disabled={current === 0}
+            onClick={() => {
+              setExIdx(current - 1);
+            }}
+          >
+            ‹ Exercice précédent
+          </Button>
+        )}
         {current < total - 1 ? (
           <Button
             id={nextExId}
