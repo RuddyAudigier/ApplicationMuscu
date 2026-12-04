@@ -1,0 +1,424 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useExercises, useJournal, usePerformances } from '@/data/queries';
+import { formatDecimal } from '@/domain/numbers';
+import { reportFromHistory, sessionsOn, type Report } from '@/domain/report';
+import { buildPdf, preloadPdf } from '@/platform/pdf';
+import { shareFile } from '@/platform/share';
+import { renderRecapImage } from '@/platform/shareImage';
+import {
+  Badge,
+  Button,
+  buttonClasses,
+  EmptyState,
+  ErrorNotice,
+  Field,
+  PageHeader,
+  Pill,
+  Skeleton,
+  SectionTitle,
+  StatTile,
+  useToast,
+} from '@/ui';
+import {
+  EnergyMeter,
+  JOURNAL_NOT_SYNCED_MESSAGE,
+  loadLastReport,
+  pushReport,
+  saveLastReport,
+  useJournalSync,
+  usePendingReportSync,
+} from '@/features/workout';
+import styles from './ReportScreen.module.css';
+import {
+  PR_KIND_LABEL,
+  PR_KIND_LONG,
+  formatDuration,
+  formatPerf,
+  formatWarmupSets,
+  recapFileName,
+  recapImageModel,
+  reportFileName,
+  reportPdfModel,
+  shortDate,
+  summaryLine,
+  warmupLabel,
+  type ReportSerie,
+} from './format';
+
+function SerieRow({ s }: { s: ReportSerie }) {
+  const kind = s.isPr && s.prKind ? s.prKind : null;
+  return (
+    <li className={styles.serie}>
+      <span className={styles.n}>S{s.n}</span>
+      <span className={styles.perfCol}>
+        <span className={styles.perf}>{formatPerf(s)}</span>
+        <span className={styles.variant}>{s.variant}</span>
+      </span>
+      <span className={styles.rpe}>RPE {formatDecimal(s.rpe)}</span>
+      <span className={styles.prCol}>
+        {s.isPr && kind === 'donnees' && <Badge tone="pr">Prise de données</Badge>}
+        {s.isPr && kind !== 'donnees' && (
+          <>
+            <Badge tone="pr">
+              <span aria-hidden="true">PR</span>
+              <span className="visually-hidden">
+                {kind ? `Record personnel : ${PR_KIND_LONG[kind]}` : 'Record personnel'}
+              </span>
+            </Badge>
+            {kind && (
+              <span className={styles.prKind} aria-hidden="true">
+                {PR_KIND_LABEL[kind]}
+              </span>
+            )}
+          </>
+        )}
+        {!s.isPr && s.status === 'equaled' && <span className={styles.equaled}>égalé</span>}
+      </span>
+    </li>
+  );
+}
+
+type Sending = 'image' | 'pdf' | null;
+
+/**
+ * `past` : compte rendu d'une séance passée (ouvert depuis le calendrier) ; les modifications vont au
+ * journal seulement, le « dernier compte rendu » de l'accueil n'est pas touché.
+ */
+function ReportView({ initial, past = false, switcher = null }: { initial: Report; past?: boolean; switcher?: ReactNode }) {
+  const toast = useToast();
+  const navigate = useNavigate();
+  const syncJournal = useJournalSync();
+  // Séance terminée hors ligne : le compte rendu rejoint le journal dès qu'il est lisible.
+  usePendingReportSync(true);
+  const [report, setReport] = useState(initial);
+  const [mood, setMood] = useState(initial.mood);
+  /** Remarques de séance en cours de saisie, une par exercice. */
+  const [notes, setNotes] = useState(() => initial.exercises.map((e) => e.note));
+
+  /** Garde le compte rendu local, puis le journal (même id) ; un échec du journal ne perd rien. */
+  const edit = (patch: Partial<Pick<Report, 'mood' | 'exercises'>>): void => {
+    const next: Report = { ...report, ...patch, logId: report.logId ?? crypto.randomUUID() };
+    setReport(next);
+    if (!past) saveLastReport(next);
+    void pushReport(syncJournal, next).then((ok) => {
+      if (!ok) toast.show(JOURNAL_NOT_SYNCED_MESSAGE, 'error');
+    });
+  };
+
+  /** Applique les textes saisis (état général, remarques) au compte rendu. */
+  const withDrafts = (r: Report, m: string, n: string[]): Report => ({
+    ...r,
+    mood: m,
+    exercises: r.exercises.map((e, i) => ({ ...e, note: (n[i] ?? e.note).trim() })),
+  });
+  const dirty = (r: Report, m: string, n: string[]): boolean =>
+    m !== r.mood || r.exercises.some((e, i) => (n[i] ?? e.note).trim() !== e.note);
+
+  const flushText = (): void => {
+    if (!dirty(report, mood, notes)) return;
+    const next = withDrafts(report, mood, notes);
+    edit({ mood: next.mood, exercises: next.exercises });
+  };
+  // Quitter l'écran sans quitter le champ : le texte est quand même gardé (compte rendu local).
+  const pending = useRef({ mood, notes, report, syncJournal, past });
+  useEffect(() => {
+    pending.current = { mood, notes, report, syncJournal, past };
+  }, [mood, notes, report, syncJournal, past]);
+  useEffect(
+    () => () => {
+      const { mood: m, notes: n, report: r, syncJournal: sync, past: old } = pending.current;
+      if (!dirty(r, m, n)) return;
+      const next: Report = { ...withDrafts(r, m, n), logId: r.logId ?? crypto.randomUUID() };
+      if (!old) saveLastReport(next);
+      void pushReport(sync, next);
+    },
+    [],
+  );
+
+  const [sending, setSending] = useState<Sending>(null);
+
+  // Charge jsPDF dès l'affichage : au clic, le partage reste dans la fenêtre d'activation.
+  useEffect(() => {
+    preloadPdf().catch(() => undefined);
+  }, []);
+
+  const share = async (kind: 'image' | 'pdf'): Promise<void> => {
+    setSending(kind);
+    // Les textes en cours de saisie partent aussi.
+    const current = withDrafts(report, mood, notes);
+    try {
+      let file: File;
+      const name = kind === 'image' ? recapFileName(current) : reportFileName(current);
+      try {
+        file = kind === 'image'
+          ? new File([await renderRecapImage(recapImageModel(current))], name, { type: 'image/png' })
+          : new File([await buildPdf(reportPdfModel(current))], name, { type: 'application/pdf' });
+      } catch {
+        toast.show(
+          kind === 'image' ? 'Impossible de générer l’image. Réessaie dans un instant.' : 'Impossible de générer le PDF. Réessaie dans un instant.',
+          'error',
+        );
+        return;
+      }
+      try {
+        const result = await shareFile(file, {
+          title: `${kind === 'image' ? 'Récap' : 'Compte rendu'} · ${current.title}`,
+          text: `Compte rendu de la séance ${current.title} (${shortDate(current.date)}) : ${summaryLine(current)}.`,
+          dialogTitle: 'Envoyer au coach',
+        });
+        if (result === 'shared') toast.show(kind === 'image' ? 'Récap partagé.' : 'Compte rendu partagé.', 'success');
+        else if (result === 'downloaded') toast.show(`${kind === 'image' ? 'Image' : 'PDF'} téléchargé : ${name}`, 'success');
+      } catch {
+        toast.show(
+          `Le partage ${kind === 'image' ? 'de l’image' : 'du PDF'} a échoué : il n’a pas été envoyé. Réessaie dans un instant.`,
+          'error',
+        );
+      }
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <div className={styles.screen}>
+      <PageHeader
+        title={past ? 'Compte rendu' : 'Séance terminée'}
+        onBack={() => {
+          void navigate('/');
+        }}
+      />
+      {switcher}
+      <p className={styles.meta}>
+          {report.cycle ? (
+            <span className={styles.cycle}>
+              <span className="visually-hidden">Cycle </span>
+              {report.cycle}
+            </span>
+          ) : (
+            <span>Hors cycle ·</span>
+          )}{' '}
+          {report.title} · {shortDate(report.date)} · {formatDuration(report.durationMin)}
+      </p>
+
+      <div className={styles.stats}>
+        <StatTile size="sm" tone="accent" value={report.prCount} label="PR" />
+        <StatTile size="sm" value={report.seriesCount} label={report.seriesCount > 1 ? 'séries' : 'série'} />
+        <StatTile size="sm" value={report.exerciseCount} label={report.exerciseCount > 1 ? 'exercices' : 'exercice'} />
+      </div>
+
+      <section className={styles.state} aria-label="État général">
+        <Field
+          as="textarea"
+          label="État général"
+          rows={3}
+          value={mood}
+          onChange={(e) => {
+            setMood(e.target.value);
+          }}
+          onBlur={flushText}
+        />
+      </section>
+
+      {report.warmup.length > 0 && (
+        <section className={styles.warmup} aria-label="Échauffement">
+          <SectionTitle level="eyebrow">Échauffement</SectionTitle>
+          <ul className={styles.warmupList}>
+            {report.warmup.map((w, i) => (
+              <li key={i}>{warmupLabel(w)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {report.exercises.length === 0 ? (
+        <p className={styles.none}>Aucune série validée pendant cette séance.</p>
+      ) : (
+        <ul className={styles.list} aria-label="Exercices de la séance">
+          {report.exercises.map((ex, i) => (
+            <li key={`${ex.name}-${String(i)}`} className={styles.exercise}>
+              <div className={styles.exHead}>
+                <h2 className={styles.exName}>
+                  {ex.name}
+                  {ex.variant !== '' && <span className={styles.exVariant}> · {ex.variant}</span>}
+                </h2>
+                <span className={styles.exCount}>{ex.seriesLabel}</span>
+              </div>
+              <EnergyMeter
+                exercise={ex.name}
+                value={ex.energy}
+                onChange={(energy) => {
+                  edit({ exercises: report.exercises.map((x, k) => (k === i ? { ...x, energy } : x)) });
+                }}
+              />
+              {ex.setup !== '' && (
+                <p className={styles.setup}>
+                  <span className={styles.setupLabel}>Réglage</span> {ex.setup}
+                </p>
+              )}
+              {ex.warmupSets.length > 0 && (
+                <ul className={styles.warmupSets} aria-label={`Chauffe — ${ex.name}`}>
+                  {ex.warmupSets.map((w, k) => (
+                    <li key={k}>
+                      <span className={styles.warmupLabel}>Ch.</span> {formatWarmupSets([w])}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ul className={styles.series} aria-label={`Séries — ${ex.name}`}>
+                {ex.series.map((s) => (
+                  <SerieRow key={s.n} s={s} />
+                ))}
+              </ul>
+              <Field
+                as="textarea"
+                label={`Ressenti — ${ex.name}`}
+                rows={2}
+                value={notes[i] ?? ''}
+                placeholder="Ex. tension dans le biceps gauche"
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setNotes((n) => n.map((x, k) => (k === i ? value : x)));
+                }}
+                onBlur={flushText}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={styles.actions}>
+        <Button
+          variant="accent"
+          size="lg"
+          fullWidth
+          icon="share"
+          loading={sending === 'image'}
+          disabled={sending !== null}
+          onClick={() => void share('image')}
+        >
+          Envoyer le récap au coach (image)
+        </Button>
+        <Button
+          variant="secondary"
+          fullWidth
+          loading={sending === 'pdf'}
+          disabled={sending !== null}
+          onClick={() => void share('pdf')}
+        >
+          Envoyer le PDF
+        </Button>
+        <Link to="/" className={buttonClasses('ghost')}>
+          Retour à l&apos;accueil
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Compte rendu d'une séance passée : `/report?date=AAAA-MM-JJ` (+ `seance` si plusieurs ce jour-là). */
+function PastReport({ date }: { date: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const perfs = usePerformances();
+  const exercises = useExercises();
+  const journal = useJournal();
+  const logs = journal.data?.logs;
+  const sessions = useMemo(
+    () => (perfs.data && journal.isSuccess ? sessionsOn(date, perfs.data, logs ?? []) : []),
+    [date, perfs.data, journal.isSuccess, logs],
+  );
+  const wanted = params.get('seance');
+  const session = sessions.find((s) => s.sessionName === wanted) ?? sessions[0] ?? null;
+  const report = useMemo(
+    () => session && perfs.data && exercises.data
+      ? reportFromHistory(session, perfs.data, exercises.data, logs ?? [], journal.data?.setups)
+      : null,
+    [session, perfs.data, exercises.data, logs, journal.data?.setups],
+  );
+  const failed = [perfs, exercises, journal].filter((q) => q.isError);
+  const ready = perfs.isSuccess && exercises.isSuccess && journal.isSuccess;
+  const back = (): void => {
+    if (location.key === 'default') void navigate('/');
+    else void navigate(-1);
+  };
+
+  if (ready && report && session) {
+    const switcher = sessions.length > 1 ? (
+      <div role="radiogroup" aria-label="Séance du jour" className={styles.sessionPills}>
+        {sessions.map((s) => (
+          <Pill
+            key={s.sessionName}
+            tone="accent"
+            selected={s.sessionName === session.sessionName}
+            onSelect={() => {
+              setParams({ date, seance: s.sessionName }, { replace: true });
+            }}
+          >
+            {s.sessionName}
+          </Pill>
+        ))}
+      </div>
+    ) : null;
+    return <ReportView key={`${date}|${session.sessionName}`} initial={report} past switcher={switcher} />;
+  }
+
+  return (
+    <div className={styles.screen}>
+      <PageHeader title="Compte rendu" onBack={back} />
+      {failed.length > 0 ? (
+        <ErrorNotice
+          message="Impossible de retrouver cette séance. Vérifie ta connexion puis réessaie."
+          onRetry={() => {
+            for (const q of failed) void q.refetch();
+          }}
+        />
+      ) : !ready ? (
+        <div aria-busy="true">
+          <span className="visually-hidden">Chargement du compte rendu…</span>
+          <Skeleton height={160} />
+        </div>
+      ) : (
+        <EmptyState icon="list" title="Aucune séance ce jour-là" message="Aucune série ni compte rendu enregistré à cette date." />
+      )}
+    </div>
+  );
+}
+
+export function ReportScreen() {
+  const [params] = useSearchParams();
+  const date = params.get('date');
+  if (date !== null && ISO.test(date)) return <PastReport date={date} />;
+  return <LastReport />;
+}
+
+function LastReport() {
+  const navigate = useNavigate();
+  const [report] = useState(loadLastReport);
+  if (!report) {
+    return (
+      <div className={styles.screen}>
+        <PageHeader
+          title="Compte rendu"
+          onBack={() => {
+            void navigate('/');
+          }}
+        />
+        <EmptyState
+          icon="list"
+          title="Aucune séance terminée"
+          message="Termine une séance pour voir son compte rendu et l’envoyer à ton coach."
+          action={
+            <Link to="/" className={buttonClasses('accent')}>
+              Retour à l&apos;accueil
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
+  return <ReportView initial={report} />;
+}
