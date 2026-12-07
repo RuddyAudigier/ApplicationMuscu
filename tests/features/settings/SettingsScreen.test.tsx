@@ -12,6 +12,8 @@ import { todayIso } from '@/domain/dates';
 import { applyPreferences, DISPLAY_PREFS_KEY, SettingsScreen } from '@/features/settings';
 
 const daysAgo = (n: number) => todayIso(new Date(Date.now() - n * 86_400_000));
+/** Lundi d'il y a `weeks` semaines (les blocs en semaines entières changent le lundi). */
+const mondayAgo = (weeks: number) => daysAgo(((new Date().getDay() + 6) % 7) + 7 * weeks);
 
 const batch = { createdAt: '2026-11-20T10:00:00.000Z', payload: [{
   exerciseId: null, exerciseName: 'Squat', sessionName: 'S', reps: 5, weight: 100, rpe: null,
@@ -97,14 +99,14 @@ describe('SettingsScreen', () => {
 
   it('état périmé : préremplit le bloc qui contient aujourd’hui et l’enregistre tel quel', async () => {
     const backend = createMockBackend(localStorage);
-    await backend.cycles.save({ current: 'A', startedOn: daysAgo(20), lengthDays: 14, extraDays: 0 });
+    await backend.cycles.save({ current: 'A', startedOn: mondayAgo(3), lengthDays: 14, extraDays: 0 });
     const { user } = setup(backend);
     const cycle = await screen.findByRole('radiogroup', { name: 'Cycle courant' });
     expect(within(cycle).getByRole('radio', { name: 'Cycle B' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByLabelText('Début du cycle')).toHaveValue(daysAgo(6));
+    expect(screen.getByLabelText('Début du cycle')).toHaveValue(mondayAgo(1));
     await user.click(screen.getByRole('button', { name: 'Enregistrer le cycle' }));
     await waitFor(async () => {
-      expect(await backend.cycles.get()).toEqual({ current: 'B', startedOn: daysAgo(6), lengthDays: 14, extraDays: 0 });
+      expect(await backend.cycles.get()).toEqual({ current: 'B', startedOn: mondayAgo(1), lengthDays: 14, extraDays: 0 });
     });
   });
 

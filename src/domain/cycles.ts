@@ -30,13 +30,29 @@ export function lengthLabel(days: number): string {
 
 interface Block { cycle: CycleId; start: number; days: number; extra: number }
 
+/** 0 = lundi … 6 = dimanche (le jour 0 du calendrier, 1970-01-01, est un jeudi). */
+const weekday = (n: number): number => (((n + 3) % 7) + 7) % 7;
+
+/**
+ * Les blocs en semaines entières changent le lundi : un bloc démarré en milieu de semaine
+ * finit au lundi le plus proche de sa fin théorique (mardi + 14 j → lundi, 13 j).
+ * Les durées en demi-semaines ne sont pas recalées.
+ */
+function alignedDays(start: number, days: number): number {
+  if (days % 7 !== 0) return days;
+  const end = start + days;
+  const back = weekday(end);
+  return back <= 3 ? days - back : days + 7 - back;
+}
+
 /** Bloc qui contient `today` : le bloc stocké (durée + report), puis des blocs de la durée générale en alternant. */
 function resolveBlock(state: CycleState, today: IsoDate): Block & { day: number } {
   const now = dayNumber(today);
+  const start = dayNumber(state.startedOn);
   let block: Block = {
     cycle: state.current,
-    start: dayNumber(state.startedOn),
-    days: state.lengthDays + state.extraDays,
+    start,
+    days: alignedDays(start, state.lengthDays + state.extraDays),
     extra: state.extraDays,
   };
   while (now - block.start >= block.days) {

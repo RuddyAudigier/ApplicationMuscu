@@ -10,7 +10,7 @@ import {
   upcomingHint,
 } from '@/features/program/programModel';
 
-const state: CycleState = { current: 'A', startedOn: '2026-11-20', lengthDays: 14, extraDays: 0 };
+const state: CycleState = { current: 'A', startedOn: '2026-11-16', lengthDays: 14, extraDays: 0 };
 const today = '2026-11-23';
 
 const session = (id: string, cycle: Session['cycle'], createdAt: string): Session => ({
@@ -59,11 +59,11 @@ describe('programModel', () => {
 
   it('tabCaption : en cours ou dans N j', () => {
     expect(tabCaption(state, today, 'A')).toBe('En cours');
-    expect(tabCaption(state, today, 'B')).toBe('dans 11 j');
+    expect(tabCaption(state, today, 'B')).toBe('dans 7 j');
   });
 
   it('upcomingHint pour l’autre cycle', () => {
-    expect(upcomingHint(state, today, 'B')).toBe('B commence dans 11 jours, pour 2 semaines. Le report et la durée se règlent depuis le cycle en cours.');
-    expect(upcomingHint({ current: 'A', startedOn: '2026-11-10', lengthDays: 14, extraDays: 0 }, today, 'B')).toContain('dans 1 jour,');
+    expect(upcomingHint(state, today, 'B')).toBe('B commence dans 7 jours, pour 2 semaines. Le report et la durée se règlent depuis le cycle en cours.');
+    expect(upcomingHint({ current: 'A', startedOn: '2026-11-13', lengthDays: 11, extraDays: 0 }, today, 'B')).toContain('dans 1 jour,');
   });
 });

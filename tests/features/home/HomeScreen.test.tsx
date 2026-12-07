@@ -98,13 +98,14 @@ describe('HomeScreen', () => {
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Cycle A' })).toBeInTheDocument();
     expect(screen.getByText('Semaine 1 sur 2')).toBeInTheDocument();
-    expect(screen.getByText('dans 14 jours')).toBeInTheDocument();
+    // Démarré jeudi : le bloc finit au lundi le plus proche (lundi 7/12).
+    expect(screen.getByText('dans 11 jours')).toBeInTheDocument();
   });
 
-  it('prolongé à 3 semaines : 3 segments en cours et un jour au singulier', async () => {
-    renderHome(backendWith({ cycle: { current: 'B', startedOn: '2026-11-06', lengthDays: 14, extraDays: 7 } }));
+  it('prolongé à 3 semaines : 3 segments en cours, fin un lundi', async () => {
+    renderHome(backendWith({ cycle: { current: 'B', startedOn: '2026-11-09', lengthDays: 14, extraDays: 7 } }));
     expect(await screen.findByText('Semaine 3 sur 3')).toBeInTheDocument();
-    expect(screen.getByText('dans 1 jour')).toBeInTheDocument();
+    expect(screen.getByText('dans 4 jours')).toBeInTheDocument();
   });
 
   it('propose la séance du jour et la démarre', async () => {
