@@ -572,6 +572,12 @@ function WorkoutView() {
       {dataBanner}
 
       <h1 className={styles.title}>{name}</h1>
+      {we.plannedSeries > 0 && (
+        <p className={styles.planned}>
+          Prévu : <strong>{seriesLabel(we.plannedSeries)}</strong>
+          {we.series.length !== we.plannedSeries && ` · ${seriesLabel(we.series.length)} aujourd’hui`}
+        </p>
+      )}
       {supersetIdx >= 0 && (
         <button
           type="button"
@@ -1230,4 +1236,9 @@ function SerieForm({
       )}
     </section>
   );
+}
+
+/** « 1 série », « 3 séries ». */
+function seriesLabel(n: number): string {
+  return `${String(n)} série${n > 1 ? 's' : ''}`;
 }
