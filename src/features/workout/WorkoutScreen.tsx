@@ -23,6 +23,7 @@ import {
   Field,
   Icon,
   IconButton,
+  NoteLines,
   Pill,
   ProgressRing,
   Sheet,
@@ -276,8 +277,24 @@ function WorkoutView() {
             void (location.key === 'default' ? navigate('/') : navigate(-1));
           }}
         />
-        <span className={styles.session}>
-          {code ? `${code} : ${state.sessionName}` : state.sessionName}
+        {/* Une seule ligne : anneau, puis nom de séance et « Exercice N sur M » empilés. */}
+        {total > 0 && plannedSeries > 0 && (
+          <ProgressRing
+            className={styles.headRing}
+            label={`Séries faites : ${String(doneSeries)} sur ${String(plannedSeries)}`}
+            value={doneSeries}
+            max={plannedSeries}
+          />
+        )}
+        <span className={styles.headText}>
+          <span className={styles.session}>
+            {code ? `${code} : ${state.sessionName}` : state.sessionName}
+          </span>
+          {total > 0 && (
+            <span className={styles.step}>
+              {showWarmup ? 'Échauffement' : `Exercice ${String(current + 1)} sur ${String(total)}`}
+            </span>
+          )}
         </span>
         <IconButton
           icon="more"
@@ -298,20 +315,6 @@ function WorkoutView() {
           Terminer
         </Button>
       </div>
-      {total > 0 && (
-        <div className={styles.headerSub}>
-          {plannedSeries > 0 && (
-            <ProgressRing
-              label={`Séries faites : ${String(doneSeries)} sur ${String(plannedSeries)}`}
-              value={doneSeries}
-              max={plannedSeries}
-            />
-          )}
-          <span
-            className={styles.step}
-          >{showWarmup ? 'Échauffement' : `Exercice ${String(current + 1)} sur ${String(total)}`}</span>
-        </div>
-      )}
     </header>
   );
 
@@ -593,38 +596,53 @@ function WorkoutView() {
       )}
 
 
-      {coachNotes !== '' && (
-        <div className={styles.coach}>
-          <Icon name="info" size={16} className={styles.coachIcon} />
-          <p>
-            <strong>Coach :</strong> {coachNotes}
-          </p>
-        </div>
-      )}
-
-      {exercise && (
-        <div className={styles.setup}>
-          <p className={styles.setupText}>
-            <span className={styles.setupLabel}>Réglage</span>{' '}
-            {setup === '' ? <span className={styles.muted}>aucun</span> : setup}
-          </p>
-          <button
-            type="button"
-            className={styles.editBtn}
-            disabled={!journalQuery.isSuccess}
-            aria-label={`${setup === '' ? 'Ajouter' : 'Modifier'} le réglage — ${activeVariantName}`}
-            onClick={() => {
-              setSetupOpen(true);
-            }}
-          >
-            {setup === '' ? 'Ajouter' : 'Modifier'}
-          </button>
+      {/* Coach + réglage dans une seule carte compacte : une ligne = une puce, liste repliée au-delà de 3. */}
+      {(coachNotes !== '' || exercise) && (
+        <div className={styles.notes}>
+          {coachNotes !== '' && (
+            <div className={styles.notesRow}>
+              <span className={cx(styles.notesTag, styles.notesTagCoach)}>Coach</span>
+              <NoteLines
+                key={`${String(current)}-${setupKey}`}
+                text={coachNotes}
+                max={3}
+                label="remarques du coach"
+                className={styles.notesText}
+              />
+            </div>
+          )}
+          {exercise && (
+            <div className={styles.notesRow}>
+              <span className={styles.notesTag}>Réglage</span>
+              {setup === '' ? (
+                <span className={cx(styles.notesText, styles.notesEmpty)}>aucun</span>
+              ) : (
+                <NoteLines
+                  key={`${String(current)}-${setupKey}`}
+                  text={setup}
+                  max={3}
+                  label="réglage"
+                  className={styles.notesText}
+                />
+              )}
+              <button
+                type="button"
+                className={styles.notesEdit}
+                disabled={!journalQuery.isSuccess}
+                aria-label={`${setup === '' ? 'Ajouter' : 'Modifier'} le réglage — ${activeVariantName}`}
+                onClick={() => {
+                  setSetupOpen(true);
+                }}
+              >
+                <Icon name={setup === '' ? 'plus' : 'edit'} size={16} />
+              </button>
+            </div>
+          )}
         </div>
       )}
 
       {exercise ? (
         <>
-          <p className={styles.rowLabel}>Variante</p>
           <div className={styles.variantRow}>
           <div role="radiogroup" aria-label="Variante" className={styles.pills}>
             {variants.map((v) => (
@@ -686,15 +704,44 @@ function WorkoutView() {
       <EnergyMeter
         exercise={name}
         spaced
-        hint
+        compact
         value={we.energy}
         onChange={(energy) => {
           dispatch({ type: 'setEnergy', ex: current, energy });
         }}
       />
 
-      <section className={styles.mood}>
-        {noteOpen ? (
+      {/* Ressenti et chauffe côte à côte : une seule rangée au lieu de deux. */}
+      <div className={styles.extras}>
+        {!noteOpen && (
+          <button
+            type="button"
+            className={styles.extraBtn}
+            aria-expanded={false}
+            aria-label="Ajouter un ressenti sur cet exercice"
+            onClick={() => {
+              setNoteOpenFor(current);
+            }}
+          >
+            <Icon name="plus" size={16} />
+            Ressenti
+          </button>
+        )}
+        <button
+          type="button"
+          className={styles.extraBtn}
+          aria-label="Ajouter une série de chauffe"
+          onClick={() => {
+            dispatch({ type: 'addWarmupSet', ex: current });
+          }}
+        >
+          <Icon name="plus" size={16} />
+          Série de chauffe
+        </button>
+      </div>
+
+      {noteOpen && (
+        <section className={styles.mood}>
           <Field
             as="textarea"
             label="Ressenti sur cet exercice"
@@ -705,26 +752,11 @@ function WorkoutView() {
               dispatch({ type: 'setNote', ex: current, note: e.target.value });
             }}
           />
-        ) : (
-          <button
-            type="button"
-            className={styles.moodToggle}
-            aria-expanded={false}
-            onClick={() => {
-              setNoteOpenFor(current);
-            }}
-          >
-            <span className={styles.moodLabel}>Ajouter un ressenti sur cet exercice</span>
-            <Icon name="chevron" size={16} className={styles.chev} />
-          </button>
-        )}
-      </section>
+        </section>
+      )}
 
       <WarmupSets
         we={we}
-        onAdd={() => {
-          dispatch({ type: 'addWarmupSet', ex: current });
-        }}
         onChange={(index, field, value) => {
           dispatch({ type: 'setWarmupSet', ex: current, index, field, value });
         }}
@@ -901,13 +933,12 @@ function WorkoutView() {
 
 interface WarmupSetsProps {
   we: WorkoutExercise;
-  onAdd: () => void;
   onChange: (index: number, field: 'reps' | 'kg', value: string) => void;
   onRemove: (index: number) => void;
 }
 
 /** Séries de chauffe : atténuées, jamais validées ni classées (hors performances et PR). */
-function WarmupSets({ we, onAdd, onChange, onRemove }: WarmupSetsProps) {
+function WarmupSets({ we, onChange, onRemove }: WarmupSetsProps) {
   const step = (index: number, field: 'reps' | 'kg', dir: 1 | -1): void => {
     const w = we.warmupSets[index];
     if (!w) return;
@@ -989,9 +1020,6 @@ function WarmupSets({ we, onAdd, onChange, onRemove }: WarmupSetsProps) {
           ))}
         </ul>
       )}
-      <Button variant="ghost" icon="plus" onClick={onAdd}>
-        Série de chauffe
-      </Button>
     </div>
   );
 }

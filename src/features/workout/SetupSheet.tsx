@@ -37,8 +37,8 @@ export function SetupSheet({ open, onClose, title, initial, onSave }: SetupSheet
         <Field
           as="textarea"
           label="Réglage de la variante"
-          hint="Gardé d’une séance à l’autre (ex. banc cran 3, poulie à 9)."
-          rows={2}
+          hint="Gardé d’une séance à l’autre. Une ligne par réglage."
+          rows={3}
           value={text}
           onChange={(e) => {
             setText(e.target.value);

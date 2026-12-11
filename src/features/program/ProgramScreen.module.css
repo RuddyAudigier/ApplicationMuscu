@@ -107,7 +107,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-right: 52px; /* place du bouton « Modifier » */
+  padding-right: 100px; /* place des boutons « Voir » et « Modifier » */
 }
 
 .sessionTitle {
@@ -155,10 +155,11 @@
   color: var(--color-text-muted);
 }
 
-.edit {
+.cardActions {
   position: absolute;
   top: 8px;
   right: -8px;
+  display: flex;
   color: var(--color-text-muted);
 }
 

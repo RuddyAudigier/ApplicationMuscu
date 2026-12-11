@@ -11,17 +11,22 @@ export interface EnergyMeterProps {
   spaced?: boolean;
   /** Rappel de l'échelle sous la pile. */
   hint?: boolean;
+  /** Écran de séance : rappel en petit à côté du titre, pile moins haute (place pour la saisie). */
+  compact?: boolean;
 }
 
 const LEVELS = Array.from({ length: ENERGY_MAX }, (_, i) => i + 1);
 
 /** Pile d'énergie de 1 à 10 : toucher un segment fixe la valeur, retoucher la valeur l'efface. */
-export function EnergyMeter({ exercise, value, onChange, spaced = false, hint = false }: EnergyMeterProps) {
+export function EnergyMeter({ exercise, value, onChange, spaced = false, hint = false, compact = false }: EnergyMeterProps) {
   const level = value === null ? null : energyLevel(value);
   return (
-    <div className={cx(styles.meter, spaced && styles.spaced)}>
+    <div className={cx(styles.meter, spaced && styles.spaced, compact && styles.compact)}>
       <div className={styles.head}>
-        <span className={styles.caption}>Mon énergie</span>
+        <span className={styles.caption}>
+          Mon énergie
+          {compact && <span className={styles.inlineHint}> · 10 je PR · 1 proche blessure</span>}
+        </span>
         <span className={cx(styles.value, level && styles[level])} aria-live="polite">
           {value === null ? '—' : `${String(value)}/${String(ENERGY_MAX)}`}
         </span>
@@ -40,7 +45,7 @@ export function EnergyMeter({ exercise, value, onChange, spaced = false, hint = 
           />
         ))}
       </div>
-      {hint && <p className={styles.hint}>10 : je vais forcément PR · 1 : faible, proche de la blessure</p>}
+      {hint && !compact && value === null && <p className={styles.hint}>10 : je vais forcément PR · 1 : faible, proche de la blessure</p>}
     </div>
   );
 }

@@ -216,11 +216,13 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     await backend.journal.save({ ...emptyJournal(), coachNotes: { [bench.id]: { [variantKeyOf(pause)]: 'Pause 2 s sur la poitrine.' } } });
     renderWorkout(backend);
     await ready();
-    const block = (await screen.findByText(/Coudes ouverts/)).closest('p');
+    const block = (await screen.findByText(/Coudes ouverts/)).closest('div');
+    expect(block).toHaveTextContent(/^Coach/);
     expect(block).not.toHaveTextContent('Pause 2 s');
     await user.click(within(screen.getByRole('radiogroup', { name: 'Variante' })).getByRole('radio', { name: 'Pause' }));
-    const merged = screen.getByText(/Coudes ouverts/).closest('p');
-    expect(merged?.textContent).toBe('Coach : Coudes ouverts. Rack à 8.\nPause 2 s sur la poitrine.');
+    // Deux remarques = deux puces, la générale d'abord.
+    const items = within(screen.getByText(/Coudes ouverts/).closest('ul') as HTMLElement).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Coudes ouverts. Rack à 8.', 'Pause 2 s sur la poitrine.']);
   });
 
   it('saisir les reps = toucher la ligne du tableau : charge du record après un court délai', async () => {

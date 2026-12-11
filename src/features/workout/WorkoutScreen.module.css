@@ -22,13 +22,23 @@
   min-width: 0;
 }
 
-/* Ligne 2 : anneau de progression + « Exercice N sur M ». */
-.headerSub {
+/* Nom de séance et « Exercice N sur M » empilés, à droite de l'anneau. */
+.headText {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+/* Anneau de progression dans la barre du haut : plus petit qu'une ligne à part. */
+.headRing {
+  width: 38px;
+  height: 38px;
+}
+
+.headRing > span {
+  font-size: 0.625rem;
 }
 
 .session,
@@ -46,7 +56,8 @@
 }
 
 .step {
-  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
 }
 
 /* « Terminer » ne se tronque jamais : c'est le titre qui cède la place. */
@@ -99,70 +110,75 @@
   text-transform: uppercase;
 }
 
-.coach p {
-  white-space: pre-line;
-}
-
-.coach {
+/* Coach + réglage : une carte compacte, étiquette à gauche, puces serrées à droite. */
+.notes {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex-direction: column;
+  gap: 6px;
   margin-top: 10px;
-  padding: 10px 14px;
+  padding: 8px 4px 8px 12px;
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  color: var(--color-text-soft);
   font-size: 0.8125rem;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
-.coachIcon {
-  flex-shrink: 0;
-  margin-top: 2px;
+.notesRow {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-2);
+}
+
+.notesRow + .notesRow {
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+}
+
+.notesTag {
+  padding-top: 2px;
+  color: var(--color-text-subtle);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.notesTagCoach {
   color: var(--color-accent);
 }
 
-.coach strong {
+.notesText {
+  grid-column: 2;
+  color: var(--color-text-soft);
+}
+
+.notesEmpty {
+  color: var(--color-text-muted);
+}
+
+/* Bouton réglage : icône seule, zone de toucher gardée sans agrandir la ligne */
+.notesEdit {
+  grid-column: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: -9px 0 -9px 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.notesEdit:hover {
   color: var(--color-text);
-  font-weight: var(--weight-semibold);
 }
 
-/* Réglage (remarque de standardisation de la variante) : petit, gris, sous le nom. */
-.setup {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: 6px;
-  padding-left: 14px;
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-}
-
-.setupText {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.setupLabel {
-  color: var(--color-text-subtle);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.rowLabel {
-  margin-top: var(--space-4);
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.rowLabel + .pills {
-  margin-top: var(--space-2);
+.notesEdit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .pills {
@@ -643,14 +659,6 @@
   transform: rotate(90deg);
 }
 
-.headerSub > span:first-child {
-  width: 48px;
-  height: 48px;
-}
-
-.headerSub > span:first-child > span {
-  font-size: 0.75rem;
-}
 
 .validateBar {
   position: sticky;
@@ -798,6 +806,7 @@
 
 .variantRow {
   display: flex;
+  margin-top: var(--space-2);
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
@@ -838,4 +847,36 @@
 .warmupItemDone .warmupName {
   color: var(--color-text-muted);
   text-decoration: line-through;
+}
+
+/* Ressenti + chauffe : deux boutons compacts sur une seule rangée */
+.extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.extraBtn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: max-content;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.extraBtn:hover {
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
 }

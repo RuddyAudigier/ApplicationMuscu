@@ -23,9 +23,9 @@ const SETUP: VariantTextKind = {
   id: 'setup-notes',
   title: 'Réglages par variante',
   label: (v) => `Réglage — ${v}`,
-  placeholder: 'Ex. banc cran 3, poulie à 9',
+  placeholder: 'Une ligne par réglage : banc cran 3, poulie à 9…',
   error: 'Réglage non enregistré : vérifie ta connexion.',
-  multiline: false,
+  multiline: true,
   read: (j) => j?.setups ?? {},
   write: setSetup,
 };

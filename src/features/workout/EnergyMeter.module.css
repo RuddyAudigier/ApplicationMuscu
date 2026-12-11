@@ -4,8 +4,8 @@
 
 /* Écran de séance : filet de séparation d'avec la rangée « Variante » et plus d'air. */
 .spaced {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border);
 }
 
@@ -84,4 +84,29 @@
   margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
+}
+
+/* Écran de séance : une ligne de titre, pile de 36 px. */
+.compact .caption {
+  font-size: 0.6875rem;
+}
+
+.inlineHint {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.compact .value {
+  font-size: var(--text-sm);
+}
+
+.compact .pile {
+  margin-top: 6px;
+  padding: 3px;
+}
+
+.compact .segment {
+  min-height: 36px;
 }

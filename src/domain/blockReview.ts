@@ -119,3 +119,40 @@ export function blockReview(input: {
     prs, exercisesWithoutPr, energies, blockEnergy, notes, moods,
   };
 }
+
+/** Valeur du bloc affiché face à celle du bloc précédent du même cycle. */
+export interface Compared<T> { now: T; before: T }
+
+export interface BlockComparison {
+  /** Bloc précédent du même cycle (A face à A, B face à B). */
+  previous: BlockRange;
+  sessionsDone: Compared<number>;
+  prs: Compared<number>;
+  blockEnergy: Compared<number | null>;
+  /** Énergie moyenne des exercices notés dans les deux blocs. */
+  energies: ({ exercise: string } & Compared<number>)[];
+  /** Exercices faits dans les deux blocs sans aucun PR : à voir avec le coach. */
+  stalled: string[];
+}
+
+/**
+ * Compare un bilan à celui du bloc précédent du même cycle. Comparer A à B n'a pas de sens
+ * (mouvements différents). `null` si le bloc précédent n'a ni séance ni PR (rien à comparer).
+ */
+export function compareBlocks(previous: BlockRange, now: BlockReview, before: BlockReview): BlockComparison | null {
+  if (before.sessionsDone === 0 && before.prs.length === 0) return null;
+  const beforeEnergy = new Map(before.energies.map((e) => [e.exercise, e.average]));
+  const energies = now.energies.flatMap((e) => {
+    const b = beforeEnergy.get(e.exercise);
+    return b === undefined ? [] : [{ exercise: e.exercise, now: e.average, before: b }];
+  });
+  const stalledBefore = new Set(before.exercisesWithoutPr);
+  return {
+    previous,
+    sessionsDone: { now: now.sessionsDone, before: before.sessionsDone },
+    prs: { now: now.prs.length, before: before.prs.length },
+    blockEnergy: { now: now.blockEnergy, before: before.blockEnergy },
+    energies,
+    stalled: now.exercisesWithoutPr.filter((n) => stalledBefore.has(n)),
+  };
+}

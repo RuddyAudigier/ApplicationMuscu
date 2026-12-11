@@ -1,4 +1,4 @@
-import type { BlockRange, BlockReview } from '@/domain/blockReview';
+import type { BlockComparison, BlockRange, BlockReview } from '@/domain/blockReview';
 import { isoToFr, isoToShortFr, todayIso } from '@/domain/dates';
 import type { IsoDate } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
@@ -28,18 +28,49 @@ export const prLabel = (pr: RecentPr): string => {
 export const energyValue = (average: number): string => `${formatDecimal(average)}/10`;
 export const prValue = (pr: RecentPr): string => `${String(pr.reps)} × ${formatWeight(pr.weight)} kg`;
 
+/** Écart signé « +2 », « −0,6 », « = » ; vide si une valeur manque. */
+export function deltaLabel(now: number | null, before: number | null): string {
+  if (now === null || before === null) return '';
+  const d = Math.round((now - before) * 10) / 10;
+  if (d === 0) return '=';
+  return `${d > 0 ? '+' : '−'}${formatDecimal(Math.abs(d))}`;
+}
+
+/** Sens de l'écart, pour la couleur : `up`, `down` ou `same`. */
+export function deltaTrend(now: number | null, before: number | null): 'up' | 'down' | 'same' {
+  if (now === null || before === null) return 'same';
+  const d = Math.round((now - before) * 10) / 10;
+  return d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+}
+
+/** « 5 (bloc préc. : 3, +2) » */
+const vsLabel = (now: string, before: string, delta: string): string =>
+  `${now} (bloc préc. : ${before}${delta === '' ? '' : `, ${delta}`})`;
+
 export const reviewFileName = (b: BlockRange): string => `bilan-bloc-${b.cycle}-${b.start}.pdf`;
 
 export function reviewPdfModel(
   block: BlockRange,
   r: BlockReview,
   note: string,
+  comparison: BlockComparison | null = null,
   generatedAt: Date = new Date(),
 ): PdfReportModel {
   const sections: PdfReportModel['sections'] = [];
   const add = (heading: string, caption: string, rows: string[][]): void => {
     if (rows.length > 0) sections.push({ heading, caption, rows });
   };
+  if (comparison) {
+    const c = comparison;
+    const energy = (v: number | null): string => (v === null ? '—' : energyValue(v));
+    add(`Face au ${blockLabel(c.previous)}`, '', [
+      ['Séances faites', vsLabel(String(c.sessionsDone.now), String(c.sessionsDone.before), deltaLabel(c.sessionsDone.now, c.sessionsDone.before))],
+      ['PR', vsLabel(String(c.prs.now), String(c.prs.before), deltaLabel(c.prs.now, c.prs.before))],
+      ['Énergie moyenne', vsLabel(energy(c.blockEnergy.now), energy(c.blockEnergy.before), deltaLabel(c.blockEnergy.now, c.blockEnergy.before))],
+      ...c.energies.map((e) => [`Énergie · ${e.exercise}`, vsLabel(energyValue(e.now), energyValue(e.before), deltaLabel(e.now, e.before))]),
+      ...c.stalled.map((n) => [`Sans PR depuis 2 blocs ${c.previous.cycle}`, n]),
+    ]);
+  }
   add('Records', String(r.prs.length), r.prs.map((pr) => [prLabel(pr), `${prValue(pr)} · ${isoToShortFr(pr.date)}`]));
   add('Sans PR', String(r.exercisesWithoutPr.length), r.exercisesWithoutPr.map((n) => [n, '']));
   add(

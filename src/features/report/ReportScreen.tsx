@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useExercises, useJournal, usePerformances } from '@/data/queries';
 import { formatDecimal } from '@/domain/numbers';
 import { reportFromHistory, sessionsOn, type Report } from '@/domain/report';
+import { coachNotesPath } from '@/features/exercises';
 import { buildPdf, preloadPdf } from '@/platform/pdf';
 import { shareFile } from '@/platform/share';
 import { renderRecapImage } from '@/platform/shareImage';
@@ -13,6 +14,7 @@ import {
   EmptyState,
   ErrorNotice,
   Field,
+  NoteLines,
   PageHeader,
   Pill,
   Skeleton,
@@ -252,9 +254,10 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
                 }}
               />
               {ex.setup !== '' && (
-                <p className={styles.setup}>
-                  <span className={styles.setupLabel}>Réglage</span> {ex.setup}
-                </p>
+                <div className={styles.setup}>
+                  <span className={styles.setupLabel}>Réglage</span>
+                  <NoteLines text={ex.setup} max={3} label={`réglage — ${ex.name}`} />
+                </div>
               )}
               {ex.warmupSets.length > 0 && (
                 <ul className={styles.warmupSets} aria-label={`Chauffe — ${ex.name}`}>
@@ -308,6 +311,12 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
         >
           Envoyer le PDF
         </Button>
+        <Link
+          to={coachNotesPath(report.exercises.map((e) => e.exerciseId), report.title)}
+          className={buttonClasses('secondary', 'md', true)}
+        >
+          Saisir les remarques du coach
+        </Link>
         <Link to="/" className={buttonClasses('ghost')}>
           Retour à l&apos;accueil
         </Link>

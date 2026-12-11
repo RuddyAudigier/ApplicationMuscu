@@ -1,7 +1,7 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router';
-import { ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
+import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
-import { ProgramScreen } from '@/features/program';
+import { ProgramScreen, SessionViewScreen } from '@/features/program';
 import { AddRecordScreen, RecordsScreen } from '@/features/records';
 import { ReportScreen } from '@/features/report';
 import { ReviewScreen } from '@/features/review';
@@ -16,6 +16,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <HomeScreen /> },
       { path: '/program', element: <ProgramScreen /> },
+      { path: '/program/:sessionId', element: <SessionViewScreen /> },
       { path: '/workout', element: <WorkoutScreen /> },
       { path: '/report', element: <ReportScreen /> },
       { path: '/bilan', element: <ReviewScreen /> },
@@ -24,6 +25,7 @@ export const routes: RouteObject[] = [
       { path: '/records/add', element: <AddRecordScreen /> },
       { path: '/records/:exerciseId?', element: <RecordsScreen /> },
       { path: '/exercises', element: <ExercisesScreen /> },
+      { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
       { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
       { path: '/settings', element: <SettingsScreen /> },
     ],

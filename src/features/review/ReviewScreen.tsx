@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useCycleState, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
-import { blockReview, recentBlocks, type BlockRange, type BlockReview } from '@/domain/blockReview';
+import { blockReview, compareBlocks, recentBlocks, type BlockComparison, type BlockRange, type BlockReview } from '@/domain/blockReview';
 import { defaultCycleState } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { emptyJournal, setBlockNote, type Journal } from '@/domain/journal';
@@ -10,7 +10,7 @@ import { shareFile } from '@/platform/share';
 import { useJournalSync } from '@/features/workout';
 import { Button, ErrorNotice, Field, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
 import styles from './ReviewScreen.module.css';
-import { blockLabel, energyValue, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
+import { blockLabel, deltaLabel, deltaTrend, energyValue, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
 
 const NOTE_ERROR = 'Ressenti non enregistré : vérifie ta connexion.';
 
@@ -51,6 +51,80 @@ function BlockNote({ block, journal, onNote }: { block: BlockRange; journal: Jou
           });
         }}
       />
+    </section>
+  );
+}
+
+/** Une ligne « valeur du bloc · bloc précédent · écart ». */
+function CompareRow({ label, now, before, nowValue, beforeValue }: {
+  label: string; now: string; before: string; nowValue: number | null; beforeValue: number | null;
+}) {
+  const delta = deltaLabel(nowValue, beforeValue);
+  return (
+    <li className={styles.row}>
+      <span className={styles.rowMain}>
+        <span className={styles.rowName}>{label}</span>
+        <span className={styles.rowMeta}>Bloc préc. : {before}</span>
+      </span>
+      <span className={styles.compareValue}>
+        <span className={styles.rowValue}>{now}</span>
+        {delta !== '' && (
+          <span className={styles.delta} data-trend={deltaTrend(nowValue, beforeValue)}>{delta}</span>
+        )}
+      </span>
+    </li>
+  );
+}
+
+/** Bloc affiché face au bloc précédent du même cycle (A face à A). */
+function Comparison({ c }: { c: BlockComparison | null }) {
+  return (
+    <section className={styles.section} aria-labelledby="review-compare">
+      <SectionTitle id="review-compare">Face au bloc précédent</SectionTitle>
+      {c === null ? (
+        <p className={styles.none}>Pas de bloc précédent du même cycle à comparer.</p>
+      ) : (
+        <>
+          <p className={styles.line}>{blockLabel(c.previous)}</p>
+          <ul className={styles.list}>
+            <CompareRow
+              label="Séances faites"
+              now={String(c.sessionsDone.now)}
+              before={String(c.sessionsDone.before)}
+              nowValue={c.sessionsDone.now}
+              beforeValue={c.sessionsDone.before}
+            />
+            <CompareRow label="PR" now={String(c.prs.now)} before={String(c.prs.before)} nowValue={c.prs.now} beforeValue={c.prs.before} />
+            <CompareRow
+              label="Énergie moyenne"
+              now={c.blockEnergy.now === null ? '—' : energyValue(c.blockEnergy.now)}
+              before={c.blockEnergy.before === null ? '—' : energyValue(c.blockEnergy.before)}
+              nowValue={c.blockEnergy.now}
+              beforeValue={c.blockEnergy.before}
+            />
+            {c.energies.map((e) => (
+              <CompareRow
+                key={e.exercise}
+                label={`Énergie · ${e.exercise}`}
+                now={energyValue(e.now)}
+                before={energyValue(e.before)}
+                nowValue={e.now}
+                beforeValue={e.before}
+              />
+            ))}
+          </ul>
+          {c.stalled.length > 0 && (
+            <div className={styles.stalled}>
+              <p className={styles.stalledTitle}>Sans PR depuis 2 blocs {c.previous.cycle} · à voir avec le coach</p>
+              <ul className={styles.list}>
+                {c.stalled.map((n) => (
+                  <li key={n} className={styles.stalledRow}>{n}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -161,9 +235,15 @@ export function ReviewScreen() {
   const journalQuery = useJournal();
 
   const cycleState = cycleQuery.isSuccess ? (cycleQuery.data ?? defaultCycleState(today)) : null;
-  const blocks = useMemo(() => (cycleState ? recentBlocks(cycleState, today) : []), [cycleState, today]);
+  // Deux blocs de plus que la liste : le plus ancien affiché a aussi son bloc précédent du même cycle.
+  const allBlocks = useMemo(() => (cycleState ? recentBlocks(cycleState, today, 8) : []), [cycleState, today]);
   const [selected, setSelected] = useState<string | null>(null);
-  const block = blocks.find((b) => b.start === selected) ?? blocks[0] ?? null;
+  const { blocks, block, previous } = useMemo(() => {
+    const shown = allBlocks.slice(0, 6);
+    const i = Math.max(0, shown.findIndex((b) => b.start === selected));
+    // Les cycles alternent : le bloc précédent du même cycle est deux crans plus loin.
+    return { blocks: shown, block: shown[i] ?? null, previous: allBlocks[i + 2] ?? null };
+  }, [allBlocks, selected]);
 
   const sessions = sessionsQuery.data;
   const perfs = perfsQuery.data;
@@ -177,6 +257,14 @@ export function ReviewScreen() {
         : null,
     [block, today, planQuery.data, sessions, cycleState, perfs, journalQuery.isSuccess, journalQuery.data],
   );
+  const comparison = useMemo(() => {
+    if (!review || !previous || !cycleState || !sessions || !perfs) return null;
+    const before = blockReview({
+      block: previous, today, plan: planQuery.data ?? null, sessions, cycleState, perfs,
+      journal: journalQuery.data ?? emptyJournal(),
+    });
+    return compareBlocks(previous, review, before);
+  }, [review, previous, today, planQuery.data, sessions, cycleState, perfs, journalQuery.data]);
 
   // Note en cours de saisie, pour l'export (le journal n'est écrit qu'à la sortie du champ).
   const [draft, setDraft] = useState<{ start: string; text: string } | null>(null);
@@ -199,7 +287,7 @@ export function ReviewScreen() {
       let file: File;
       const name = reviewFileName(block);
       try {
-        const blob = await buildPdf(reviewPdfModel(block, review, note));
+        const blob = await buildPdf(reviewPdfModel(block, review, note, comparison));
         file = new File([blob], name, { type: 'application/pdf' });
       } catch {
         toast.show('Impossible de générer le PDF. Réessaie dans un instant.', 'error');
@@ -276,6 +364,8 @@ export function ReviewScreen() {
             <StatTile size="sm" value={review.sessionsMissed} label={review.sessionsMissed > 1 ? 'manquées' : 'manquée'} />
             <StatTile size="sm" value={review.prs.length} label="PR" />
           </div>
+
+          <Comparison c={comparison} />
 
           <Counts r={review} />
 

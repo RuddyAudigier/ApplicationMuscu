@@ -127,3 +127,9 @@ export function variantMeta(stat: VariantStat): string {
   const count = stat.records === 0 ? 'Aucun record' : `${String(stat.records)} record${stat.records > 1 ? 's' : ''}`;
   return stat.variant.isDefault ? `Par défaut · ${count}` : count;
 }
+
+/** Lien vers la saisie groupée des remarques du coach pour ces exercices (ordre gardé). */
+export function coachNotesPath(exerciseIds: string[], title: string): string {
+  const params = new URLSearchParams({ ids: exerciseIds.join(','), titre: title });
+  return `/exercises/coach?${params.toString()}`;
+}

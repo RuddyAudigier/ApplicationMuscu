@@ -66,6 +66,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Supersets** : dans le constructeur de séance, bouton « Superset avec … » entre deux exercices consécutifs (un exercice dans un seul superset, barre citron à gauche des exercices liés ; retoucher délie). La carte de la séance indique « · superset ». Rangés dans le journal (sans migration) ; une paire qui n’est plus consécutive après un déplacement est retirée.
 
 - Onglets **A** / **B** : séances de chaque cycle et leurs exercices, démarrage d’une séance depuis la liste.
+- **Voir une séance** (icône œil, à côté du crayon) : la séance en lecture seule (`/program/:sessionId`) : échauffement par bloc, exercices dans l’ordre avec séries prévues, supersets, variantes, réglages et remarques du coach. Bouton **Saisir les remarques du coach**.
 - **Durée des cycles** : de **1 à 4 semaines** par demi-semaine (1 → 7 j, 1,5 → 11 j, 2 → 14 j, 2,5 → 18 j, 3 → 21 j, 3,5 → 25 j, 4 → 28 j).
 - **Reporter le prochain cycle d’une semaine** (+7 jours, sans limite) et **Annuler un report** (−7 jours). Le report ne vaut que pour le bloc en cours.
 - **Ma semaine** : une semaine type **par cycle**, réglée sous l’onglet A ou B. Pour chaque jour (lundi → dimanche) : repos ou une séance du cycle. L’accueil suit la semaine du cycle en cours.
@@ -74,12 +75,14 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 ### Séance en cours
 
 - La séance **démarre directement**, avec le nombre de séries prévu dans le programme.
-- En-tête : **anneau de progression** « séries validées / séries prévues » (ex. 9/14).
+- En-tête sur **une seule ligne** : retour, **anneau de progression** « séries validées / séries prévues » (ex. 9/14), nom de la séance avec « Exercice N sur M » en dessous, options, **Terminer**.
 - Saisie des séries (reps, charge, RPE) exercice par exercice, avec boutons **− / +** : **0,5 kg** pour la charge, **1 rep** pour les reps (champ vide : + met 0,5 kg ou 1 rep). Mêmes boutons sur les séries de chauffe.
 - **Saisir les reps = toucher la ligne du tableau** : changer les reps (clavier ou − / +) cale la cible **et la charge** sur le record à ce nombre de reps (même variante) ; sans record (« à conquérir »), cible vide et charge inchangée. Appliqué après **300 ms** sans nouvelle frappe : une rafale de touches ne garde que la dernière valeur ; une série validée n’est jamais modifiée.
 - **Mes records** : tableau 1 à 30 reps de l’exercice et de la variante pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible.
 - **Réglage** (remarque de standardisation) sous le nom de l’exercice, à côté des remarques du coach : **un par variante** (« banc cran 3 », « poulie à 9 »), gardé d’une séance à l’autre ; changer de variante affiche le sien. Ajout / modification depuis la séance ou la fiche exercice.
-- **Variante** : rangée de puces sous le nom de l’exercice ; **+ Variante** crée une nouvelle variante en pleine séance (nom vérifié, records séparés, ajoutée à la fiche de l’exercice, en ligne) et la choisit pour la série en cours. **Mon énergie** : pile de 10 segments à toucher (1 = faible, proche de la blessure ; 10 = je vais forcément PR) ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
+- **Carte Coach + Réglage** sous le nom : une seule carte compacte, étiquette à gauche. **Une ligne = une puce** (les retours à la ligne saisis sont gardés ; « - » ou « • » tapés en début de ligne sont retirés). Au-delà de 3 lignes, la liste se replie : « +4 · tout voir » la déplie sur place, « Réduire » la replie. Le crayon modifie le réglage.
+- **Variante** : rangée de puces sous le nom de l’exercice ; **+ Variante** crée une nouvelle variante en pleine séance (nom vérifié, records séparés, ajoutée à la fiche de l’exercice, en ligne) et la choisit pour la série en cours. **Mon énergie** : pile compacte de 10 segments à toucher, rappel en petit à côté du titre (« 10 je PR · 1 proche blessure ») ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
+- **+ Ressenti** et **+ Série de chauffe** : deux boutons côte à côte sous l’énergie.
 - **Ressenti sur l’exercice** (remarque de séance, propre à ce jour) : texte libre, repris dans le compte rendu, le PDF, l’image et le bilan du bloc.
 - **État général** : texte libre, modifiable pendant la séance et dans le compte rendu.
 - **Échauffement** : page à part avant le premier exercice, affichée comme un exercice (titre « Échauffement », « 2 sur 4 faits »), cases à cocher groupées par bloc avec dosage et note (réglé dans Programme). **Commencer : {premier exercice} ›** passe à la séance ; « ‹ Échauffement » ou glisser vers la droite depuis le premier exercice y revient. Ouverte au démarrage tant que rien n’est fait. **Séries de chauffe** par exercice (« + Série de chauffe », reps × kg) : séparées des séries de travail, jamais comparées aux records, **jamais enregistrées comme performances**.
@@ -97,6 +100,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - État général, échauffement fait, puis par exercice : variante, **énergie** (« Énergie 8/10 », pile modifiable), réglage, chauffes une par ligne, séries, **ressenti** (modifiable).
 - **Image récap pour le coach** (PNG, 1080 px de large, hauteur selon la séance) : en-tête (date, durée, cycle, nom de séance), tuiles PR / séries / exercices, état général, échauffement, une carte détaillée par exercice (tous les exercices), bilan « 4 PR (dont 1 prise de données) · 2 égalés · 8 sous le record ».
 - **PDF** pour le coach (« Exercice · Énergie 8/10 », réglage, chauffe et ressenti sous les séries). Image et PDF reflètent les modifications.
+- **Saisir les remarques du coach** : ouvre la page des remarques de tous les exercices de la séance.
 - Enregistré dans le journal (voir Base de données) à « Terminer » puis à chaque modification.
 - **Séance passée** (depuis le calendrier de l’accueil) : compte rendu reconstitué à partir des séries du jour (PR recalculés face à l’historique antérieur) et du journal (énergie, ressentis, chauffes, état général). Même écran, modifiable, envoi image ou PDF ; plusieurs séances le même jour : pastilles pour choisir. Le « Dernier compte rendu » de l’accueil n’est pas remplacé.
 
@@ -104,6 +108,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 - Bloc en cours par défaut, sélecteur des **6 blocs précédents** (reconstitués par tranches de la durée générale du cycle ; les reports passés ne sont pas mémorisés).
 - Contenu : cycle et dates, séances faites / prévues / sautées / manquées, PR par exercice, exercices sans PR, **énergie moyenne par exercice** (« 7,5/10 ») et du bloc, **ressentis par exercice** datés, états généraux datés. Les prises de données comptent comme PR.
+- **Face au bloc précédent** : le bloc est comparé au bloc précédent **du même cycle** (A face à A, B face à B ; comparer A à B n’a pas de sens) : séances faites, PR, énergie moyenne du bloc et par exercice (noté dans les deux blocs), avec l’écart (« +2 » citron, « −0,6 » orange). Les exercices **sans PR depuis 2 blocs** du même cycle sont signalés, à voir avec le coach. Section reprise dans le PDF. Le bloc précédent est reconstitué comme les autres (reports passés non mémorisés).
 - **Ressenti du bloc** : texte libre enregistré dans le journal.
 - Export **PDF** partageable pour le coach.
 
@@ -129,6 +134,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - Création et modification : nom, description, muscles.
 - **Variantes** (Classique, Pause, …) : chacune a ses propres records.
 - **Remarques du coach** : un champ **général** et un champ **par variante**. En séance, un seul bloc « Coach » : la remarque générale puis celle de la variante en cours.
+- **Remarques du coach de toute une séance** (`/exercises/coach`) : une carte par exercice de la séance (champ général + un champ par variante), sur une seule page, pour tout saisir d’un coup après avoir écouté le coach. Chaque champ s’enregistre à sa sortie. Accessible depuis le compte rendu et depuis « Voir une séance ».
 - **Réglages par variante** : un champ par variante (« Réglage — Pause »), affiché en séance.
 - **Suppression protégée** : un exercice ou une variante avec au moins une performance ne peut pas être supprimé ; il faut le renommer.
 

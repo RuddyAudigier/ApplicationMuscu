@@ -162,12 +162,18 @@ export function ProgramScreen() {
             )}
           </span>
         </button>
-        <IconButton
-          icon="edit"
-          label={`Modifier ${title}`}
-          className={styles.edit}
-          onClick={() => { setBuilder({ session }); }}
-        />
+        <div className={styles.cardActions}>
+          <IconButton
+            icon="eye"
+            label={`Voir ${title}`}
+            onClick={() => { void navigate(`/program/${session.id}`); }}
+          />
+          <IconButton
+            icon="edit"
+            label={`Modifier ${title}`}
+            onClick={() => { setBuilder({ session }); }}
+          />
+        </div>
       </li>
     );
   };
