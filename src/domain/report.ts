@@ -219,14 +219,16 @@ export function reportFromHistory(
   const first = stamps.length > 0 ? Math.min(...stamps) : Date.parse(`${session.date}T12:00:00`);
   const last = stamps.length > 0 ? Math.max(...stamps) : first;
 
-  const order: string[] = [];
   const byExercise = new Map<string, Performance[]>();
   for (const p of own) {
     const key = p.exerciseId ?? p.exerciseName;
-    if (!byExercise.has(key)) order.push(key);
     byExercise.set(key, [...(byExercise.get(key) ?? []), p]);
   }
-  for (const e of log?.exercises ?? []) if (!byExercise.has(e.exerciseId)) order.push(e.exerciseId);
+  // Ordre de la séance : celui du journal. Les séries d'une séance partagent le même `created_at`
+  // (envoi groupé) : leur ordre seul ne dit rien de l'ordre des exercices. Le reste suit, à la fin.
+  const order: string[] = [];
+  for (const e of log?.exercises ?? []) if (!order.includes(e.exerciseId)) order.push(e.exerciseId);
+  for (const key of byExercise.keys()) if (!order.includes(key)) order.push(key);
 
   const state: WorkoutState = {
     version: 2,
@@ -264,4 +266,44 @@ export function reportFromHistory(
   const history = perfs.filter((p) => !mine(p));
   const report = buildReport(state, history, exercises, new Date(last), setups);
   return { ...report, logId: log?.id ?? null };
+}
+
+/**
+ * Lignes de performances d'un exercice du compte rendu, dans l'ordre de ses séries (même tri que
+ * `reportFromHistory`). `null` si elles ne concordent pas (séance pas encore envoyée, doublon) :
+ * on ne corrige jamais une ligne au hasard.
+ */
+export function reportSeriesRows(report: Report, exIndex: number, perfs: Performance[]): Performance[] | null {
+  const ex = report.exercises[exIndex];
+  if (!ex) return null;
+  const rows = perfs
+    .filter((p) => p.performanceDate === report.date && p.sessionName === report.title && !p.isBaseline
+      && (p.exerciseId ?? p.exerciseName) === ex.exerciseId)
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '') || a.serieNumber - b.serieNumber);
+  if (rows.length !== ex.series.length) return null;
+  const same = rows.every((p, k) => {
+    const s = ex.series[k];
+    return s !== undefined && p.reps === s.reps && (p.weight ?? 0) === s.weight;
+  });
+  return same ? rows : null;
+}
+
+/**
+ * Séries du compte rendu reclassées après correction : séries, PR et variantes relus depuis
+ * l'historique ; le reste (état général, énergie, ressenti, chauffe, durée) est gardé.
+ */
+export function withRefreshedSeries(report: Report, perfs: Performance[], exercises: Exercise[], logs: SessionLog[]): Report {
+  const fresh = reportFromHistory({ date: report.date, sessionName: report.title }, perfs, exercises, logs);
+  if (!fresh) return report;
+  const rank = (list: ReportExercise[], i: number): number =>
+    list.slice(0, i).filter((x) => x.exerciseId === list[i]?.exerciseId).length;
+  return {
+    ...report,
+    prCount: fresh.prCount,
+    seriesCount: fresh.seriesCount,
+    exercises: report.exercises.map((e, i) => {
+      const f = fresh.exercises.filter((x) => x.exerciseId === e.exerciseId)[rank(report.exercises, i)];
+      return f ? { ...e, series: f.series, seriesLabel: f.seriesLabel, variant: f.variant } : e;
+    }),
+  };
 }

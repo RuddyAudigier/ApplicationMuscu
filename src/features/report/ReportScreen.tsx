@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useExercises, useJournal, usePerformances } from '@/data/queries';
+import { useExercises, useJournal, usePerformances, useUpdatePerformances } from '@/data/queries';
 import { formatDecimal } from '@/domain/numbers';
-import { reportFromHistory, sessionsOn, type Report } from '@/domain/report';
+import { reportFromHistory, reportSeriesRows, sessionsOn, withRefreshedSeries, type Report } from '@/domain/report';
+import type { Performance } from '@/domain/model';
+import { resolveVariant } from '@/domain/workout';
 import { coachNotesPath } from '@/features/exercises';
 import { buildPdf, preloadPdf } from '@/platform/pdf';
 import { shareFile } from '@/platform/share';
@@ -28,9 +30,11 @@ import {
   loadLastReport,
   pushReport,
   saveLastReport,
+  variantsOf,
   useJournalSync,
   usePendingReportSync,
 } from '@/features/workout';
+import { SeriesEditor, type SerieFix } from './SeriesEditor';
 import styles from './ReportScreen.module.css';
 import {
   PR_KIND_LABEL,
@@ -99,7 +103,7 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
   const [notes, setNotes] = useState(() => initial.exercises.map((e) => e.note));
 
   /** Garde le compte rendu local, puis le journal (même id) ; un échec du journal ne perd rien. */
-  const edit = (patch: Partial<Pick<Report, 'mood' | 'exercises'>>): void => {
+  const edit = (patch: Partial<Pick<Report, 'mood' | 'exercises' | 'prCount' | 'seriesCount'>>): void => {
     const next: Report = { ...report, ...patch, logId: report.logId ?? crypto.randomUUID() };
     setReport(next);
     if (!past) saveLastReport(next);
@@ -139,6 +143,49 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
   );
 
   const [sending, setSending] = useState<Sending>(null);
+
+  // Correction des séries : lignes de performances de l'exercice, puis reclassement (PR) à l'enregistrement.
+  const perfsQuery = usePerformances();
+  const exercisesQuery = useExercises();
+  const journalQuery = useJournal();
+  const updatePerformances = useUpdatePerformances();
+  const [editing, setEditing] = useState<{ ex: number; rows: Performance[] } | null>(null);
+
+  const startEdit = (ex: number): void => {
+    const rows = perfsQuery.data ? reportSeriesRows(report, ex, perfsQuery.data) : null;
+    if (!rows) {
+      toast.show('Séries introuvables : la séance n’est peut-être pas encore enregistrée. Réessaie dans un instant.', 'error');
+      if (perfsQuery.isError || perfsQuery.data) void perfsQuery.refetch();
+      return;
+    }
+    setEditing({ ex, rows });
+  };
+
+  const saveSeries = async (fixes: SerieFix[]): Promise<void> => {
+    if (!editing) return;
+    const exercise = exercisesQuery.data?.find((e) => e.id === report.exercises[editing.ex]?.exerciseId);
+    const patches = editing.rows.flatMap((row, k) => {
+      const fix = fixes[k];
+      if (!fix) return [];
+      const patch = { reps: fix.reps, weight: fix.weight, rpe: fix.rpe, ...resolveVariant(exercise, fix.variantKey) };
+      const same = patch.reps === row.reps && patch.weight === (row.weight ?? 0) && patch.rpe === row.rpe
+        && patch.variantId === row.variantId && patch.variantName === row.variantName;
+      return same ? [] : [{ id: row.id, patch }];
+    });
+    if (patches.length === 0) {
+      setEditing(null);
+      return;
+    }
+    try {
+      const fresh = await updatePerformances.mutateAsync(patches);
+      const next = withRefreshedSeries(withDrafts(report, mood, notes), fresh, exercisesQuery.data ?? [], journalQuery.data?.logs ?? []);
+      edit({ exercises: next.exercises, prCount: next.prCount, seriesCount: next.seriesCount });
+      setEditing(null);
+      toast.show('Séries corrigées.', 'success');
+    } catch {
+      toast.show('Impossible d’enregistrer les séries. Vérifie ta connexion puis réessaie.', 'error');
+    }
+  };
 
   // Charge jsPDF dès l'affichage : au clic, le partage reste dans la fenêtre d'activation.
   useEffect(() => {
@@ -268,11 +315,38 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
                   ))}
                 </ul>
               )}
-              <ul className={styles.series} aria-label={`Séries — ${ex.name}`}>
-                {ex.series.map((s) => (
-                  <SerieRow key={s.n} s={s} />
-                ))}
-              </ul>
+              {editing?.ex === i ? (
+                <SeriesEditor
+                  name={ex.name}
+                  rows={editing.rows}
+                  variants={variantsOf(exercisesQuery.data?.find((e) => e.id === ex.exerciseId), ex.exerciseId)}
+                  saving={updatePerformances.isPending}
+                  onCancel={() => {
+                    setEditing(null);
+                  }}
+                  onSave={(fixes) => void saveSeries(fixes)}
+                />
+              ) : (
+                <>
+                  <ul className={styles.series} aria-label={`Séries — ${ex.name}`}>
+                    {ex.series.map((s) => (
+                      <SerieRow key={s.n} s={s} />
+                    ))}
+                  </ul>
+                  {ex.series.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      className={styles.editSeries}
+                      disabled={editing !== null || !perfsQuery.isSuccess || !exercisesQuery.isSuccess}
+                      onClick={() => {
+                        startEdit(i);
+                      }}
+                    >
+                      Modifier les séries
+                    </Button>
+                  )}
+                </>
+              )}
               <Field
                 as="textarea"
                 label={`Ressenti — ${ex.name}`}

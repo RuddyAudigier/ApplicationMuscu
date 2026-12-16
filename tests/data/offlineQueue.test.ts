@@ -17,8 +17,11 @@ interface Batch { createdAt: string; payload: PerformanceInput[] }
 const queued = (storage: Storage, key = OFFLINE_QUEUE_KEY): Batch[] =>
   JSON.parse(storage.getItem(key) ?? '[]') as Batch[];
 
-function repo(add: PerformancesRepo['add']): { list: PerformancesRepo['list']; add: Mock<PerformancesRepo['add']> } {
-  return { list: () => Promise.resolve([]), add: vi.fn(add) };
+function repo(add: PerformancesRepo['add']): {
+  list: PerformancesRepo['list']; add: Mock<PerformancesRepo['add']>; update: PerformancesRepo['update'];
+  remove: PerformancesRepo['remove'];
+} {
+  return { list: () => Promise.resolve([]), add: vi.fn(add), update: () => Promise.resolve(), remove: () => Promise.resolve() };
 }
 
 afterEach(() => {

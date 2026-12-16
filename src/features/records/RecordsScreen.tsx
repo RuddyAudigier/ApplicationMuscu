@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { roundE1rm } from '@/domain/e1rm';
@@ -6,12 +6,13 @@ import type { Exercise, Performance, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
 import { progressionFor } from '@/domain/progression';
 import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/variants';
-import { recordsTable } from '@/domain/workout';
+import { recordCells, recordsTable } from '@/domain/workout';
 import { useExercises, usePerformances } from '@/data/queries';
 import { Button, cx, EmptyState, ErrorNotice, PageHeader, Pill, Segmented, Skeleton, StatTile } from '@/ui';
 import { CsvImportSheet } from './CsvImportSheet';
 import { E1rmChart } from './E1rmChart';
 import { ExercisePicker } from './ExercisePicker';
+import { RecordEditSheet } from './RecordEditSheet';
 import { kg, weekStartIso } from './format';
 import styles from './Records.module.css';
 
@@ -50,6 +51,8 @@ export function RecordsScreen() {
   const perfsQuery = usePerformances();
   const [view, setView] = useState<View>('table');
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Record touché dans le tableau : feuille modifier / supprimer. */
+  const [editing, setEditing] = useState<Performance | null>(null);
 
   const exercises = useMemo(() => exercisesQuery.data ?? [], [exercisesQuery.data]);
   const perfs = perfsQuery.data ?? EMPTY;
@@ -60,6 +63,10 @@ export function RecordsScreen() {
   const weekStart = weekStartIso(today);
   const rows = useMemo(
     () => (exercise && variant ? recordsTable(perfs, exercise.id, variant) : []),
+    [perfs, exercise, variant],
+  );
+  const cells = useMemo(
+    () => (exercise && variant ? recordCells(perfs, exercise.id, variant) : []),
     [perfs, exercise, variant],
   );
   const progression = useMemo(
@@ -152,7 +159,14 @@ export function RecordsScreen() {
           />
 
           {view === 'table' ? (
-            <RecordsTable rows={rows} today={today} weekStart={weekStart} />
+            <RecordsTable
+              rows={rows}
+              today={today}
+              weekStart={weekStart}
+              onEdit={(reps) => {
+                setEditing(cells[reps - 1] ?? null);
+              }}
+            />
           ) : (
             progression && <Curve progression={progression} />
           )}
@@ -171,6 +185,16 @@ export function RecordsScreen() {
         </>
       )}
 
+      {exercise && (
+        <RecordEditSheet
+          perf={editing}
+          exercise={exercise}
+          onClose={() => {
+            setEditing(null);
+          }}
+        />
+      )}
+
       <CsvImportSheet
         open={menuOpen}
         onClose={() => {
@@ -187,9 +211,12 @@ interface TableProps {
   rows: ReturnType<typeof recordsTable>;
   today: string;
   weekStart: string;
+  /** Touche un record (ligne non vide) : modifier ou supprimer. */
+  onEdit: (reps: number) => void;
 }
 
-function RecordsTable({ rows, today, weekStart }: TableProps) {
+function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
+  const hintId = useId();
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -220,7 +247,20 @@ function RecordsTable({ rows, today, weekStart }: TableProps) {
                     fresh && styles.weightFresh,
                   )}
                 >
-                  {empty ? 'à conquérir' : kg(row.weight ?? 0)}
+                  {empty ? (
+                    'à conquérir'
+                  ) : (
+                    <button
+                      type="button"
+                      className={styles.cellButton}
+                      aria-describedby={hintId}
+                      onClick={() => {
+                        onEdit(row.reps);
+                      }}
+                    >
+                      {kg(row.weight ?? 0)}
+                    </button>
+                  )}
                   {fresh && <span className="visually-hidden"> (PR cette semaine)</span>}
                 </td>
                 <td className={styles.rpe}>{formatDecimal(row.rpe)}</td>
@@ -241,6 +281,7 @@ function RecordsTable({ rows, today, weekStart }: TableProps) {
           <span className={styles.dotEmpty} />À conquérir
         </span>
       </div>
+      <p id={hintId} className={styles.editHint}>Touche un poids pour modifier ou supprimer le record.</p>
     </div>
   );
 }

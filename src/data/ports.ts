@@ -1,9 +1,15 @@
 import type { Journal } from '../domain/journal';
-import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, GeneralAdvice, Id } from '../domain/model';
+import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, PerformancePatch, GeneralAdvice, Id } from '../domain/model';
 
 export interface ExercisesRepo { list(): Promise<Exercise[]>; create(d: ExerciseDraft): Promise<Exercise>; update(id: Id, d: ExerciseDraft): Promise<Exercise>; remove(id: Id): Promise<void> }
 export interface SessionsRepo { list(): Promise<Session[]>; create(d: SessionDraft): Promise<Session>; update(id: Id, d: SessionDraft): Promise<Session>; remove(id: Id): Promise<void> }
-export interface PerformancesRepo { list(): Promise<Performance[]>; add(inputs: PerformanceInput[]): Promise<{ written: number }> }
+export interface PerformancesRepo {
+  list(): Promise<Performance[]>; add(inputs: PerformanceInput[]): Promise<{ written: number }>;
+  /** Corrige des séries enregistrées (reps, charge, RPE, variante), par id. */
+  update(patches: { id: Id; patch: PerformancePatch }[]): Promise<void>;
+  /** Supprime des séries enregistrées (record faux), par id. */
+  remove(ids: Id[]): Promise<void>;
+}
 export interface CoachNotesRepo { listAll(): Promise<Record<Id, string>>; save(exerciseId: Id, notes: string): Promise<void> }
 export interface AdviceRepo { get(): Promise<GeneralAdvice | null>; save(a: GeneralAdvice): Promise<void> }
 /** État du cycle A/B en cours (singleton) ; `null` tant qu'il n'a jamais été réglé. */

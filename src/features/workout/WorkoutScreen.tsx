@@ -792,8 +792,8 @@ function WorkoutView() {
           onChange={(field, value) => {
             dispatch({ type: 'setField', ex: current, serie: serieIdx, field, value });
             if (field !== 'reps') return;
-            // Reps saisies = toucher la ligne du tableau des records : cible et charge du record
-            // (charge inchangée sans record), appliquées après 300 ms de calme.
+            // Reps saisies = ligne du tableau des records : cible du record, charge vide = record + 0,5 kg
+            // (charge déjà saisie jamais touchée), appliquées après 300 ms de calme.
             const variant = variants.find((v) => isSameVariant(v, serie.variantKey));
             const target = variant ? targetForReps(perfs, we.exerciseId, variant, value) : null;
             const { variantKey } = serie;

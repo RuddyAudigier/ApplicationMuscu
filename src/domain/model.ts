@@ -37,6 +37,9 @@ export interface Performance {
   performanceDate: IsoDate; createdAt: IsoDateTime | null; isBaseline?: true;
 }
 export type PerformanceInput = Omit<Performance, 'id' | 'createdAt' | 'isBaseline'>;
+/** Correction d'une série enregistrée (compte rendu, records) : le reste de la ligne ne change pas. */
+export type PerformancePatch = Pick<Performance, 'reps' | 'weight' | 'rpe' | 'variantId' | 'variantName'>
+  & { performanceDate?: IsoDate };
 
 export interface GeneralAdvice { training: string; nutrition: string; sleep: string }
 

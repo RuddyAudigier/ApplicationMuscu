@@ -23,5 +23,27 @@ export function createMockPerformancesRepo(ctx: MockContext): PerformancesRepo {
       });
       return { written: rows.length };
     }),
+
+    update: (patches) => task(() => {
+      if (!ctx.isOnline()) throw new NetworkError('Hors ligne (mock) : séries non corrigées.');
+      ctx.write((db) => {
+        for (const { id, patch } of patches) {
+          const row = db.performances.find((r) => r['id'] === id);
+          if (!row) continue;
+          Object.assign(row, {
+            reps: patch.reps, weight: patch.weight, rpe: patch.rpe,
+            variant_id: patch.variantId || null, variant_name: patch.variantName,
+            ...(patch.performanceDate ? { performance_date: patch.performanceDate } : {}),
+          });
+        }
+      });
+    }),
+
+    remove: (ids) => task(() => {
+      if (!ctx.isOnline()) throw new NetworkError('Hors ligne (mock) : record non supprimé.');
+      ctx.write((db) => {
+        db.performances = db.performances.filter((r) => !ids.includes(String(r['id'])));
+      });
+    }),
   };
 }

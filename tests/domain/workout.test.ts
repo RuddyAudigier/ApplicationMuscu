@@ -112,18 +112,21 @@ describe('workoutReducer', () => {
     expect(w.exercises[0]?.series[2]).toMatchObject({ target: null, reps: '12', kg: '70' });
   });
 
-  it('fillFromRecord fills target and kg only while reps and variant are unchanged', () => {
+  it('fillFromRecord fills target, and empty kg with record + 0.5, only while reps and variant are unchanged', () => {
     let w = workoutReducer(fresh(), { type: 'setField', ex: 0, serie: 0, field: 'reps', value: '6' });
     const key = w.exercises[0]?.series[0]?.variantKey ?? '';
     const fill = { type: 'fillFromRecord', ex: 0, serie: 0, variantKey: key } as const;
     // Reps changées depuis : ignoré.
     expect(workoutReducer(w, { ...fill, reps: '5', target: { reps: 5, weight: 90 } })).toBe(w);
     w = workoutReducer(w, { ...fill, reps: '6', target: { reps: 6, weight: 92.5 } });
-    expect(w.exercises[0]?.series[0]).toMatchObject({ reps: '6', kg: '92.5', target: { reps: 6, weight: 92.5 } });
+    expect(w.exercises[0]?.series[0]).toMatchObject({ reps: '6', kg: '93', target: { reps: 6, weight: 92.5 } });
+    // Charge déjà saisie : gardée, seule la cible change.
+    w = workoutReducer(w, { ...fill, reps: '6', target: { reps: 6, weight: 90 } });
+    expect(w.exercises[0]?.series[0]).toMatchObject({ kg: '93', target: { reps: 6, weight: 90 } });
     // Sans record : cible vide, charge gardée.
     w = workoutReducer(w, { type: 'setField', ex: 0, serie: 0, field: 'reps', value: '7' });
     w = workoutReducer(w, { ...fill, reps: '7', target: null });
-    expect(w.exercises[0]?.series[0]).toMatchObject({ kg: '92.5', target: null });
+    expect(w.exercises[0]?.series[0]).toMatchObject({ kg: '93', target: null });
     // Série validée : jamais modifiée.
     w = workoutReducer(w, { type: 'validate', ex: 0, serie: 0, at: AT });
     expect(workoutReducer(w, { ...fill, reps: '7', target: { reps: 7, weight: 80 } })).toBe(w);

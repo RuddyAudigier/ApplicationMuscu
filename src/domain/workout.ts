@@ -2,7 +2,7 @@ import { todayIso } from './dates';
 import { parseEnergy, warmupDetail, type WarmupStep } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, IsoDateTime, Performance, PerformanceInput, Session, Variant } from './model';
 import { normalizeVariantName } from './names';
-import { parseReps, parseRpe, parseWeight } from './numbers';
+import { WEIGHT_STEP, formatDecimal, parseReps, parseRpe, parseWeight, round2 } from './numbers';
 import { bestByReps, paretoMask } from './perfTable';
 import { partnerOf, validPairs, type SupersetPair } from './supersets';
 import { DEFAULT_VARIANT, getDefaultVariant } from './variants';
@@ -43,7 +43,7 @@ export type WorkoutAction =
   | { type: 'retarget'; ex: number; serie: number; target: SerieTarget | null }
   | { type: 'setTarget'; ex: number; serie: number; target: (SerieTarget & { variantKey: string }) | null }
   /**
-   * Reps saisies = ligne du tableau « Mes records » : cible et charge du record (charge inchangée sans record).
+   * Reps saisies = ligne du tableau « Mes records » : cible du record ; charge vide = record + 0,5 kg (saisie gardée sinon).
    * Ignorée si la série a changé depuis (reps, variante) ou est validée : un délai en retard ne casse rien.
    */
   | { type: 'fillFromRecord'; ex: number; serie: number; reps: string; variantKey: string; target: SerieTarget | null }
@@ -162,18 +162,34 @@ function trimTrailingPending(series: SerieEntry[]): SerieEntry[] {
   return series.slice(0, end);
 }
 
+/**
+ * La variante choisie pour une série suit sur les séries suivantes non validées
+ * (chacune reste changeable à la main ensuite). Leur cible, liée à l'ancienne variante, est vidée.
+ */
+function followVariant(state: WorkoutState, ex: number, serie: number, key: string): WorkoutState {
+  return updateExercise(state, ex, (e) => {
+    if (!e.series.some((s, i) => i > serie && !s.validated && s.variantKey !== key)) return e;
+    return {
+      ...e,
+      series: e.series.map((s, i) => (i > serie && !s.validated && s.variantKey !== key ? { ...s, variantKey: key, target: null } : s)),
+    };
+  });
+}
+
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
   switch (action.type) {
-    case 'setField':
-      return updateSerie(state, action.ex, action.serie, editable((s) =>
+    case 'setField': {
+      const next = updateSerie(state, action.ex, action.serie, editable((s) =>
         action.field === 'rpe' ? { ...s, rpe: action.value } : { ...s, [action.field]: action.value },
       ));
+      return action.field === 'variantKey' && next !== state ? followVariant(next, action.ex, action.serie, action.value) : next;
+    }
     case 'retarget':
       // Cible seule (déduite des reps saisies) : ne touche ni aux reps, ni au poids, ni à la variante.
       return updateSerie(state, action.ex, action.serie, editable((s) => ({ ...s, target: action.target })));
     case 'setTarget': {
       const { target } = action;
-      return updateSerie(state, action.ex, action.serie, editable((s) => {
+      const next = updateSerie(state, action.ex, action.serie, editable((s) => {
         if (target === null) return { ...s, target: null };
         // La cible porte sa variante : la série passe sur cette variante (cible et variante cohérentes).
         return {
@@ -184,16 +200,19 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
           kg: target.weight === null ? s.kg : String(target.weight),
         };
       }));
+      return target !== null && next !== state ? followVariant(next, action.ex, action.serie, target.variantKey) : next;
     }
     case 'fillFromRecord': {
       const { target } = action;
       return updateSerie(state, action.ex, action.serie, editable((s) => {
         if (s.reps !== action.reps || s.variantKey !== action.variantKey) return s;
         if (target === null) return s.target === null ? s : { ...s, target: null };
+        // Charge déjà saisie : jamais touchée. Champ vide : record + 0,5 kg (de quoi le battre).
+        const fill = target.weight !== null && s.kg.trim() === '';
         return {
           ...s,
           target: { reps: target.reps, weight: target.weight },
-          kg: target.weight === null ? s.kg : String(target.weight),
+          kg: fill ? formatDecimal(round2((target.weight ?? 0) + WEIGHT_STEP)) : s.kg,
         };
       }));
     }
@@ -281,9 +300,14 @@ export function toPerformanceInputs(state: WorkoutState, exercises: Exercise[]):
 
 export interface RecordRow { reps: number; weight: number | null; rpe: number | null; date: IsoDate | null }
 
+/** Performance source de chaque ligne du tableau « Mes records » (index 0 = 1 rep), `null` si vide. */
+export function recordCells(perfs: Performance[], exerciseId: Id, variant: Variant): (Performance | null)[] {
+  return paretoMask(bestByReps(perfs.filter((p) => p.exerciseId === exerciseId), variant));
+}
+
 /** Tableau « Mes records » : 30 lignes (1–30 reps), cellules dominées (Pareto) vides. */
 export function recordsTable(perfs: Performance[], exerciseId: Id, variant: Variant): RecordRow[] {
-  const cells = paretoMask(bestByReps(perfs.filter((p) => p.exerciseId === exerciseId), variant));
+  const cells = recordCells(perfs, exerciseId, variant);
   return cells.map((p, i) => ({
     reps: i + 1,
     weight: p?.weight ?? null,

@@ -225,7 +225,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(items.map((li) => li.textContent)).toEqual(['Coudes ouverts. Rack à 8.', 'Pause 2 s sur la poitrine.']);
   });
 
-  it('saisir les reps = toucher la ligne du tableau : charge du record après un court délai', async () => {
+  it('saisir les reps = toucher la ligne du tableau : charge vide = record + 0,5 kg après un court délai', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
@@ -238,7 +238,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     fireEvent.change(reps, { target: { value: '6' } });
     expect(kg).toHaveValue('');
     await waitFor(() => {
-      expect(kg).toHaveValue('92.5');
+      expect(kg).toHaveValue('93');
     });
     expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
     // Ligne « à conquérir » : charge inchangée, cible vide.
@@ -246,14 +246,15 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     await waitFor(() => {
       expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
     });
-    expect(kg).toHaveValue('92.5');
-    // La charge saisie à la main est remplacée, comme en touchant la ligne.
+    expect(kg).toHaveValue('93');
+    // Charge saisie à la main : jamais remplacée, seule la cible suit.
     await user.clear(kg);
     await user.type(kg, '80');
     fireEvent.change(reps, { target: { value: '6' } });
     await waitFor(() => {
-      expect(kg).toHaveValue('92.5');
+      expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
     });
+    expect(kg).toHaveValue('80');
   });
 
   it('cible sur une autre variante (ligne vide) : la série passe sur cette variante', async () => {

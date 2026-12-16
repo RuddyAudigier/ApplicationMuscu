@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import type { Performance, PerformanceInput } from '../../domain/model';
+import type { Id, Performance, PerformanceInput, PerformancePatch } from '../../domain/model';
 import { buildHistoryIndex, type HistoryIndex } from '../../domain/records';
 import { useBackend } from '../context';
 import { enqueue, queueKeysFor } from '../offlineQueue';
 import { NetworkError } from '../ports';
 import { queryKeys } from './keys';
+import { requireOnline } from './online';
 
 export function usePerformances(): UseQueryResult<Performance[]> {
   const { performances } = useBackend();
@@ -50,4 +51,34 @@ export function useHistoryIndex(): HistoryIndex {
   const { data } = usePerformances();
   const perfs = data ?? EMPTY;
   return useMemo(() => buildHistoryIndex(perfs), [perfs]);
+}
+
+type PerformanceUpdate = { id: Id; patch: PerformancePatch }[];
+
+/** Suppression de séries enregistrées (record faux) : en ligne seulement, puis relecture des performances. */
+export function useRemovePerformances(): UseMutationResult<Performance[], Error, Id[]> {
+  const { performances } = useBackend();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: requireOnline(async (ids: Id[]) => {
+      await performances.remove(ids);
+      const fresh = await performances.list();
+      client.setQueryData(queryKeys.performances, fresh);
+      return fresh;
+    }),
+  });
+}
+
+/** Correction de séries enregistrées (compte rendu, records) : en ligne seulement, puis relecture des performances. */
+export function useUpdatePerformances(): UseMutationResult<Performance[], Error, PerformanceUpdate> {
+  const { performances } = useBackend();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: requireOnline(async (patches: PerformanceUpdate) => {
+      await performances.update(patches);
+      const fresh = await performances.list();
+      client.setQueryData(queryKeys.performances, fresh);
+      return fresh;
+    }),
+  });
 }

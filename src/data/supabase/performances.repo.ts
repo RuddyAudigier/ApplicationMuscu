@@ -65,5 +65,29 @@ export function createPerformancesRepo(db: Db, now: () => Date = () => new Date(
       }
       return { written: rows.length };
     },
+
+    /** Correction depuis le compte rendu ; base ancienne sans `rpe` / `variant_*` : reps et charge seules. */
+    async update(patches) {
+      const ctx = 'Correction des séries';
+      for (const { id, patch } of patches) {
+        const row = {
+          reps: patch.reps, weight: patch.weight, rpe: patch.rpe,
+          variant_id: patch.variantId || null, variant_name: patch.variantName,
+          ...(patch.performanceDate ? { performance_date: patch.performanceDate } : {}),
+        };
+        const res = await run(db.from('performances').update(row).eq('id', id), ctx);
+        if (res.error) {
+          if (!isLegacySchemaError(res)) fail(res.error, ctx, res.status);
+          const legacy = { reps: row.reps, weight: row.weight, ...(patch.performanceDate ? { performance_date: patch.performanceDate } : {}) };
+          await must(db.from('performances').update(legacy).eq('id', id), ctx);
+        }
+      }
+    },
+
+    /** Seule suppression de performance : demandée par l'utilisateur, ligne par ligne (record faux). */
+    async remove(ids) {
+      if (ids.length === 0) return;
+      await must(db.from('performances').delete().in('id', ids), 'Suppression du record');
+    },
   };
 }
