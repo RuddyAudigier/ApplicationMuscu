@@ -10,6 +10,7 @@ export function useBackend(): DataBackend {
   return backend;
 }
 
+/** Fournit le backend de données (Supabase ou mock) à toute l'arborescence. */
 export function BackendProvider({ backend, children }: { backend: DataBackend; children: ReactNode }) {
   return <BackendContext value={backend}>{children}</BackendContext>;
 }

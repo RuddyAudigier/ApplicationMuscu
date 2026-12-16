@@ -32,6 +32,7 @@ const MONTHS = [
 ];
 const INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
+/** Calendrier du mois : jours d'entraînement, cycle de chaque jour, lien vers le compte rendu. */
 function MonthCalendar({ perfs, cycleState, today }: { perfs: Performance[]; cycleState: CycleState; today: string }) {
   const [shown, setShown] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
   const { year, month } = shown;
@@ -110,6 +111,7 @@ const retry = (...queries: Query<unknown>[]) => (): void => {
   for (const q of queries) if (q.isError) void q.refetch();
 };
 
+/** Frise des semaines par cycle, avec le remplissage de la semaine en cours. */
 function Timeline({ segments }: { segments: WeekSegment[] }) {
   const current = segments.find((s) => s.status === 'current');
   // Semaines restantes du bloc en cours = segments consécutifs du même cycle en tête de frise.
@@ -137,6 +139,7 @@ function Timeline({ segments }: { segments: WeekSegment[] }) {
   );
 }
 
+/** Carte « Reprendre » de la séance en cours. */
 function ActiveCard({ active }: { active: WorkoutState }) {
   const done = active.exercises.reduce((n, e) => n + e.series.filter((s) => s.validated).length, 0);
   return (
@@ -162,6 +165,7 @@ function ActiveCard({ active }: { active: WorkoutState }) {
   );
 }
 
+/** Carte de la séance du jour selon la semaine type (ou la suivante du cycle), avec son démarrage. */
 function SessionCard({
   cycle,
   cycleState,
@@ -286,6 +290,7 @@ function SessionCard({
   );
 }
 
+/** Accueil : séance du jour ou en cours, sommeil, dernier compte rendu, calendrier et cycle. */
 export function HomeScreen() {
   const navigate = useNavigate();
   const today = todayIso();

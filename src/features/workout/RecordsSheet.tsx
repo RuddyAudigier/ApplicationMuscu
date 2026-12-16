@@ -40,6 +40,7 @@ const dateLabel = (iso: string | null): string => {
   return visible === 'auj.' ? ', auj.' : `, le ${visible}`;
 };
 
+/** Tableau des records de la variante en cours ; une ligne touchée devient la cible de la série. */
 function RecordsBody({
   exerciseId,
   exerciseName,

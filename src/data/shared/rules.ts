@@ -29,6 +29,7 @@ const performanceRow = z.object({
   created_at: optText,
 });
 
+/** Ligne `performances` (snake_case) vers `Performance` ; `null` si invalide. */
 export function mapPerformanceRow(raw: unknown): Performance | null {
   const parsed = performanceRow.safeParse(raw);
   if (!parsed.success) return null;
@@ -91,6 +92,7 @@ export function preparePerformances(inputs: PerformanceInput[], today: IsoDate):
   return inputs.filter((p) => num(p.reps) > 0).map((p) => toPerformanceRow(p, today));
 }
 
+/** `PerformanceInput` vers ligne `performances` à écrire (variante et date par défaut). */
 export function toPerformanceRow(p: PerformanceInput, today: IsoDate): PerformanceRowWrite {
   return {
     exercise_id: p.exerciseId,
@@ -108,6 +110,7 @@ export function toPerformanceRow(p: PerformanceInput, today: IsoDate): Performan
 
 export interface PreparedExercise { name: string; description: string; muscleGroups: string[]; variants: Variant[] }
 
+/** Brouillon d'exercice validé et normalisé (nom, muscles, variantes) ; lève `ValidationError`. */
 export function prepareExercise(d: ExerciseDraft, exerciseId: string | null): PreparedExercise {
   const name = d.name.trim();
   if (!name) throw new ValidationError("Le nom de l'exercice est requis.");
@@ -121,6 +124,7 @@ export function prepareExercise(d: ExerciseDraft, exerciseId: string | null): Pr
   };
 }
 
+/** Brouillon de séance validé (nom, au moins un exercice, séries entières ≥ 1) ; lève `ValidationError`. */
 export function prepareSession(d: SessionDraft): SessionDraft {
   const name = d.name.trim();
   if (!name || d.exercises.length === 0) throw new ValidationError('Nom de séance manquant.');

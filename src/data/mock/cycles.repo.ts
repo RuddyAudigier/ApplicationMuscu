@@ -2,6 +2,7 @@ import type { CyclesRepo } from '../ports';
 import { cycleLengths } from '../shared/cycleState';
 import { task, type MockContext } from './db';
 
+/** État du cycle A/B, stocké dans la base mock locale. */
 export function createMockCyclesRepo(ctx: MockContext): CyclesRepo {
   return {
     get: () => task(() => {

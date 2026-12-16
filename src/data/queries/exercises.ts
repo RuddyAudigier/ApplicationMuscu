@@ -4,11 +4,13 @@ import { useBackend } from '../context';
 import { queryKeys } from './keys';
 import { onlineOnly, requireOnline } from './online';
 
+/** Liste des exercices avec leurs variantes. */
 export function useExercises(): UseQueryResult<Exercise[]> {
   const { exercises } = useBackend();
   return useQuery({ queryKey: queryKeys.exercises, queryFn: () => exercises.list() });
 }
 
+/** Crée un exercice (en ligne seulement) puis relit la liste. */
 export function useCreateExercise(): UseMutationResult<Exercise, Error, ExerciseDraft> {
   const { exercises } = useBackend();
   const client = useQueryClient();
@@ -40,6 +42,7 @@ export function useUpdateExercise(exerciseId?: Id): UseMutationResult<Exercise, 
   });
 }
 
+/** Supprime un exercice (en ligne seulement) puis relit la liste. */
 export function useDeleteExercise(): UseMutationResult<void, Error, Id> {
   const { exercises } = useBackend();
   const client = useQueryClient();

@@ -129,6 +129,7 @@ function Comparison({ c }: { c: BlockComparison | null }) {
   );
 }
 
+/** Sections du bilan : records, exercices sans PR, énergie, ressentis et états généraux. */
 function Counts({ r }: { r: BlockReview }) {
   return (
     <>
@@ -223,6 +224,7 @@ function Counts({ r }: { r: BlockReview }) {
   );
 }
 
+/** Bilan d'un bloc A ou B : chiffres, comparaison, ressenti et envoi au coach. */
 export function ReviewScreen() {
   const toast = useToast();
   const navigate = useNavigate();

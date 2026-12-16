@@ -43,6 +43,7 @@ function pickVariant(exercise: Exercise, name: string | null): Variant {
 /** Clé de variante attendue par `progressionFor` (libellé en minuscules). */
 const progressionKey = (v: Variant): string => (v.name.trim() || 'Touch and Go').toLowerCase();
 
+/** Records par exercice et variante : tableau 1–30 reps ou courbe, import, ajout et modification. */
 export function RecordsScreen() {
   const { exerciseId } = useParams();
   const [params, setParams] = useSearchParams();
@@ -215,6 +216,7 @@ interface TableProps {
   onEdit: (reps: number) => void;
 }
 
+/** Tableau des records de 1 à 30 reps ; un poids touché ouvre sa modification. */
 function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
   const hintId = useId();
   return (
@@ -286,6 +288,7 @@ function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
   );
 }
 
+/** Courbe du 1RM estimé et chiffres de progression. */
 function Curve({ progression }: { progression: ReturnType<typeof progressionFor> }) {
   const { points, stats } = progression;
   if (points.length === 0) {

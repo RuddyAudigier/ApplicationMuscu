@@ -33,6 +33,7 @@ function SleepAdvice() {
   return <SleepAdviceField key={base.sleep} base={base} />;
 }
 
+/** Consignes de sommeil du coach, enregistrées à la sortie du champ. */
 function SleepAdviceField({ base }: { base: GeneralAdvice }) {
   const toast = useToast();
   const save = useSaveAdvice();
@@ -64,6 +65,7 @@ function SleepAdviceField({ base }: { base: GeneralAdvice }) {
   );
 }
 
+/** Sommeil : nuits et siestes, graphique, consignes du coach et accès au bilan. */
 export function SleepScreen() {
   const journal = useJournal();
   const today = todayIso();
@@ -142,7 +144,7 @@ export function SleepScreen() {
           </section>
 
           <Link to="/sommeil/bilan" className={styles.reviewLink}>
-            <span>Bilan sommeil A + B</span>
+            <span>Bilan sommeil de la semaine</span>
             <Icon name="chevron" size={18} />
           </Link>
 

@@ -12,6 +12,7 @@ const optText = z.string().nullish();
 
 const variantRow = z.object({ id: z.string(), exercise_id: z.string(), name: z.string(), is_default: z.boolean().nullish() });
 
+/** Ligne `exercise_variants` vers `Variant` ; `null` si invalide. */
 export function mapVariantRow(raw: unknown): Variant | null {
   const parsed = variantRow.safeParse(raw);
   if (!parsed.success) return null;
@@ -28,6 +29,7 @@ const exerciseRow = z.object({
   created_at: optText,
 });
 
+/** Ligne d'exercice vers `Exercise`, avec ses variantes et la remarque du coach ; `null` si invalide. */
 export function mapExerciseRow(raw: unknown, variants: Variant[], coachNotes: string): Exercise | null {
   const parsed = exerciseRow.safeParse(raw);
   if (!parsed.success) return null;
@@ -83,6 +85,7 @@ export function mapSessionRow(raw: unknown): Session | null {
 
 const adviceRow = z.object({ training_notes: optText, nutrition_notes: optText, sleep_notes: optText });
 
+/** Ligne de conseils vers `GeneralAdvice` ; `null` si invalide. */
 export function mapAdviceRow(raw: unknown): GeneralAdvice | null {
   const parsed = adviceRow.safeParse(raw);
   if (!parsed.success) return null;

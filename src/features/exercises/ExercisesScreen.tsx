@@ -9,6 +9,7 @@ import { SessionsError } from './SessionsError';
 import { cyclesFor, filterExercises } from './exerciseLogic';
 import styles from './ExercisesScreen.module.css';
 
+/** Liste des exercices avec recherche, et création d'un exercice. */
 export function ExercisesScreen() {
   const exercises = useExercises();
   const sessions = useSessions();

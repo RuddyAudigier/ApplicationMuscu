@@ -20,6 +20,7 @@ export function AddExerciseSheet({ open, onClose, exercises, onPick }: AddExerci
   );
 }
 
+/** Recherche et choix d'un exercice à ajouter à la séance. */
 function AddExerciseBody({ exercises, onPick }: Pick<AddExerciseSheetProps, 'exercises' | 'onPick'>) {
   const [query, setQuery] = useState('');
   const q = normalizeSearch(query);

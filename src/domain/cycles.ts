@@ -73,6 +73,7 @@ export function currentBlock(state: CycleState, today: IsoDate): CycleState {
   return toState(resolveBlock(state, today), state.lengthDays);
 }
 
+/** Bloc en cours à `today` : cycle, semaine courante sur le total, jours restants et cycle suivant. */
 export function cycleStatus(
   state: CycleState,
   today: IsoDate,

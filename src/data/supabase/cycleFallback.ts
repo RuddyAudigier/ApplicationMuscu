@@ -55,6 +55,7 @@ function parse(raw: string | null): FallbackFile | null {
   };
 }
 
+/** Copie locale de l'état du cycle, utilisée quand la base n'a pas encore les colonnes de durée. */
 export function createCycleFallback(storage: Storage): CycleFallback {
   let warned = false;
 

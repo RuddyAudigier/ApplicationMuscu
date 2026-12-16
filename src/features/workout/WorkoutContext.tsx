@@ -37,6 +37,7 @@ export function WorkoutProvider({ initial, children }: { initial: WorkoutState; 
   return <WorkoutContext value={api}>{children}</WorkoutContext>;
 }
 
+/** État et actions de la séance en cours (dans un `WorkoutProvider`). */
 export function useWorkout(): WorkoutApi {
   const api = useContext(WorkoutContext);
   if (!api) throw new Error('useWorkout doit être utilisé dans un WorkoutProvider');

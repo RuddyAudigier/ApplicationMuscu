@@ -87,6 +87,7 @@ export function WorkoutScreen() {
   );
 }
 
+/** Séance en cours : échauffement, exercice par exercice, saisie et validation des séries, fin de séance. */
 function WorkoutView() {
   const { state, dispatch, stopPersisting } = useWorkout();
   const navigate = useNavigate();
@@ -1032,6 +1033,7 @@ interface DoneSeriesProps {
   onEdit: (serie: number) => void;
 }
 
+/** Séries validées de l'exercice, chacune déverrouillable pour correction. */
 function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
   const done = we.series.map((s, i) => ({ s, i })).filter(({ s }) => s.validated);
   if (done.length === 0) return null;
@@ -1109,6 +1111,7 @@ function targetText(serie: SerieEntry): string {
   return `Cible : battre ${String(target.reps)} × ${formatWeight(target.weight)} kg`;
 }
 
+/** Saisie de la série en cours : cible, reps, charge, RPE et validation. */
 function SerieForm({
   serie,
   n,

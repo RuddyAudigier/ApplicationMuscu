@@ -52,6 +52,7 @@ import {
   type ReportSerie,
 } from './format';
 
+/** Ligne d'une série du compte rendu : perf, variante, RPE et badge PR. */
 function SerieRow({ s }: { s: ReportSerie }) {
   const kind = s.isPr && s.prKind ? s.prKind : null;
   return (
@@ -471,6 +472,7 @@ function PastReport({ date }: { date: string }) {
   );
 }
 
+/** Compte rendu : d'une date passée (`?date=`), sinon le dernier de l'appareil. */
 export function ReportScreen() {
   const [params] = useSearchParams();
   const date = params.get('date');
@@ -478,6 +480,7 @@ export function ReportScreen() {
   return <LastReport />;
 }
 
+/** Dernier compte rendu gardé sur l'appareil (vide tant qu'aucune séance n'est terminée). */
 function LastReport() {
   const navigate = useNavigate();
   const [report] = useState(loadLastReport);

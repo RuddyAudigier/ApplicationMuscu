@@ -13,6 +13,7 @@ const toDays = (iso: IsoDate): number => {
 };
 const fromDays = (n: number): IsoDate => new Date(n * DAY_MS).toISOString().slice(0, 10);
 
+/** Date ISO décalée de `n` jours. */
 export const addDays = (iso: IsoDate, n: number): IsoDate => fromDays(toDays(iso) + n);
 /** 0 = lundi … 6 = dimanche. */
 export const weekdayOf = (iso: IsoDate): number => (((toDays(iso) + 3) % 7) + 7) % 7;
@@ -20,6 +21,7 @@ export const weekdayOf = (iso: IsoDate): number => (((toDays(iso) + 3) % 7) + 7)
 export const mondayOf = (iso: IsoDate): IsoDate => addDays(iso, -weekdayOf(iso));
 
 const restWeek = (): (Id | null)[] => [null, null, null, null, null, null, null];
+/** Semaine type sans entraînement, pour les deux cycles. */
 export const emptyWeekPlan = (): WeekPlan => ({ days: { A: restWeek(), B: restWeek() }, overrides: [] });
 
 /** Au moins un jour d'entraînement réglé, dans l'un ou l'autre cycle. */
@@ -125,11 +127,13 @@ function withOverride(plan: WeekPlan, today: IsoDate, next: PlanOverride | null,
   return { days: plan.days, overrides: next ? [...kept, next] : kept };
 }
 
+/** Déplace la séance du jour `day` de la semaine en cours à `date` (retour au jour prévu = annulation). */
 export const moveOccurrence = (plan: WeekPlan, today: IsoDate, day: number, date: IsoDate): WeekPlan =>
   withOverride(plan, today, date === addDays(mondayOf(today), day)
     ? null
     : { week: mondayOf(today), day, kind: 'moved', date }, day);
 
+/** Saute la séance du jour `day` de la semaine en cours. */
 export const skipOccurrence = (plan: WeekPlan, today: IsoDate, day: number): WeekPlan =>
   withOverride(plan, today, { week: mondayOf(today), day, kind: 'skipped' }, day);
 

@@ -32,6 +32,7 @@ function relabel(db: MockDb, exerciseId: Id, variantId: Id, oldName: string, new
   }
 }
 
+/** Exercices et variantes de la base mock, mêmes règles que Supabase. */
 export function createMockExercisesRepo(ctx: MockContext): ExercisesRepo {
   return {
     // Tri stable `created_at` desc, comme la vue Supabase.

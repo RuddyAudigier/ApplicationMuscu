@@ -9,6 +9,7 @@ function isCancel(error: unknown): boolean {
   return error.name === 'AbortError' || /cancel/i.test(error.message);
 }
 
+/** Contenu d'un fichier en base64 (sans préfixe `data:`). */
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -47,6 +48,7 @@ async function pruneSharedFiles(now: number = Date.now()): Promise<void> {
   }
 }
 
+/** Partage natif d'un fichier : écrit en cache puis ouvert dans la feuille de partage. */
 async function nativeShare(
   file: File,
   meta: { title: string; text: string },
@@ -66,6 +68,7 @@ async function nativeShare(
   await Share.share({ title: meta.title, text: meta.text, url: uri, dialogTitle });
 }
 
+/** Partage une image : natif, sinon partage web, sinon téléchargement. */
 export async function shareImage(
   file: File,
   meta: { title: string; text: string },
@@ -90,6 +93,7 @@ export async function shareImage(
 
 export type ShareFileResult = 'shared' | 'cancelled' | 'downloaded';
 
+/** Télécharge le fichier dans le navigateur. */
 function download(file: File): void {
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');

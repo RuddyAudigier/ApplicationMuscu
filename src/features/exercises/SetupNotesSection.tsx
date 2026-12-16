@@ -41,6 +41,7 @@ const COACH: VariantTextKind = {
   write: setVariantCoachNote,
 };
 
+/** Champ de texte d'une variante (réglage ou remarque du coach), enregistré à la sortie du champ. */
 function VariantTextField(
   { kind, exercise, variant, values }: { kind: VariantTextKind; exercise: Exercise; variant: Variant; values: Setups },
 ) {
@@ -70,6 +71,7 @@ function VariantTextField(
   );
 }
 
+/** Un champ de texte par variante de l'exercice, pour un type de texte donné. */
 function VariantTextSection({ kind, exercise }: { kind: VariantTextKind; exercise: Exercise }) {
   const journal = useJournal();
   if (!journal.isSuccess) return null;

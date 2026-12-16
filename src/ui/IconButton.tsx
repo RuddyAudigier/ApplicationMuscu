@@ -19,6 +19,7 @@ export function iconButtonClasses(variant: NonNullable<IconButtonProps['variant'
   return cx(styles.button, styles[variant]);
 }
 
+/** Bouton icône seule, nommé par `label`. */
 export function IconButton({
   icon,
   label,

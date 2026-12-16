@@ -60,6 +60,7 @@ export const C = {
 
 export const DISPLAY = "'Space Grotesk', Inter, system-ui, sans-serif";
 const BODY = 'Inter, system-ui, sans-serif';
+/** Police canvas (« 700 36px Inter »). */
 export const font = (weight: number, size: number, family = BODY): string => `${String(weight)} ${String(size)}px ${family}`;
 
 /** Le canvas plafonne vers 16 M pixels sur certains appareils : au-delà, l'image est réduite. */
@@ -205,20 +206,26 @@ function energyPile(p: Painter, energy: number, right: number, top: number): num
   return labelW + 10 + PILE_W;
 }
 
-function paint(p: Painter, m: RecapImageModel): number {
-  let y = PAD_TOP;
-  const right = W - PAD_X;
+type RecapExercise = RecapImageModel['exercises'][number];
 
-  // En-tête : marque + date.
+/** Zone de contenu d'une carte d'exercice : bord gauche et largeur utile. */
+interface CardBox { cx: number; cw: number }
+
+/** Partie de carte mesurée : sa hauteur est connue avant le dessin (fond de carte d'abord). */
+type Deferred = () => void;
+
+/** En-tête : marque « mymuscle. » à gauche, date à droite. Renvoie le `y` suivant. */
+function paintBrand(p: Painter, m: RecapImageModel, y: number): number {
   const brandW = p.text('mymuscle', PAD_X, y + 34, font(700, 34, DISPLAY), C.text, 'left', -0.7);
   p.text('.', PAD_X + brandW, y + 34, font(700, 34, DISPLAY), C.accent);
-  p.text(m.dateLine, right, y + 32, font(400, 26), C.muted, 'right');
-  y += 44 + 20;
+  p.text(m.dateLine, W - PAD_X, y + 32, font(400, 26), C.muted, 'right');
+  return y + 44 + 20;
+}
 
-  // Cycle + nom de séance.
+/** Pavé du cycle (s'il y en a un) et nom de la séance, sur plusieurs lignes si besoin. */
+function paintTitle(p: Painter, m: RecapImageModel, y: number): number {
   const titleX = m.cycle ? PAD_X + 76 + 20 : PAD_X;
-  const titleLines = p.lines(m.title, font(700, 72, DISPLAY), right - titleX);
-  const titleH = Math.max(76, titleLines.length * 76);
+  const titleLines = p.lines(m.title, font(700, 72, DISPLAY), W - PAD_X - titleX);
   if (m.cycle) {
     p.box(PAD_X, y, 76, 76, 20, C.accent);
     p.text(m.cycle, PAD_X + 38, y + 54, font(700, 44, DISPLAY), C.onAccent, 'center');
@@ -226,9 +233,11 @@ function paint(p: Painter, m: RecapImageModel): number {
   titleLines.forEach((line, i) => {
     p.text(line, titleX, y + 62 + i * 76, font(700, 72, DISPLAY), C.text, 'left', -2);
   });
-  y += titleH + 20;
+  return y + Math.max(76, titleLines.length * 76) + 20;
+}
 
-  // Tuiles.
+/** Tuiles de chiffres (PR, séries, exercices), réparties sur toute la largeur. */
+function paintTiles(p: Painter, m: RecapImageModel, y: number): number {
   const tileW = (CONTENT_W - 16 * (m.stats.length - 1)) / Math.max(1, m.stats.length);
   m.stats.forEach((t, i) => {
     const x = PAD_X + i * (tileW + 16);
@@ -236,176 +245,210 @@ function paint(p: Painter, m: RecapImageModel): number {
     p.text(t.value, x + 24, y + 22 + 46, font(700, 52, DISPLAY), t.accent ? C.accent : C.text);
     p.text(t.label, x + 24, y + 22 + 52 + 6 + 20, font(400, 22), C.muted);
   });
-  y += 124;
+  return y + 124;
+}
 
-  // État général.
-  if (m.mood) {
-    y += SECTION_GAP;
-    const lines = p.lines(m.mood, font(400, 26), CONTENT_W - 52);
-    const h = 22 + 22 + 10 + lines.length * 35 + 22;
-    p.box(PAD_X, y, CONTENT_W, h, 20, C.surface);
-    p.text('ÉTAT GÉNÉRAL', PAD_X + 26, y + 22 + 17, font(600, 18), C.muted, 'left', 1);
-    lines.forEach((line, i) => {
-      p.text(line, PAD_X + 26, y + 22 + 22 + 10 + 27 + i * 35, font(400, 26), C.soft);
-    });
-    y += h;
-  }
-
-  // Échauffement : éléments en ligne, retour à la ligne si besoin.
-  if (m.warmup.length > 0) {
-    y += SECTION_GAP;
-    const innerW = CONTENT_W - 52;
-    const rows: { x: number; name: string; detail: string }[][] = [[]];
-    let x = 0;
-    for (const w of m.warmup) {
-      const detail = w.detail === '' ? '' : ` · ${w.detail}`;
-      const itemW = 28 + p.width(w.name, font(400, 24)) + p.width(detail, font(400, 24));
-      if ((rows[rows.length - 1]?.length ?? 0) > 0 && x + itemW > innerW) {
-        rows.push([]);
-        x = 0;
-      }
-      (rows[rows.length - 1] ?? []).push({ x, name: w.name, detail });
-      x += itemW + 28;
-    }
-    const h = 22 + 22 + 12 + rows.length * 30 + (rows.length - 1) * 10 + 22;
-    p.stroke(PAD_X + 1, y + 1, CONTENT_W - 2, h - 2, 20, C.dashed, 2, [10, 8]);
-    p.text('ÉCHAUFFEMENT', PAD_X + 26, y + 22 + 17, font(600, 18), C.muted, 'left', 1);
-    rows.forEach((row, r) => {
-      const baseline = y + 22 + 22 + 12 + 24 + r * 40;
-      for (const item of row) {
-        const ix = PAD_X + 26 + item.x;
-        p.check(ix, baseline, C.light);
-        const nw = p.text(item.name, ix + 28, baseline, font(400, 24), C.light);
-        if (item.detail) p.text(item.detail, ix + 28 + nw, baseline, font(400, 24), C.subtle);
-      }
-    });
-    y += h;
-  }
-
-  // Une carte par exercice.
-  if (m.exercises.length > 0) y += SECTION_GAP;
-  m.exercises.forEach((ex, idx) => {
-    if (idx > 0) y += 18;
-    const top = y;
-    const cx = PAD_X + 28;
-    const cw = CONTENT_W - 56;
-    let cy = top + 26;
-    const parts: (() => void)[] = [];
-
-    // Nom + variante + énergie.
-    const energyW = ex.energy === null ? 0 : p.width(`${String(ex.energy)}/10`, font(700, 22)) + 10 + PILE_W + 16;
-    const nameLines = p.lines(ex.name, font(700, 36, DISPLAY), cw - energyW);
-    const variant = ex.variant === '' ? '' : ` · ${ex.variant}`;
-    const lastName = nameLines[nameLines.length - 1] ?? '';
-    const lastW = p.width(lastName, font(700, 36, DISPLAY));
-    const variantInline = variant === '' || lastW + p.width(variant, font(500, 24)) <= cw - energyW;
-    const headTop = cy;
-    parts.push(() => {
-      nameLines.forEach((line, i) => {
-        p.text(line, cx, headTop + 34 + i * 44, font(700, 36, DISPLAY), C.text);
-      });
-      if (variant !== '') {
-        if (variantInline) p.text(variant, cx + lastW, headTop + 34 + (nameLines.length - 1) * 44, font(500, 24), C.muted);
-        else p.text(variant.slice(3), cx, headTop + 34 + nameLines.length * 44 - 6, font(500, 24), C.muted);
-      }
-      if (ex.energy !== null) energyPile(p, ex.energy, cx + cw, headTop + 4);
-    });
-    cy += nameLines.length * 44 + (variantInline ? 0 : 32);
-
-    // Réglage.
-    if (ex.setup !== '') {
-      cy += 14;
-      const labelW = p.width('RÉGLAGE  ', font(600, 17), 0.7);
-      const lines = p.lines(ex.setup, font(400, 22), cw - labelW);
-      const t = cy;
-      parts.push(() => {
-        p.text('RÉGLAGE', cx, t + 22, font(600, 17), C.subtle, 'left', 0.7);
-        lines.forEach((line, i) => {
-          p.text(line, cx + labelW, t + 22 + i * 30, font(400, 22), C.muted);
-        });
-      });
-      cy += lines.length * 30;
-    }
-
-    // Chauffes, une par ligne, entre deux filets.
-    if (ex.warmups.length > 0) {
-      cy += 14;
-      const t = cy;
-      const h = 10 + ex.warmups.length * 30 + (ex.warmups.length - 1) * 6 + 10;
-      parts.push(() => {
-        p.rule(cx, t, cw, C.rule);
-        ex.warmups.forEach((w, i) => {
-          const b = t + 10 + 24 + i * 36;
-          p.text('CH.', cx, b - 2, font(600, 17), C.subtle, 'left', 0.7);
-          p.text(w, cx + 56, b, font(500, 24), C.light);
-        });
-        p.rule(cx, t + h - 1, cw, C.rule);
-      });
-      cy += h;
-    }
-
-    // Séries effectives.
-    if (ex.series.length > 0) {
-      cy += 14;
-      const t = cy;
-      parts.push(() => {
-        ex.series.forEach((s, i) => {
-          const b = t + 30 + i * 48;
-          p.text(String(s.n), cx, b, font(400, 28), C.subtle);
-          p.text(s.perf, cx + 56, b, font(600, 28), C.text);
-          // Colonnes : n° (56) · reps × kg · RPE (120) · pastille (210, alignée à droite).
-          p.text(s.rpe, cx + cw - 210 - 120, b, font(400, 28), C.muted);
-          const tagRight = cx + cw;
-          if (s.tag.kind === 'pr') {
-            const tagW = p.width(s.tag.text, font(700, 20)) + 28;
-            p.box(tagRight - tagW, b - 26, tagW, 34, 17, C.accent);
-            p.text(s.tag.text, tagRight - 14, b - 2, font(700, 20), C.onAccent, 'right');
-          } else {
-            p.text(s.tag.text, tagRight, b - 2, font(400, 20), s.tag.kind === 'equaled' ? C.muted : C.subtle, 'right');
-          }
-        });
-      });
-      cy += ex.series.length * 48 - 10;
-    }
-
-    // Ressenti.
-    if (ex.note !== '') {
-      cy += 18;
-      const lines = p.lines(ex.note, font(400, 24), cw - 36);
-      const h = 14 + 21 + 4 + lines.length * 32 + 14;
-      const t = cy;
-      parts.push(() => {
-        p.box(cx, t, cw, h, 14, C.surface2);
-        p.text('RESSENTI', cx + 18, t + 14 + 17, font(600, 17), C.alert, 'left', 0.7);
-        lines.forEach((line, i) => {
-          p.text(line, cx + 18, t + 14 + 21 + 4 + 24 + i * 32, font(400, 24), C.soft);
-        });
-      });
-      cy += h;
-    }
-
-    const h = cy - top + 26;
-    p.box(PAD_X, top, CONTENT_W, h, 24, C.surface);
-    for (const draw of parts) draw();
-    y += h;
+/** Carte « État général » (texte libre), absente si vide. */
+function paintMood(p: Painter, mood: string | null, y: number): number {
+  if (!mood) return y;
+  const top = y + SECTION_GAP;
+  const lines = p.lines(mood, font(400, 26), CONTENT_W - 52);
+  const h = 22 + 22 + 10 + lines.length * 35 + 22;
+  p.box(PAD_X, top, CONTENT_W, h, 20, C.surface);
+  p.text('ÉTAT GÉNÉRAL', PAD_X + 26, top + 22 + 17, font(600, 18), C.muted, 'left', 1);
+  lines.forEach((line, i) => {
+    p.text(line, PAD_X + 26, top + 22 + 22 + 10 + 27 + i * 35, font(400, 26), C.soft);
   });
+  return top + h;
+}
 
-  // Pied : bilan des séries + cycle.
-  y += SECTION_GAP;
-  p.rule(PAD_X, y, CONTENT_W, C.rule);
-  y += 24;
-  const dotW = p.text('● ', PAD_X, y + 22, font(400, 22), C.accent);
+/** Éléments d'échauffement répartis en lignes : chacun reste entier, passe à la ligne s'il déborde. */
+function warmupRows(p: Painter, warmup: RecapImageModel['warmup'], innerW: number): { x: number; name: string; detail: string }[][] {
+  const rows: { x: number; name: string; detail: string }[][] = [[]];
+  let x = 0;
+  for (const w of warmup) {
+    const detail = w.detail === '' ? '' : ` · ${w.detail}`;
+    const itemW = 28 + p.width(w.name, font(400, 24)) + p.width(detail, font(400, 24));
+    if ((rows[rows.length - 1]?.length ?? 0) > 0 && x + itemW > innerW) {
+      rows.push([]);
+      x = 0;
+    }
+    (rows[rows.length - 1] ?? []).push({ x, name: w.name, detail });
+    x += itemW + 28;
+  }
+  return rows;
+}
+
+/** Carte pointillée « Échauffement » : éléments cochés, en ligne. Absente si vide. */
+function paintWarmup(p: Painter, warmup: RecapImageModel['warmup'], y: number): number {
+  if (warmup.length === 0) return y;
+  const top = y + SECTION_GAP;
+  const rows = warmupRows(p, warmup, CONTENT_W - 52);
+  const h = 22 + 22 + 12 + rows.length * 30 + (rows.length - 1) * 10 + 22;
+  p.stroke(PAD_X + 1, top + 1, CONTENT_W - 2, h - 2, 20, C.dashed, 2, [10, 8]);
+  p.text('ÉCHAUFFEMENT', PAD_X + 26, top + 22 + 17, font(600, 18), C.muted, 'left', 1);
+  rows.forEach((row, r) => {
+    const baseline = top + 22 + 22 + 12 + 24 + r * 40;
+    for (const item of row) {
+      const ix = PAD_X + 26 + item.x;
+      p.check(ix, baseline, C.light);
+      const nw = p.text(item.name, ix + 28, baseline, font(400, 24), C.light);
+      if (item.detail) p.text(item.detail, ix + 28 + nw, baseline, font(400, 24), C.subtle);
+    }
+  });
+  return top + h;
+}
+
+/** Nom de l'exercice, variante (à la suite si elle tient, sinon dessous) et pile d'énergie. */
+function exerciseHead(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: number, parts: Deferred[]): number {
+  const energyW = ex.energy === null ? 0 : p.width(`${String(ex.energy)}/10`, font(700, 22)) + 10 + PILE_W + 16;
+  const nameLines = p.lines(ex.name, font(700, 36, DISPLAY), cw - energyW);
+  const variant = ex.variant === '' ? '' : ` · ${ex.variant}`;
+  const lastW = p.width(nameLines[nameLines.length - 1] ?? '', font(700, 36, DISPLAY));
+  const variantInline = variant === '' || lastW + p.width(variant, font(500, 24)) <= cw - energyW;
+  parts.push(() => {
+    nameLines.forEach((line, i) => {
+      p.text(line, cx, cy + 34 + i * 44, font(700, 36, DISPLAY), C.text);
+    });
+    if (variant !== '') {
+      if (variantInline) p.text(variant, cx + lastW, cy + 34 + (nameLines.length - 1) * 44, font(500, 24), C.muted);
+      else p.text(variant.slice(3), cx, cy + 34 + nameLines.length * 44 - 6, font(500, 24), C.muted);
+    }
+    if (ex.energy !== null) energyPile(p, ex.energy, cx + cw, cy + 4);
+  });
+  return cy + nameLines.length * 44 + (variantInline ? 0 : 32);
+}
+
+/** Réglage de la variante (« RÉGLAGE » puis le texte), absent si vide. */
+function exerciseSetup(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: number, parts: Deferred[]): number {
+  if (ex.setup === '') return cy;
+  const t = cy + 14;
+  const labelW = p.width('RÉGLAGE  ', font(600, 17), 0.7);
+  const lines = p.lines(ex.setup, font(400, 22), cw - labelW);
+  parts.push(() => {
+    p.text('RÉGLAGE', cx, t + 22, font(600, 17), C.subtle, 'left', 0.7);
+    lines.forEach((line, i) => {
+      p.text(line, cx + labelW, t + 22 + i * 30, font(400, 22), C.muted);
+    });
+  });
+  return t + lines.length * 30;
+}
+
+/** Séries de chauffe, une par ligne, entre deux filets. */
+function exerciseWarmups(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: number, parts: Deferred[]): number {
+  if (ex.warmups.length === 0) return cy;
+  const t = cy + 14;
+  const h = 10 + ex.warmups.length * 30 + (ex.warmups.length - 1) * 6 + 10;
+  parts.push(() => {
+    p.rule(cx, t, cw, C.rule);
+    ex.warmups.forEach((w, i) => {
+      const b = t + 10 + 24 + i * 36;
+      p.text('CH.', cx, b - 2, font(600, 17), C.subtle, 'left', 0.7);
+      p.text(w, cx + 56, b, font(500, 24), C.light);
+    });
+    p.rule(cx, t + h - 1, cw, C.rule);
+  });
+  return t + h;
+}
+
+/**
+ * Séries de travail en colonnes : n° (56) · reps × kg · RPE (120) · pastille
+ * (PR citron, ou « égalé » / écart en texte), alignée à droite sur 210.
+ */
+function exerciseSeries(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: number, parts: Deferred[]): number {
+  if (ex.series.length === 0) return cy;
+  const t = cy + 14;
+  parts.push(() => {
+    ex.series.forEach((s, i) => {
+      const b = t + 30 + i * 48;
+      p.text(String(s.n), cx, b, font(400, 28), C.subtle);
+      p.text(s.perf, cx + 56, b, font(600, 28), C.text);
+      p.text(s.rpe, cx + cw - 210 - 120, b, font(400, 28), C.muted);
+      const tagRight = cx + cw;
+      if (s.tag.kind === 'pr') {
+        const tagW = p.width(s.tag.text, font(700, 20)) + 28;
+        p.box(tagRight - tagW, b - 26, tagW, 34, 17, C.accent);
+        p.text(s.tag.text, tagRight - 14, b - 2, font(700, 20), C.onAccent, 'right');
+      } else {
+        p.text(s.tag.text, tagRight, b - 2, font(400, 20), s.tag.kind === 'equaled' ? C.muted : C.subtle, 'right');
+      }
+    });
+  });
+  return t + ex.series.length * 48 - 10;
+}
+
+/** Encadré « Ressenti » du jour, absent si vide. */
+function exerciseNote(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: number, parts: Deferred[]): number {
+  if (ex.note === '') return cy;
+  const t = cy + 18;
+  const lines = p.lines(ex.note, font(400, 24), cw - 36);
+  const h = 14 + 21 + 4 + lines.length * 32 + 14;
+  parts.push(() => {
+    p.box(cx, t, cw, h, 14, C.surface2);
+    p.text('RESSENTI', cx + 18, t + 14 + 17, font(600, 17), C.alert, 'left', 0.7);
+    lines.forEach((line, i) => {
+      p.text(line, cx + 18, t + 14 + 21 + 4 + 24 + i * 32, font(400, 24), C.soft);
+    });
+  });
+  return t + h;
+}
+
+/** Sections d'une carte d'exercice, dans l'ordre d'affichage. */
+const EXERCISE_SECTIONS = [exerciseHead, exerciseSetup, exerciseWarmups, exerciseSeries, exerciseNote];
+
+/**
+ * Carte d'un exercice : les sections sont d'abord mesurées (hauteur de la carte),
+ * puis dessinées par-dessus le fond. Renvoie le bas de la carte.
+ */
+function paintExercise(p: Painter, ex: RecapExercise, top: number): number {
+  const box: CardBox = { cx: PAD_X + 28, cw: CONTENT_W - 56 };
+  const parts: Deferred[] = [];
+  const bottom = EXERCISE_SECTIONS.reduce((cy, section) => section(p, ex, box, cy, parts), top + 26);
+  const h = bottom - top + 26;
+  p.box(PAD_X, top, CONTENT_W, h, 24, C.surface);
+  for (const draw of parts) draw();
+  return top + h;
+}
+
+/** Une carte par exercice, espacées de 18 px. */
+function paintExercises(p: Painter, exercises: RecapExercise[], y: number): number {
+  if (exercises.length === 0) return y;
+  return exercises.reduce((top, ex, idx) => paintExercise(p, ex, idx > 0 ? top + 18 : top), y + SECTION_GAP);
+}
+
+/** Pied : filet, bilan des séries à gauche (plusieurs lignes si besoin), cycle à droite. */
+function paintFooter(p: Painter, m: RecapImageModel, y: number): number {
+  const ruleY = y + SECTION_GAP;
+  p.rule(PAD_X, ruleY, CONTENT_W, C.rule);
+  const base = ruleY + 24;
+  const dotW = p.text('● ', PAD_X, base + 22, font(400, 22), C.accent);
   const rightW = p.width(m.footerRight, font(400, 22));
   const leftLines = p.lines(m.footerLeft, font(400, 22), CONTENT_W - dotW - rightW - 24);
   leftLines.forEach((line, i) => {
-    p.text(line, PAD_X + dotW, y + 22 + i * 30, font(400, 22), C.subtle);
+    p.text(line, PAD_X + dotW, base + 22 + i * 30, font(400, 22), C.subtle);
   });
-  p.text(m.footerRight, right, y + 22, font(400, 22), C.subtle, 'right');
-  y += leftLines.length * 30;
+  p.text(m.footerRight, W - PAD_X, base + 22, font(400, 22), C.subtle, 'right');
+  return base + leftLines.length * 30;
+}
 
+/** Sections de l'image récap, de haut en bas : chacune reçoit le `y` courant et renvoie le suivant. */
+const RECAP_SECTIONS: ((p: Painter, m: RecapImageModel, y: number) => number)[] = [
+  paintBrand,
+  paintTitle,
+  paintTiles,
+  (p, m, y) => paintMood(p, m.mood, y),
+  (p, m, y) => paintWarmup(p, m.warmup, y),
+  (p, m, y) => paintExercises(p, m.exercises, y),
+  paintFooter,
+];
+
+/** Dessine (ou mesure) l'image récap ; renvoie sa hauteur totale. */
+function paint(p: Painter, m: RecapImageModel): number {
+  const y = RECAP_SECTIONS.reduce((cur, section) => section(p, m, cur), PAD_TOP);
   return Math.ceil(y + PAD_BOTTOM);
 }
 
+/** Attend les polices de l'image ; à défaut, repli système. */
 async function loadFonts(): Promise<void> {
   if (typeof document === 'undefined' || !('fonts' in document)) return;
   try {
@@ -421,6 +464,7 @@ async function loadFonts(): Promise<void> {
   }
 }
 
+/** PNG du récap de séance à envoyer au coach. */
 export async function renderRecapImage(model: RecapImageModel): Promise<Blob> {
   return renderImage((p) => paint(p, model), "l'image récap");
 }

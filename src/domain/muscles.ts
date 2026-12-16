@@ -6,6 +6,7 @@ export const MUSCLE_CATALOG: readonly string[] = [
   'Abdominaux', 'Quadriceps', 'Ischio-jambiers', 'Fessiers', 'Mollets', 'Abducteurs', 'Psoas',
 ];
 
+/** Groupes musculaires dédoublonnés (casse et accents ignorés), dans l'ordre saisi. */
 export function normalizeMuscleGroups(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   const seen = new Map<string, string>();
@@ -71,6 +72,7 @@ export const BODY_SLUGS: Record<string, string[]> = {
   abducteurs: ['adductors'],
 };
 
+/** Zones de la silhouette à colorer pour des groupes musculaires. */
 export function bodySlugsFor(labels: string[]): string[] {
   const out: string[] = [];
   for (const label of labels) {
@@ -85,12 +87,14 @@ export function bodySlugsFor(labels: string[]): string[] {
 const BACK_SLUGS = ['upper-back', 'lower-back', 'hamstring', 'gluteal', 'trapezius'];
 const FRONT_SLUGS = ['chest', 'biceps', 'abs', 'obliques', 'quadriceps', 'tibialis'];
 
+/** Face de la silhouette à montrer : dos seulement si aucune zone n'est visible de face. */
 export function autoView(slugs: string[]): 'front' | 'back' {
   const back = slugs.some((s) => BACK_SLUGS.includes(s));
   const front = slugs.some((s) => FRONT_SLUGS.includes(s));
   return back && !front ? 'back' : 'front';
 }
 
+/** Recherche d'exercice par nom ou muscle (accents, casse et synonymes ignorés). */
 export function matchesQuery(e: Pick<Exercise, 'name' | 'muscleGroups'>, q: string): boolean {
   const query = squash(q);
   if (!query) return true;

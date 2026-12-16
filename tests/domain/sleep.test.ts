@@ -155,20 +155,20 @@ describe('analyse', () => {
   });
 });
 
-describe('périodes A + B', () => {
-  const state: CycleState = { current: 'A', startedOn: '2026-12-01', lengthDays: 14, extraDays: 0 };
+describe('périodes du bilan sommeil (une par semaine)', () => {
+  const state: CycleState = { current: 'A', startedOn: '2026-11-30', lengthDays: 14, extraDays: 0 };
 
-  it('un bloc A puis le B qui suit ; période en cours comprise', () => {
-    expect(sleepPeriods(state, TODAY, 3)).toEqual([
-      { start: '2026-12-01', end: '2026-12-28', inProgress: true },
-      { start: '2026-11-03', end: '2026-11-30', inProgress: false },
-      { start: '2026-10-06', end: '2026-11-02', inProgress: false },
+  it('semaines du lundi au dimanche, en cours comprise, avec le bloc de la semaine', () => {
+    expect(sleepPeriods(state, '2026-12-09', 3)).toEqual([
+      { start: '2026-12-07', end: '2026-12-13', inProgress: true, cycle: 'A' },
+      { start: '2026-11-30', end: '2026-12-06', inProgress: false, cycle: 'A' },
+      { start: '2026-11-23', end: '2026-11-29', inProgress: false, cycle: 'B' },
     ]);
+    expect(sleepPeriods(null, '2026-12-09', 1)[0]?.cycle).toBeNull();
   });
 
-  it('mis en avant les 3 premiers jours du retour en A', () => {
-    expect(freshSleepPeriod(state, '2026-12-03')).toEqual({ start: '2026-11-03', end: '2026-11-30', inProgress: false });
-    expect(freshSleepPeriod(state, '2026-12-04')).toBeNull();
-    expect(freshSleepPeriod({ ...state, current: 'B' }, TODAY)).toBeNull();
+  it('semaine passée mise en avant du lundi au mercredi', () => {
+    expect(freshSleepPeriod(state, '2026-12-09')).toEqual({ start: '2026-11-30', end: '2026-12-06', inProgress: false, cycle: 'A' });
+    expect(freshSleepPeriod(state, '2026-12-10')).toBeNull();
   });
 });

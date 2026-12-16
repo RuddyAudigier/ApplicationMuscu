@@ -198,6 +198,7 @@ interface SheetProps {
   onSave: (variants: Variant[], message: string, onFail: (message: string) => void) => void;
 }
 
+/** Panneau d'une variante : renommer, définir par défaut ou supprimer (seulement sans historique). */
 function VariantSheet({ exercise, variant, stat, hasHistory, busy, onClose, onSave }: SheetProps) {
   const key = variantKey(variant);
   const label = variantLabel(variant.name);

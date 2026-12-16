@@ -27,6 +27,7 @@ export interface ConfirmDialogProps extends ConfirmOptions {
   onCancel: () => void;
 }
 
+/** Fenêtre de confirmation (action destructrice en rouge). */
 export function ConfirmDialog({
   open,
   title,

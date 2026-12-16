@@ -28,6 +28,7 @@ const write = (key: string, value: unknown): boolean => {
   }
 };
 
+/** Séance en cours gardée sur l'appareil ; `null` si aucune ou illisible. */
 export const loadActiveWorkout = (): WorkoutState | null => parseWorkoutState(read(ACTIVE_WORKOUT_KEY));
 /** `true` si la séance est bien écrite sur l'appareil. */
 export const saveActiveWorkout = (state: WorkoutState | null): boolean => write(ACTIVE_WORKOUT_KEY, state);
@@ -78,8 +79,10 @@ const normalizeReport = (r: Report): Report => {
   };
 };
 
+/** Dernier compte rendu gardé sur l'appareil ; `null` si aucun ou illisible. */
 export const loadLastReport = (): Report | null => {
   const v = read(LAST_REPORT_KEY);
   return isReport(v) ? normalizeReport(v) : null;
 };
+/** Garde (ou efface avec `null`) le dernier compte rendu ; `true` si bien écrit. */
 export const saveLastReport = (report: Report | null): boolean => write(LAST_REPORT_KEY, report);

@@ -11,7 +11,7 @@ import { sleepFileName, sleepImageModel, statLines, statTiles } from './format';
 import { SleepChart } from './SleepChart';
 import styles from './Sleep.module.css';
 
-/** Bilan sommeil tous les 2 blocs (A puis B) : envoi au coach en image ou en texte. */
+/** Bilan sommeil d'une semaine (lundi → dimanche) : envoi au coach en image ou en texte. */
 export function SleepReviewScreen() {
   const toast = useToast();
   const navigate = useNavigate();
@@ -23,7 +23,9 @@ export function SleepReviewScreen() {
   const advice = useAdvice();
 
   const cycleState = cycleQuery.isSuccess ? (cycleQuery.data ?? defaultCycleState(today)) : null;
-  const periods = useMemo(() => (cycleState ? sleepPeriods(cycleState, today) : []), [cycleState, today]);
+  // Bloc (A/B) de chaque semaine : simple libellé, le bilan ne l'attend pas en cas d'erreur.
+  const cycleSettled = !cycleQuery.isPending;
+  const periods = useMemo(() => (cycleSettled ? sleepPeriods(cycleState, today) : []), [cycleSettled, cycleState, today]);
   const [selected, setSelected] = useState<string | null>(params.get('debut'));
   // Par défaut : la dernière période terminée (sinon celle en cours).
   const index = Math.max(0, periods.findIndex((p) => p.start === selected));
@@ -40,7 +42,7 @@ export function SleepReviewScreen() {
   const prevStats = previous ? sleepStats(sleep, naps, previous.start, previous.end, today) : null;
   const lastDay = period ? (period.end < today ? period.end : today) : today;
   const bars = period ? nightBars(sleep, naps, period.start, lastDay) : [];
-  const failed = [cycleQuery, journal].filter((q) => q.isError);
+  const failed = [journal].filter((q) => q.isError);
 
   const sendImage = async (): Promise<void> => {
     if (!period || !stats) return;
@@ -56,7 +58,7 @@ export function SleepReviewScreen() {
       }
       try {
         const result = await shareFile(file, {
-          title: 'Bilan sommeil A + B',
+          title: 'Bilan sommeil de la semaine',
           text: `Bilan sommeil ${periodLabel(period)}.`,
           dialogTitle: 'Envoyer au coach',
         });
@@ -75,7 +77,7 @@ export function SleepReviewScreen() {
     setSending('text');
     try {
       const text = sleepSummaryText(periodLabel(period), stats, prevStats, coach);
-      const result = await shareText(text, { title: 'Bilan sommeil A + B', dialogTitle: 'Envoyer au coach' });
+      const result = await shareText(text, { title: 'Bilan sommeil de la semaine', dialogTitle: 'Envoyer au coach' });
       if (result === 'shared') toast.show('Bilan sommeil partagé.', 'success');
       else if (result === 'copied') toast.show('Texte copié : colle-le dans ta conversation avec le coach.', 'success');
       else if (result === 'unavailable') toast.show('Partage indisponible sur cet appareil.', 'error');
@@ -115,7 +117,7 @@ export function SleepReviewScreen() {
         <>
           <Field
             as="select"
-            label="Période A + B"
+            label="Semaine"
             value={period.start}
             onChange={(e) => {
               setSelected(e.target.value);

@@ -63,6 +63,7 @@ function defaultGenId(prefix: string): Id {
   return uuid ?? `${prefix}_${String(Date.now())}_${Math.random().toString(16).slice(2)}`;
 }
 
+/** Base mock dans `storage` : lecture validée, écriture, ids, horloge et réseau simulés (injectables pour les tests). */
 export function createMockContext(storage: Storage, opts: MockOptions = {}): MockContext {
   const genId = opts.genId ?? defaultGenId;
   const now = opts.now ?? (() => new Date());

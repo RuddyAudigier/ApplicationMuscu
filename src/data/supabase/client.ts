@@ -29,6 +29,7 @@ export function asDb(client: SupabaseClient): Db {
   return client as unknown as Db;
 }
 
+/** Client Supabase typé pour les dépôts de l'application. */
 export function createSupabaseClient(url: string, anonKey: string): SupabaseClient {
   // Sans types de schéma générés : on fige la forme par défaut de `SupabaseClient`.
   const client: unknown = createClient(url, anonKey);
@@ -42,6 +43,7 @@ export function createSupabaseClient(url: string, anonKey: string): SupabaseClie
 const SCHEMA_GAP_CODES: readonly string[] = ['42P01', '42703', 'PGRST204', 'PGRST205'];
 export const NO_ROWS = 'PGRST116';
 
+/** Erreur due à une table ou colonne absente (base pas encore migrée), éventuellement citant `keyword`. */
 export function isSchemaGap(error: PgError, keyword?: string): boolean {
   if (error.code !== undefined && SCHEMA_GAP_CODES.includes(error.code)) return true;
   return keyword !== undefined && error.message.toLowerCase().includes(keyword);

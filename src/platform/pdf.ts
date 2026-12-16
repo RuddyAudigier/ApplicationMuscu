@@ -60,6 +60,7 @@ export function preloadPdf(): Promise<JsPdfModule> {
   return jsPdfModule;
 }
 
+/** PDF A4 d'un compte rendu ou d'un bilan de bloc : bandeau titre, tableaux, réglages et ressentis. */
 export async function buildPdf(model: PdfReportModel): Promise<Blob> {
   const { jsPDF } = await preloadPdf();
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });

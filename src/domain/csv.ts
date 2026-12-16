@@ -58,6 +58,7 @@ type Column = keyof typeof ALIASES;
 
 type LineResult = { row: PerformanceInput } | { error: string };
 
+/** Une ligne d'import vers une performance, ou un message d'erreur « Ligne N : … ». */
 function importLine(
   get: (c: Column) => string,
   line: number,

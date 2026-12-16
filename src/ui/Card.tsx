@@ -11,6 +11,7 @@ export interface CardProps {
   children: ReactNode;
 }
 
+/** Carte de contenu, avec titre (et élément à droite) facultatifs. */
 export function Card({ title, aside, className, children }: CardProps) {
   const titleId = useId();
   if (title === undefined) {

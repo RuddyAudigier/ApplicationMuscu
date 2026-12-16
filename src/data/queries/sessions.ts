@@ -4,6 +4,7 @@ import { useBackend } from '../context';
 import { queryKeys } from './keys';
 import { onlineOnly, requireOnline } from './online';
 
+/** Séances du programme. */
 export function useSessions(): UseQueryResult<Session[]> {
   const { sessions } = useBackend();
   return useQuery({ queryKey: queryKeys.sessions, queryFn: () => sessions.list() });
@@ -25,6 +26,7 @@ export function useSaveSession(): UseMutationResult<Session, Error, SaveSessionV
   });
 }
 
+/** Supprime une séance du programme (en ligne seulement) puis relit la liste. */
 export function useDeleteSession(): UseMutationResult<void, Error, Id> {
   const { sessions } = useBackend();
   const client = useQueryClient();

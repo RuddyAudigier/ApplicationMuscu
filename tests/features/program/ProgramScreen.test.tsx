@@ -7,6 +7,7 @@ import { BackendProvider } from '@/data/queries';
 import { UiProvider } from '@/ui';
 import { createMockBackend } from '@/data/mock';
 import type { DataBackend } from '@/data/ports';
+import { cycleStatus } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import { ProgramScreen } from '@/features/program';
 import { loadActiveWorkout, loadLastReport, saveActiveWorkout, saveLastReport } from '@/features/workout';
@@ -40,6 +41,16 @@ function setup(backend: DataBackend = createMockBackend(localStorage)) {
   return { backend, router, user: userEvent.setup() };
 }
 
+/**
+ * Onglet du cycle suivant : « B dans N j ». Les blocs changent le lundi : N dépend du jour
+ * de la semaine, calculé ici comme l'écran le fait.
+ */
+const nextTabName = (extraDays: number): RegExp => {
+  const today = todayIso();
+  const { daysLeft } = cycleStatus({ current: 'A', startedOn: today, lengthDays: 14, extraDays }, today);
+  return new RegExp(`B dans ${String(daysLeft)} j`);
+};
+
 const seedRow = () => screen.findByRole('button', { name: startName('Démarrer', `Cycle A : ${SEED}`) });
 
 describe('ProgramScreen', () => {
@@ -48,7 +59,7 @@ describe('ProgramScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Programme' })).toBeInTheDocument();
     const tabA = await screen.findByRole('tab', { name: /A En cours/ });
     expect(tabA).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: /B dans 14 j/ })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: nextTabName(0) })).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByRole('combobox', { name: 'Durée des cycles' })).toHaveValue('14');
     const row = await seedRow();
     expect(within(row).getByText('Développé couché')).toBeInTheDocument();
@@ -63,7 +74,7 @@ describe('ProgramScreen', () => {
       expect(await backend.cycles.get()).toEqual({ current: 'A', startedOn: todayIso(), lengthDays: 14, extraDays: 7 });
     });
     expect(await screen.findByText(/Prochain cycle B le .* · reporté de 1 semaine/)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /B dans 21 j/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: nextTabName(7) })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Annuler le report' }));
     await waitFor(async () => {
       expect((await backend.cycles.get())?.extraDays).toBe(0);

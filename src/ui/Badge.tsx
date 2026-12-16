@@ -10,6 +10,7 @@ export interface BadgeProps {
   children: ReactNode;
 }
 
+/** Petite étiquette colorée (PR, statut). */
 export function Badge({ tone = 'neutral', className, children }: BadgeProps) {
   return <span className={cx(styles.badge, styles[tone], className)}>{children}</span>;
 }

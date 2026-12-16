@@ -13,6 +13,7 @@ import { MuscleMap } from './MuscleMap';
 import { VariantsSection, type PerfState } from './VariantsSection';
 import styles from './ExerciseDetailScreen.module.css';
 
+/** En-tête de la fiche exercice, avec le bouton Modifier quand l'exercice est connu. */
 function TopBar({ exerciseId, title = 'Exercice', heading = false }: { exerciseId?: string; title?: string; heading?: boolean }) {
   const navigate = useNavigate();
   return (
@@ -70,6 +71,7 @@ export function ExerciseDetailScreen() {
   return <ExerciseDetail key={exercise.id} exercise={exercise} />;
 }
 
+/** Fiche d'un exercice : muscles, variantes, réglages, remarques du coach, séances et suppression. */
 function ExerciseDetail({ exercise }: { exercise: Exercise }) {
   const sessions = useSessions();
   const performances = usePerformances();

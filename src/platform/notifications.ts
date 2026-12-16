@@ -49,10 +49,12 @@ export function saveReminderPrefs(p: ReminderPrefs): void {
   window.dispatchEvent(new Event(REMINDER_PREFS_EVENT));
 }
 
+/** Rappels locaux disponibles (application native seulement). */
 export function remindersAvailable(): boolean {
   return isNative();
 }
 
+/** Demande l'autorisation d'afficher des notifications ; `true` si accordée. */
 export async function requestReminderPermission(): Promise<boolean> {
   if (!isNative()) return false;
   const current = await LocalNotifications.checkPermissions();
@@ -127,6 +129,7 @@ async function exactAlarmsAllowed(): Promise<boolean> {
   }
 }
 
+/** Remplace les rappels programmés par `reminders` à l'heure `time` et nettoie le tiroir. */
 async function doSync(reminders: Reminder[], time: string, stillValid: number[]): Promise<void> {
   const { notifications } = await LocalNotifications.getPending();
   if (notifications.length > 0) await LocalNotifications.cancel({ notifications });

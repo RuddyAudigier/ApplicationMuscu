@@ -54,6 +54,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /* ---------- Cycle en cours ---------- */
 
+/** Réglage du cycle en cours (A ou B) et de sa durée. */
 function CycleForm({ initial }: { initial: CycleState }) {
   const toast = useToast();
   const save = useSaveCycleState();
@@ -102,6 +103,7 @@ function CycleForm({ initial }: { initial: CycleState }) {
   );
 }
 
+/** Section cycle : formulaire une fois l'état réel lu, jamais sur des valeurs par défaut. */
 function CycleSection() {
   const query = useCycleState();
   let body: ReactNode;
@@ -119,6 +121,7 @@ function CycleSection() {
 
 /* ---------- Hors-ligne ---------- */
 
+/** File hors ligne : séries en attente, renvoi manuel et archives. */
 function OfflineSection() {
   const { performances, kind } = useBackend();
   const keys = queueKeysFor(kind);
@@ -219,6 +222,7 @@ function OfflineSection() {
 
 /* ---------- Affichage ---------- */
 
+/** Préférences d'affichage : animations et taille du texte. */
 function DisplaySection() {
   const toast = useToast();
   const motionId = useId();
@@ -263,6 +267,7 @@ function DisplaySection() {
 
 /* ---------- Rappels ---------- */
 
+/** Rappels de séance : activation, autorisation et heure. */
 function ReminderSection() {
   const toast = useToast();
   const switchId = useId();
@@ -337,6 +342,7 @@ function ReminderSection() {
 
 /* ---------- Données ---------- */
 
+/** Données : source (mock ou Supabase) et réinitialisation des données de démo. */
 function DataSection() {
   const backend = useBackend();
   const reset = useResetBackend();
@@ -388,6 +394,7 @@ function DataSection() {
 
 /* ---------- Écran ---------- */
 
+/** Réglages : cycle, affichage, rappels, file hors ligne et données. */
 export function SettingsScreen() {
   const navigate = useNavigate();
   const location = useLocation();

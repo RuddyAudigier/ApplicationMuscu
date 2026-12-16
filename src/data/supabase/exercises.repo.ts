@@ -37,6 +37,7 @@ function sameMuscles(row: unknown, next: string[]): boolean {
   return Array.isArray(current) && current.length === next.length && current.every((m, i) => m === next[i]);
 }
 
+/** Exercices, variantes et remarques du coach dans Supabase. */
 export function createExercisesRepo(db: Db, coachNotes: CoachNotesRepo): ExercisesRepo {
   /** Variantes groupées par exercice ; table absente tolérée (INV §2.1). */
   async function variantsFor(ids: Id[]): Promise<Map<Id, Variant[]>> {

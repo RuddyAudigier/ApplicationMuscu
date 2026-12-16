@@ -1,3 +1,4 @@
+/** Image convertie en PNG (format accepté par le presse-papiers). */
 async function toPng(blob: Blob): Promise<Blob> {
   if (blob.type === 'image/png') return blob;
   const bitmap = await createImageBitmap(blob);
@@ -16,6 +17,7 @@ async function toPng(blob: Blob): Promise<Blob> {
   });
 }
 
+/** Copie une image dans le presse-papiers ; `false` si le navigateur ne le permet pas. */
 export async function copyImage(blob: Blob): Promise<boolean> {
   const clipboard = navigator.clipboard as Clipboard | undefined;
   if (typeof clipboard?.write !== 'function' || typeof ClipboardItem !== 'function') {

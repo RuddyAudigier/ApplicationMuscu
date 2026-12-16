@@ -10,6 +10,7 @@ export interface EmptyStateProps {
   action?: ReactNode;
 }
 
+/** État vide : icône, titre, message et action facultative. */
 export function EmptyState({ title, message, icon, action }: EmptyStateProps) {
   return (
     <div className={styles.empty}>

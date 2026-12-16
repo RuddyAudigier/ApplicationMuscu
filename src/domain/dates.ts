@@ -10,6 +10,7 @@ function buildIso(y: number, m: number, d: number): IsoDate | null {
   return fmt(y, m, d);
 }
 
+/** Date ISO, française (« 05/12/2026 ») ou lisible par `Date` vers `AAAA-MM-JJ` ; `null` si invalide. */
 export function parseDateToIso(v: unknown): IsoDate | null {
   if (typeof v !== 'string') return null;
   const raw = v.trim();
@@ -30,18 +31,21 @@ export function todayIso(now: Date = new Date()): IsoDate {
 
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** `AAAA-MM-JJ` vers « JJ/MM/AAAA » (texte inchangé s'il n'est pas ISO). */
 export function isoToFr(iso: IsoDate): string {
   if (!ISO_RE.test(iso)) return iso;
   const [y = '', m = '', d = ''] = iso.split('-');
   return d + '/' + m + '/' + y;
 }
 
+/** `AAAA-MM-JJ` vers « JJ/MM » (texte inchangé s'il n'est pas ISO). */
 export function isoToShortFr(iso: IsoDate): string {
   if (!ISO_RE.test(iso)) return iso;
   const [, m = '', d = ''] = iso.split('-');
   return d + '/' + m;
 }
 
+/** Comparateur de dates ISO pour `sort`. */
 export function compareIso(a: IsoDate, b: IsoDate): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }

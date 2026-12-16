@@ -22,6 +22,7 @@ export function buttonClasses(variant: ButtonVariant = 'primary', size: 'md' | '
   return cx(styles.button, styles[variant], styles[size], fullWidth && styles.full);
 }
 
+/** Bouton du design system : variante, taille, icône et état de chargement. */
 export function Button({
   variant = 'primary',
   size = 'md',

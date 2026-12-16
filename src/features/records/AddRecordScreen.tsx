@@ -23,6 +23,7 @@ function initialVariant(exercise: Exercise | null, name: string | null): Variant
   return found ?? getDefaultVariant(exercise.variants);
 }
 
+/** Saisie manuelle d'un record (exercice, variante, reps, charge, RPE, date). */
 export function AddRecordScreen() {
   const [params] = useSearchParams();
   const navigate = useNavigate();

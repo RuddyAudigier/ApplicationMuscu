@@ -103,6 +103,7 @@ export interface IconProps {
   className?: string;
 }
 
+/** Icône SVG ; décorative sans `label`, annoncée sinon. */
 export function Icon({ name, size = 24, label, className }: IconProps) {
   const a11y = label
     ? { role: 'img' as const, 'aria-label': label }

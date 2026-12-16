@@ -23,6 +23,7 @@ export const SUPABASE_QUEUE_KEYS: QueueKeys = keysOf(OFFLINE_QUEUE_KEY);
 /** File de démo (mock), préfixée : une réinitialisation mock ne touche jamais la vraie file. */
 export const MOCK_QUEUE_KEYS: QueueKeys = keysOf(`mock:${OFFLINE_QUEUE_KEY}`);
 
+/** Clés de stockage de la file hors ligne : séparées entre mock et Supabase. */
 export const queueKeysFor = (kind: DataBackend['kind']): QueueKeys => (kind === 'mock' ? MOCK_QUEUE_KEYS : SUPABASE_QUEUE_KEYS);
 
 /**

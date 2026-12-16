@@ -23,6 +23,7 @@ const NAV_HIDDEN = ['/workout', '/report'];
 const NAV_CLEARANCE =
   'calc(var(--bottom-nav-height) + var(--bottom-nav-gap) * 2 + var(--safe-bottom))';
 
+/** Gabarit commun aux écrans : barre de navigation, rappels, file hors ligne, retour Android et glisser entre onglets. */
 export function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();

@@ -13,6 +13,7 @@ let chain: Promise<unknown> = Promise.resolve();
 /** Une écriture a expiré : elle peut encore aboutir plus tard, le cache n'est plus fiable avant relecture. */
 let stale = false;
 
+/** Résultat de `p`, ou `undefined` si `ms` passe avant. */
 const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T | undefined> =>
   new Promise((resolve, reject) => {
     const timer = setTimeout(() => {

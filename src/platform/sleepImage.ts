@@ -19,6 +19,7 @@ const AXIS_TICKS = [
   { at: 0, label: '20 h' }, { at: 240, label: '0 h' }, { at: 480, label: '4 h' }, { at: 720, label: '8 h' }, { at: 960, label: '12 h' },
 ];
 
+/** Dessine (ou mesure) l'image du bilan sommeil ; renvoie sa hauteur totale. */
 function paint(p: Painter, m: SleepImageModel): number {
   let y = PAD_TOP;
   const right = W - PAD_X;

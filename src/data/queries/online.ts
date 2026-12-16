@@ -10,6 +10,7 @@ export const onlineOnly = {
   networkMode: 'always',
 } as const;
 
+/** Enveloppe une écriture : hors ligne, elle échoue tout de suite en `NetworkError` au lieu d'attendre. */
 export function requireOnline<A, R>(run: (vars: A) => Promise<R>): (vars: A) => Promise<R> {
   return (vars) => {
     if (typeof navigator !== 'undefined' && !navigator.onLine) return Promise.reject(new NetworkError(OFFLINE_SAVE_MESSAGE));

@@ -24,6 +24,7 @@ export const MANUAL_SESSION = 'Ajout manuel';
 /** Noms qui ne désignent pas une vraie séance (saisies manuelles, imports). */
 const NOT_A_SESSION = new Set([MANUAL_SESSION, 'Hors séance', 'Import CSV', '']);
 
+/** Nom le plus fréquent (le premier rencontré en cas d'égalité) ; `null` si liste vide. */
 function mostFrequent(names: string[]): string | null {
   const counts = new Map<string, number>();
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);

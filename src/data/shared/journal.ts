@@ -77,6 +77,7 @@ export const journalSchema = z.object({
     }))),
 });
 
+/** Journal validé et migré depuis le JSON stocké ; `null` si illisible. */
 export function parseJournal(raw: unknown): Journal | null {
   const parsed = journalSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;

@@ -8,6 +8,7 @@ import { task, type MockContext } from './db';
 const byDateDesc = (a: Performance, b: Performance): number =>
   b.performanceDate.localeCompare(a.performanceDate) || (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
 
+/** Performances (séries) de la base mock, mêmes validations et tri que Supabase. */
 export function createMockPerformancesRepo(ctx: MockContext): PerformancesRepo {
   return {
     list: () => task(() => parseRows(ctx.read().performances, mapPerformanceRow, 'performances').sort(byDateDesc)),

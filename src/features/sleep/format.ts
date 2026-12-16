@@ -53,6 +53,7 @@ export function statLines(s: SleepStats, prev: SleepStats | null = null): { labe
   return out;
 }
 
+/** Lignes du graphique des nuits pour l'image du bilan. */
 export function barRows(bars: NightBar[]): SleepImageModel['bars'] {
   return bars.map((b) => ({
     label: dayShort(b.date),
@@ -62,11 +63,12 @@ export function barRows(bars: NightBar[]): SleepImageModel['bars'] {
   }));
 }
 
+/** Contenu de l'image du bilan sommeil. */
 export function sleepImageModel(
   period: SleepPeriod, s: SleepStats, prev: SleepStats | null, bars: NightBar[], advice: string,
 ): SleepImageModel {
   return {
-    title: 'Sommeil A + B',
+    title: `Sommeil · semaine${period.cycle ? ` ${period.cycle}` : ''}`,
     dateLine: `${isoToShortFr(period.start)} → ${isoToShortFr(period.end)}`,
     stats: statTiles(s).slice(0, 3),
     lines: statLines(s, prev),
@@ -75,4 +77,5 @@ export function sleepImageModel(
   };
 }
 
+/** Nom du PNG du bilan sommeil. */
 export const sleepFileName = (p: SleepPeriod): string => `sommeil-${p.start}-${p.end}.png`;

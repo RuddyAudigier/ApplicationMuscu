@@ -76,6 +76,7 @@ const emptySerie = (variantKey: string): SerieEntry => ({
   variantKey, reps: '', kg: '', rpe: DEFAULT_RPE, target: null, validated: false, validatedAt: null,
 });
 
+/** Exercice de séance avec `series` séries vides sur la variante par défaut. */
 const buildExercise = (exerciseId: Id, name: string, series: number, exercise: Exercise | undefined): WorkoutExercise => ({
   exerciseId,
   name,
@@ -96,6 +97,7 @@ export function resolveVariant(exercise: Exercise | undefined, key: string): { v
   return found ? { variantId: found.id, variantName: found.name } : { variantId: null, variantName: key };
 }
 
+/** Nouvelle séance en cours depuis une séance du programme : exercices, échauffement et supersets. */
 export function startWorkout(
   session: Session,
   exercises: Exercise[],
@@ -126,6 +128,7 @@ export function canValidate(s: SerieEntry): boolean {
   return reps !== null && reps >= 1 && parseWeight(s.kg) !== null && parseRpe(s.rpe) !== null;
 }
 
+/** Applique `fn` à l'exercice `ex` ; même objet rendu si rien ne change. */
 function updateExercise(
   state: WorkoutState,
   ex: number,
@@ -138,6 +141,7 @@ function updateExercise(
   return { ...state, exercises: state.exercises.map((e, i) => (i === ex ? next : e)) };
 }
 
+/** Applique `fn` à la série `serie` de l'exercice `ex` ; même objet rendu si rien ne change. */
 function updateSerie(
   state: WorkoutState,
   ex: number,
@@ -176,6 +180,7 @@ function followVariant(state: WorkoutState, ex: number, serie: number, key: stri
   });
 }
 
+/** Toutes les modifications de la séance en cours (saisie, validation, séries, exercices, échauffement). */
 export function workoutReducer(state: WorkoutState, action: WorkoutAction): WorkoutState {
   switch (action.type) {
     case 'setField': {

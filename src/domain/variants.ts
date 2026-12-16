@@ -9,6 +9,7 @@ const defaultVariant = (exerciseId: Id | null): Variant => ({
   id: null, exerciseId, name: DEFAULT_VARIANT, isDefault: true,
 });
 
+/** Variantes nettoyées (noms vides et doublons retirés) avec une seule par défaut ; jamais vide. */
 export function normalizeVariants(list: unknown, exerciseId: Id | null): Variant[] {
   const items: unknown[] = Array.isArray(list) ? list : [];
   const unique = new Map<string, Variant>();
@@ -39,6 +40,7 @@ export function normalizeVariants(list: unknown, exerciseId: Id | null): Variant
   return out.map((v, i) => ({ ...v, isDefault: i === defaultIndex }));
 }
 
+/** Variante par défaut de la liste (sinon la première, sinon « Classique »). */
 export function getDefaultVariant(list: Variant[]): Variant {
   return list.find((v) => v.isDefault) ?? list[0] ?? defaultVariant(null);
 }
@@ -56,6 +58,7 @@ export function sameVariant(
   return normalizeVariantName(p.variantName) === normalizeVariantName(v.name);
 }
 
+/** La performance a été faite avec cette variante (même règle que la détection de PR). */
 export function variantMatches(v: Variant, p: Pick<Performance, 'variantId' | 'variantName'>): boolean {
   return sameVariant(p, v);
 }
@@ -65,6 +68,7 @@ export function variantLabel(name: string): string {
   return normalizeVariantName(name) === normalizeVariantName(DEFAULT_VARIANT) ? 'Classique' : name;
 }
 
+/** Deux variantes portent le même nom (casse ignorée). */
 export function hasDuplicateVariantNames(list: Variant[]): boolean {
   const seen = new Set<string>();
   for (const v of list) {

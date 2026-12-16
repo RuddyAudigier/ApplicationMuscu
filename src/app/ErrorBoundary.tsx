@@ -3,6 +3,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 interface Props { children: ReactNode }
 interface State { failed: boolean }
 
+/** Attrape une erreur de rendu et affiche un écran de secours au lieu d'une page blanche. */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { failed: false };
 

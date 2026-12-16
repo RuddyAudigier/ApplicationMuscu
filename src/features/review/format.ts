@@ -17,6 +17,7 @@ export function dayMonth(iso: IsoDate): string {
 /** « Cycle A · 2 nov. → 15 nov. » */
 export const blockLabel = (b: BlockRange): string => `Cycle ${b.cycle} · ${dayMonth(b.start)} → ${dayMonth(b.end)}`;
 
+/** « Développé couché · Pause » (variante par défaut omise). */
 export const prLabel = (pr: RecentPr): string => {
   const variant = normalizeVariantName(pr.variantName) === normalizeVariantName(DEFAULT_VARIANT)
     ? ''
@@ -26,6 +27,7 @@ export const prLabel = (pr: RecentPr): string => {
 
 /** « 7,5/10 » */
 export const energyValue = (average: number): string => `${formatDecimal(average)}/10`;
+/** « 6 × 92,5 kg ». */
 export const prValue = (pr: RecentPr): string => `${String(pr.reps)} × ${formatWeight(pr.weight)} kg`;
 
 /** Écart signé « +2 », « −0,6 », « = » ; vide si une valeur manque. */
@@ -47,8 +49,10 @@ export function deltaTrend(now: number | null, before: number | null): 'up' | 'd
 const vsLabel = (now: string, before: string, delta: string): string =>
   `${now} (bloc préc. : ${before}${delta === '' ? '' : `, ${delta}`})`;
 
+/** Nom du PDF du bilan de bloc. */
 export const reviewFileName = (b: BlockRange): string => `bilan-bloc-${b.cycle}-${b.start}.pdf`;
 
+/** Contenu du PDF du bilan de bloc. */
 export function reviewPdfModel(
   block: BlockRange,
   r: BlockReview,

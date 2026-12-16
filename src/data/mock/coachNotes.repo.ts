@@ -3,6 +3,7 @@ import { ValidationError, type CoachNotesRepo } from '../ports';
 import { normalizeNotes } from '../shared/rules';
 import { task, type MockContext } from './db';
 
+/** Remarques du coach par exercice, stockées dans la base mock locale. */
 export function createMockCoachNotesRepo(ctx: MockContext): CoachNotesRepo {
   return {
     listAll: () => task(() => {

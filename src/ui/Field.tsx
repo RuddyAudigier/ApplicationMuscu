@@ -83,6 +83,7 @@ function omitAs<T extends { as?: string }>(control: T): Omit<T, 'as'> {
   return rest;
 }
 
+/** Champ libellé (input, textarea ou select) avec aide et erreur accessibles. */
 export function Field({ label, hint, error, className, id, ...control }: FieldProps) {
   return (
     <FieldShell label={label} hint={hint} error={error} className={className} id={id}>

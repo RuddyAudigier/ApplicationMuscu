@@ -23,6 +23,7 @@ const withoutRpeAndVariant = (r: PerformanceRowWrite) => ({
   weight: r.weight, series_number: r.series_number, performance_date: r.performance_date,
 });
 
+/** Performances (séries) dans Supabase : lecture paginée, ajout, correction et suppression. */
 export function createPerformancesRepo(db: Db, now: () => Date = () => new Date()): PerformancesRepo {
   return {
     /** Lecture paginée jusqu'à épuisement (D4 : PostgREST plafonne à 1000 lignes). */

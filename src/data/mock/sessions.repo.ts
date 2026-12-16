@@ -22,6 +22,7 @@ function find(db: MockDb, id: Id): MockSession {
   return s;
 }
 
+/** Séances du programme et leurs exercices, dans la base mock. */
 export function createMockSessionsRepo(ctx: MockContext): SessionsRepo {
   return {
     list: () => task(() => {

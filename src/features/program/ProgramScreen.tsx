@@ -35,6 +35,7 @@ const VISIBLE_EXERCISES = 3;
 
 type BuilderState = { session: Session | null } | null;
 
+/** Programme : séances par cycle A/B, durée et report du cycle, semaine type. */
 export function ProgramScreen() {
   const navigate = useNavigate();
   const toast = useToast();

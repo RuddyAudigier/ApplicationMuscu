@@ -1,5 +1,6 @@
 import { isNative } from './native';
 
+/** Enregistre le service worker (web seulement) ; dans l'application native, retire un ancien. */
 export function registerServiceWorker(): void {
   if (!('serviceWorker' in navigator)) return;
 

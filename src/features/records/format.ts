@@ -41,6 +41,7 @@ export function longDateFr(iso: IsoDate): string {
 /** Réexport du `cx` partagé (src/ui) pour les imports existants. */
 export { cx } from '@/ui/cx';
 
+/** « 62,5 kg ». */
 export const kg =(n: number): string => `${formatWeight(n)} kg`;
 
 

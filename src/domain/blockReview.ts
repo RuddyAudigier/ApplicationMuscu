@@ -45,6 +45,7 @@ export interface BlockReview {
   moods: { date: IsoDate; sessionName: string; mood: string }[];
 }
 
+/** Bilan d'un bloc : séances prévues, faites et manquées, PR et chiffres, comparés au bloc précédent du même cycle. */
 export function blockReview(input: {
   block: BlockRange; today: IsoDate; plan: WeekPlan | null; sessions: Session[];
   cycleState: CycleState; perfs: Performance[]; journal: Journal;

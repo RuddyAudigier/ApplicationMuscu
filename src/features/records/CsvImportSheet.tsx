@@ -15,6 +15,7 @@ interface Outcome {
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+/** Contenu texte d'un fichier choisi par l'utilisateur. */
 function readText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -39,6 +40,7 @@ interface CsvImportSheetProps {
   exercisesStatus: 'pending' | 'error' | 'success';
 }
 
+/** Import de performances depuis un fichier Excel ou CSV, avec le détail des lignes refusées. */
 export function CsvImportSheet({ open, onClose, exercises, exercisesStatus }: CsvImportSheetProps) {
   const inputId = useId();
   const addPerformances = useAddPerformances();

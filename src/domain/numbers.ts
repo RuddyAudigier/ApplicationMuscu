@@ -18,24 +18,28 @@ export function round2(n: number): number {
   return Number(n.toFixed(2));
 }
 
+/** Charge en kg (virgule acceptée), arrondie au centième ; `null` si négative ou illisible. */
 export function parseWeight(v: unknown): number | null {
   const n = toNumber(v);
   if (n === null || n < 0) return null;
   return round2(n);
 }
 
+/** Nombre de reps entier ≥ 0 ; `null` sinon. */
 export function parseReps(v: unknown): number | null {
   const n = toNumber(v);
   if (n === null || !Number.isInteger(n) || n < 0) return null;
   return n;
 }
 
+/** RPE entier de 6 à 10 ; `null` sinon. */
 export function parseRpe(v: unknown): number | null {
   const n = toNumber(v);
   if (n === null || !Number.isInteger(n) || n < 6 || n > 10) return null;
   return n;
 }
 
+/** Charge à la française (« 62,5 ») ; « - » si illisible. */
 export function formatWeight(v: unknown): string {
   const n = toNumber(v);
   if (n === null) return '-';
@@ -49,6 +53,7 @@ export function formatDecimal(v: unknown): string {
   return String(round2(n)).replace('.', ',');
 }
 
+/** Écart de charge signé (« +2,5 », « -1 ») ; « - » si illisible. */
 export function formatSignedWeight(v: unknown): string {
   const n = toNumber(v);
   if (n === null) return '-';

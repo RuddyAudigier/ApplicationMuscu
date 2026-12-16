@@ -3,6 +3,7 @@ import type { CoachNotesRepo } from '../ports';
 import { type Db, fail, isSchemaGap, must, run } from './client';
 import { normalizeNotes } from '../shared/rules';
 
+/** Remarques du coach par exercice dans Supabase. */
 export function createCoachNotesRepo(db: Db): CoachNotesRepo {
   return {
     /** Une seule requête pour toutes les notes (pas de N+1). */

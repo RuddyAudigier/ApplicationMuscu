@@ -19,7 +19,7 @@ interface Open { kind: EntryKind; initial: EntryValue; origin: EntryOrigin | nul
 
 /**
  * Accueil : saisie de la nuit (formulaire tant que la nuit d'aujourd'hui manque), nuits oubliées,
- * sieste, accès à l'écran Sommeil et bilan A + B mis en avant au retour en A.
+ * sieste, accès à l'écran Sommeil et bilan de la semaine passée mis en avant en début de semaine.
  */
 export function SleepHomeCard({ today, cycleState }: { today: IsoDate; cycleState: CycleState | null }) {
   const journal = useJournal();
@@ -29,7 +29,7 @@ export function SleepHomeCard({ today, cycleState }: { today: IsoDate; cycleStat
   const preset = defaultNight(sleep);
   const tonight = sleep[today];
   const missing = missingNights(sleep, today);
-  const fresh = cycleState ? freshSleepPeriod(cycleState, today) : null;
+  const fresh = freshSleepPeriod(cycleState, today);
   const nightValue = (date: IsoDate): EntryValue => {
     const n = sleep[date];
     return { date, from: n?.bed ?? preset.bed, to: n?.wake ?? preset.wake };
@@ -94,8 +94,8 @@ export function SleepHomeCard({ today, cycleState }: { today: IsoDate; cycleStat
       {fresh && (
         <Link to={`/sommeil/bilan?debut=${fresh.start}`} className={styles.freshReview}>
           <span className={styles.freshTitles}>
-            <span className={styles.freshKicker}>Retour en A · {periodLabel(fresh)}</span>
-            <span className={styles.freshName}>Bilan sommeil A + B prêt</span>
+            <span className={styles.freshKicker}>{periodLabel(fresh)}</span>
+            <span className={styles.freshName}>Bilan sommeil de la semaine prêt</span>
           </span>
           <Icon name="chevron" size={18} />
         </Link>

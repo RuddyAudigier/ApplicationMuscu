@@ -10,6 +10,7 @@ export interface ProgressBarProps {
   className?: string;
 }
 
+/** Barre de progression accessible. */
 export function ProgressBar({
   label,
   value,

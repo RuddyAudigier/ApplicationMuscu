@@ -70,6 +70,7 @@ export interface Journal {
   supersets: Record<Id, SupersetPair[]>;
 }
 
+/** Journal vide, toutes rubriques présentes. */
 export const emptyJournal = (): Journal => ({
   logs: [], blockNotes: {}, warmups: { catalog: [], bySession: {}, routines: {} }, setups: {}, coachNotes: {}, sleep: {}, naps: {}, supersets: {},
 });

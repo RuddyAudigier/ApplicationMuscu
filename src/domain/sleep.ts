@@ -1,8 +1,8 @@
-import { recentBlocks } from './blockReview';
+import { cycleOn } from './cycles';
 import { isoToShortFr } from './dates';
 import type { Journal } from './journal';
-import type { CycleState, IsoDate } from './model';
-import { addDays, weekdayOf } from './planning';
+import type { CycleId, CycleState, IsoDate } from './model';
+import { addDays, mondayOf, weekdayOf } from './planning';
 
 /** Nuit : heures « HH:MM » ; la clé dans le journal est la date du réveil. */
 export interface Night { bed: string; wake: string }
@@ -108,6 +108,7 @@ export function setNight(j: Journal, date: IsoDate, night: Night, today: IsoDate
   return purge({ ...j, sleep }, today);
 }
 
+/** Journal sans la nuit du `date`. */
 export function deleteNight(j: Journal, date: IsoDate): Journal {
   return { ...j, sleep: without(j.sleep, date) };
 }
@@ -138,6 +139,7 @@ export function setNap(
   return purge({ ...j, naps }, today);
 }
 
+/** Journal sans la sieste n° `index` du `date`. */
 export function deleteNap(j: Journal, date: IsoDate, index: number): Journal {
   const naps = { ...j.naps };
   const rest = (naps[date] ?? []).filter((_, i) => i !== index);
@@ -213,6 +215,7 @@ export interface SleepStats {
   avgTotal: number | null;
 }
 
+/** Statistiques de sommeil du `start` au `end` (sans dépasser `today`) : durées, horaires, régularité, siestes. */
 export function sleepStats(
   sleep: Record<IsoDate, Night>, naps: Record<IsoDate, Nap[]>, start: IsoDate, end: IsoDate, today: IsoDate,
 ): SleepStats {
@@ -266,32 +269,31 @@ export function sleepStats(
   };
 }
 
-/** Période du bilan sommeil : un bloc A puis le bloc B qui le suit. */
-export interface SleepPeriod { start: IsoDate; end: IsoDate; inProgress: boolean }
+/**
+ * Période du bilan sommeil : une semaine, du lundi au dimanche. Les blocs changent le lundi :
+ * `cycle` = bloc (A ou B) de la semaine, `null` sans état de cycle.
+ */
+export interface SleepPeriod { start: IsoDate; end: IsoDate; inProgress: boolean; cycle: CycleId | null }
 
-/** Périodes A + B, la plus récente d'abord (en cours comprise), `count` au total. */
-export function sleepPeriods(state: CycleState, today: IsoDate, count = 4): SleepPeriod[] {
-  const blocks = recentBlocks(state, today, count * 2 + 2);
-  const out: SleepPeriod[] = [];
-  blocks.forEach((b, i) => {
-    if (b.cycle !== 'A' || out.length >= count) return;
-    const next = i > 0 ? blocks[i - 1] : undefined;
-    // Bloc A en cours : le B qui suit n'a pas commencé, sa durée est la durée générale.
-    const end = next ? next.end : addDays(b.end, state.lengthDays);
-    out.push({ start: b.start, end, inProgress: end >= today });
+/** Semaines du bilan sommeil, la plus récente d'abord (en cours comprise), `count` au total. */
+export function sleepPeriods(state: CycleState | null, today: IsoDate, count = 8): SleepPeriod[] {
+  const monday = mondayOf(today);
+  return Array.from({ length: count }, (_, k) => {
+    const start = addDays(monday, -7 * k);
+    const end = addDays(start, 6);
+    return { start, end, inProgress: end >= today, cycle: state ? cycleOn(state, start) : null };
   });
-  return out;
 }
 
-/** Retour en A depuis 3 jours au plus : la période A + B qui vient de finir (sinon `null`). */
-export function freshSleepPeriod(state: CycleState, today: IsoDate): SleepPeriod | null {
-  const [cur] = recentBlocks(state, today, 1);
-  if (!cur || cur.cycle !== 'A' || today > addDays(cur.start, 2)) return null;
-  return sleepPeriods(state, today).find((p) => !p.inProgress) ?? null;
+/** Début de semaine (lundi à mercredi) : la semaine qui vient de finir, à envoyer (sinon `null`). */
+export function freshSleepPeriod(state: CycleState | null, today: IsoDate): SleepPeriod | null {
+  if (weekdayOf(today) > 2) return null;
+  return sleepPeriods(state, today, 2)[1] ?? null;
 }
 
+/** « Semaine A · 07/12 → 13/12 » (sans lettre hors cycle). */
 export function periodLabel(p: SleepPeriod): string {
-  return `A + B · ${isoToShortFr(p.start)} → ${isoToShortFr(p.end)}`;
+  return `Semaine${p.cycle ? ` ${p.cycle}` : ''} · ${isoToShortFr(p.start)} → ${isoToShortFr(p.end)}`;
 }
 
 const sign = (m: number): string => (m >= 0 ? '+' : '−');
@@ -347,6 +349,7 @@ export interface NightBar {
   napMinutes: number;
 }
 
+/** Une barre par jour du `start` au `end` : position sur l'axe de la nuit, durée, teinte et siestes. */
 export function nightBars(
   sleep: Record<IsoDate, Night>, naps: Record<IsoDate, Nap[]>, start: IsoDate, end: IsoDate,
 ): NightBar[] {

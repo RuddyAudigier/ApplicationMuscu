@@ -4,6 +4,7 @@ import { mapAdviceRow } from './mappers';
 
 const SINGLETON_ID = 1;
 
+/** Conseils généraux du coach dans Supabase (ligne unique). */
 export function createAdviceRepo(db: Db): AdviceRepo {
   return {
     async get() {

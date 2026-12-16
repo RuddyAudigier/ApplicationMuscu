@@ -47,6 +47,7 @@ export function exerciseFooter(perfs: Performance[]): { sessions: number; bestE1
   return { sessions: new Set(perfs.map((p) => p.performanceDate)).size, bestE1rm: best > 0 ? roundE1rm(best) : null };
 }
 
+/** Chiffres globaux : séries, tonnage, reps et exercices distincts. */
 export function globalStats(perfs: Performance[]): { series: number; tonnage: number; reps: number; exercises: number } {
   return {
     series: perfs.length,

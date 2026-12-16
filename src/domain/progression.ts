@@ -39,6 +39,7 @@ export function pickVariant(options: VariantOption[], selected?: string): string
 
 interface Row { date: IsoDate; reps: number; weight: number; created: number }
 
+/** Séries d'un exercice et d'une variante, avec leur 1RM estimé. */
 function rowsFor(perfs: Performance[], exerciseId: Id, variantKey: string): Row[] {
   const rows: Row[] = [];
   for (const p of perfs) {
@@ -53,6 +54,7 @@ function rowsFor(perfs: Performance[], exerciseId: Id, variantKey: string): Row[
   return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created));
 }
 
+/** Un point par jour : meilleur 1RM estimé, charge max et volume. */
 function buildPoints(rows: Row[]): DayPoint[] {
   const byDate = new Map<IsoDate, DayPoint>();
   for (const r of rows) {
@@ -70,6 +72,7 @@ function buildPoints(rows: Row[]): DayPoint[] {
   return Array.from(byDate.values());
 }
 
+/** Chiffres de la courbe : maximums, volume total, séances et progression du 1RM. */
 function buildStats(points: DayPoint[]): ProgressStats {
   const first = points[0];
   if (!first) return { maxWeight: 0, maxE1rm: 0, totalVolume: 0, sessions: 0, deltaE1rm: null };
@@ -84,6 +87,7 @@ function buildStats(points: DayPoint[]): ProgressStats {
   };
 }
 
+/** Grille reps × dates de la meilleure charge de chaque jour. */
 function buildGrid(rows: Row[]): RepGrid {
   const dates = [...new Set(rows.map((r) => r.date))].sort();
   const cellMap = new Map<string, number>();

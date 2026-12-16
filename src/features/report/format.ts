@@ -121,6 +121,7 @@ export function reportFileName(r: Pick<Report, 'title' | 'date'>): string {
   return `compte-rendu-${seance}-${date}.pdf`;
 }
 
+/** Contenu du PDF du compte rendu de séance. */
 export function reportPdfModel(r: Report, generatedAt: Date = new Date()): PdfReportModel {
   const meta = [
     r.cycle ? `Cycle ${r.cycle}` : 'Hors cycle',

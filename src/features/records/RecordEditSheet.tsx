@@ -28,6 +28,7 @@ export function RecordEditSheet({ perf, exercise, onClose }: RecordEditSheetProp
   );
 }
 
+/** Formulaire du record : correction de la série qui le porte, ou sa suppression après confirmation. */
 function RecordForm({ perf, exercise, onClose }: { perf: Performance; exercise: Exercise; onClose: () => void }) {
   const toast = useToast();
   const confirm = useConfirm();

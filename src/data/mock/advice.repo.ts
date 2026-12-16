@@ -1,6 +1,7 @@
 import type { AdviceRepo } from '../ports';
 import { task, type MockContext } from './db';
 
+/** Conseils généraux du coach, stockés dans la base mock locale. */
 export function createMockAdviceRepo(ctx: MockContext): AdviceRepo {
   return {
     get: () => task(() => {

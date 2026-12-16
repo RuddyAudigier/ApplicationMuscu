@@ -19,6 +19,7 @@ export const weekPlanSchema = z.object({
   ])).catch([]),
 });
 
+/** Semaine type validée depuis le JSON stocké ; `null` si illisible. */
 export function parseWeekPlan(raw: unknown): WeekPlan | null {
   const parsed = weekPlanSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;

@@ -4,11 +4,13 @@ import { useBackend } from '../context';
 import { queryKeys } from './keys';
 import { onlineOnly, requireOnline } from './online';
 
+/** Conseils généraux du coach (`null` tant qu'aucun n'est enregistré). */
 export function useAdvice(): UseQueryResult<GeneralAdvice | null> {
   const { advice } = useBackend();
   return useQuery({ queryKey: queryKeys.advice, queryFn: () => advice.get() });
 }
 
+/** Enregistre les conseils généraux du coach puis relit le cache. */
 export function useSaveAdvice(): UseMutationResult<void, Error, GeneralAdvice> {
   const { advice } = useBackend();
   const client = useQueryClient();

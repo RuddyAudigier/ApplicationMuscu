@@ -8,6 +8,7 @@ import { NetworkError } from '../ports';
 import { queryKeys } from './keys';
 import { requireOnline } from './online';
 
+/** Toutes les performances (séries enregistrées), les plus récentes d'abord. */
 export function usePerformances(): UseQueryResult<Performance[]> {
   const { performances } = useBackend();
   return useQuery({ queryKey: queryKeys.performances, queryFn: () => performances.list() });

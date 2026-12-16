@@ -22,6 +22,7 @@ export interface ToastProps {
 
 const icons: Record<ToastKind, IconName> = { info: 'info', success: 'check', error: 'x' };
 
+/** Message temporaire (info, succès, erreur). */
 export function Toast({ message, kind = 'info', onDismiss }: ToastProps) {
   return (
     <div className={cx(styles.toast, styles[kind])}>
@@ -124,6 +125,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Affiche des messages temporaires (dans un `UiProvider`). */
 export function useToast(): ToastApi {
   const api = useContext(ToastContext);
   if (!api) throw new Error('useToast doit être utilisé dans un UiProvider');

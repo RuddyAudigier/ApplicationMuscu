@@ -13,6 +13,7 @@ export const storedCycleFields = {
 
 interface StoredCycle { weeks?: number | null; lengthDays?: number | null; extraDays?: number | null }
 
+/** Durée du bloc et report lus depuis une ligne stockée, ancien format en semaines compris. */
 export function cycleLengths(r: StoredCycle): Pick<CycleState, 'lengthDays' | 'extraDays'> {
   // Le report est un multiple de 7 ; une ancienne valeur quelconque est arrondie au-dessus (le changement de cycle n'avance jamais).
   if (r.lengthDays != null) return { lengthDays: r.lengthDays, extraDays: Math.ceil((r.extraDays ?? 0) / 7) * 7 };

@@ -21,6 +21,7 @@ export interface NumberFieldProps {
 /** Chiffres avec séparateur décimal point ou virgule. */
 const DECIMAL_PATTERN = '[0-9]*[.,]?[0-9]*';
 
+/** Champ numérique avec boutons − / +. */
 export function NumberField({
   label,
   value,

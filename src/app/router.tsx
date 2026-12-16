@@ -32,6 +32,8 @@ export const routes: RouteObject[] = [
   },
 ];
 
+/** Routeur de l'application (historique du navigateur). */
 export const createAppRouter = () => createBrowserRouter(routes);
+/** Routeur en mémoire pour les tests, ouvert sur `initialEntries`. */
 export const createTestRouter = (initialEntries: string[]) =>
   createMemoryRouter(routes, { initialEntries });
