@@ -1,0 +1,59 @@
+import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router';
+import {
+  ForgotPasswordScreen,
+  LoginScreen,
+  PublicOnly,
+  RequireAuth,
+  ResetPasswordScreen,
+  SignupScreen,
+} from '@/features/auth';
+import { DocsScreen, PrivacyScreen } from '@/features/docs';
+import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
+import { HomeScreen } from '@/features/home';
+import { ProgramScreen, SessionViewScreen } from '@/features/program';
+import { AddRecordScreen, RecordsScreen } from '@/features/records';
+import { ReportScreen } from '@/features/report';
+import { ReviewScreen } from '@/features/review';
+import { SettingsScreen } from '@/features/settings';
+import { SleepReviewScreen, SleepScreen } from '@/features/sleep';
+import { WorkoutScreen } from '@/features/workout';
+import { Layout } from './Layout';
+
+export const routes: RouteObject[] = [
+  // Pages publiques : compte et documentation.
+  { path: '/connexion', element: <PublicOnly><LoginScreen /></PublicOnly> },
+  { path: '/inscription', element: <PublicOnly><SignupScreen /></PublicOnly> },
+  { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
+  { path: '/nouveau-mot-de-passe', element: <RequireAuth><ResetPasswordScreen /></RequireAuth> },
+  { path: '/docs', element: <DocsScreen /> },
+  { path: '/confidentialite', element: <PrivacyScreen /> },
+  {
+    element: (
+      <RequireAuth>
+        <Layout />
+      </RequireAuth>
+    ),
+    children: [
+      { path: '/', element: <HomeScreen /> },
+      { path: '/program', element: <ProgramScreen /> },
+      { path: '/program/:sessionId', element: <SessionViewScreen /> },
+      { path: '/workout', element: <WorkoutScreen /> },
+      { path: '/report', element: <ReportScreen /> },
+      { path: '/bilan', element: <ReviewScreen /> },
+      { path: '/sommeil', element: <SleepScreen /> },
+      { path: '/sommeil/bilan', element: <SleepReviewScreen /> },
+      { path: '/records/add', element: <AddRecordScreen /> },
+      { path: '/records/:exerciseId?', element: <RecordsScreen /> },
+      { path: '/exercises', element: <ExercisesScreen /> },
+      { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
+      { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
+      { path: '/settings', element: <SettingsScreen /> },
+    ],
+  },
+];
+
+/** Routeur de l'application (historique du navigateur). */
+export const createAppRouter = () => createBrowserRouter(routes);
+/** Routeur en mémoire pour les tests, ouvert sur `initialEntries`. */
+export const createTestRouter = (initialEntries: string[]) =>
+  createMemoryRouter(routes, { initialEntries });

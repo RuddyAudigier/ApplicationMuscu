@@ -18,3 +18,16 @@ android/build/
 *.log
 .DS_Store
 Thumbs.db
+
+# Agent scratch
+.superpowers/
+
+# Agent worktrees
+.claude/
+
+# Playwright
+test-results/
+playwright-report/
+
+# APK signés générés par Android Studio
+android/app/release/
