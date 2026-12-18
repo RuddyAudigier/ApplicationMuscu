@@ -60,7 +60,7 @@ export function buildDemoAthleteSeed(genId: (prefix: string) => Id, createdAt: I
       for (let n = 1; n <= 3; n += 1) {
         performances.push({
           id: genId('perf'), exercise_id: idOf(l.name), exercise_name: l.name, session_name: session.name,
-          reps: l.reps - (n === 3 ? 1 : 0), weight, rpe: 8 + (n - 1) * 0.5,
+          reps: l.reps - (n - 1), weight: weight - (n === 3 ? l.step : 0), rpe: 7 + n,
           variant_id: exercises.find((e) => e.name === l.name)?.variants[0]?.id ?? null,
           variant_name: DEFAULT_VARIANT, series_number: n, performance_date: date, created_at: `${date}T18:${String(10 + n)}:00.000Z`,
         });

@@ -152,6 +152,13 @@
   margin-top: var(--space-4);
 }
 
+/* Texte saisi par l'athlète, lu par son coach : libellé au-dessus du texte. */
+.readOnly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 /* Échauffement (lecture seule) */
 .warmup {
   display: flex;

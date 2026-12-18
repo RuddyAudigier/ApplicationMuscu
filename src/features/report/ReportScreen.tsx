@@ -94,7 +94,7 @@ type Sending = 'image' | 'pdf' | null;
 function ReadOnlyText({ label, text }: { label: string; text: string }) {
   if (text.trim() === '') return null;
   return (
-    <div className={styles.setup}>
+    <div className={styles.readOnly}>
       <span className={styles.setupLabel}>{label}</span>
       <NoteLines text={text} />
     </div>
