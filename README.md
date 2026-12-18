@@ -174,7 +174,7 @@ Chaque athlète a son compte (Supabase Auth, e-mail + mot de passe) et ne voit q
 ### Passer une base existante en multi-comptes
 
 1. Supabase > **Authentication** : fournisseur Email activé, **Confirm email** activé, longueur du code (**Email OTP Length**) à 6.
-2. **Authentication > Email Templates** : dans « Confirm signup » et « Reset password », remplacer le lien par le code `{{ .Token }}` (modèles prêts dans [`docs/MULTI_UTILISATEURS.md`](docs/MULTI_UTILISATEURS.md)).
+2. **Authentication > Email Templates** : dans « Confirm signup » et « Reset password », remplacer le lien par le code `{{ .Token }}` (modèles prêts dans [`docs/emails/`](docs/emails/)).
 3. Créer son compte, puis exécuter `scripts/sql/2026-12-18_multi_utilisateurs.sql` **après y avoir mis son e-mail** : les données existantes sont rattachées à ce compte.
 4. Republier l’app (web et APK) : l’ancienne version sans connexion ne voit plus rien.
 

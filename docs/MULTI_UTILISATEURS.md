@@ -22,7 +22,7 @@ Légende : `[x]` fait, `[ ]` à faire. Les étapes 2 et 3 sont **dans l'ordre**.
 ## 2. À faire une fois dans Supabase (toi)
 
 - [ ] **Authentication > Providers > Email** : activé, **Confirm email** activé, **Email OTP Length** = 6.
-- [ ] **Authentication > Email Templates** : remplacer les deux modèles ci-dessous (le lien devient un code). Sans ça, les e-mails contiennent un lien inutilisable et pas de code.
+- [x] **Authentication > Email Templates** : remplacer les deux modèles ci-dessous (le lien devient un code). Sans ça, les e-mails contiennent un lien inutilisable et pas de code.
 - [x] **Créer ton compte** (page Créer un compte, ou Authentication > Users > Add user avec « Auto Confirm »).
 - [x] Dans `2026-12-18_multi_utilisateurs.sql`, remplacer `ton.email@exemple.com` par ton e-mail, puis l'exécuter dans **SQL Editor**. Tes données existantes sont rattachées à ton compte.
 - [x] Vérifier : connecté, tout s'affiche ; la clé anon seule ne lit plus rien.
@@ -30,27 +30,16 @@ Légende : `[x]` fait, `[ ]` à faire. Les étapes 2 et 3 sont **dans l'ordre**.
 - [ ] **E-mails** : le service d'e-mail intégré de Supabase est limité à quelques messages par heure. Configurer un SMTP (Brevo, Resend…) dans **Authentication > SMTP Settings** avant d'inviter du monde.
 - [ ] Plan Supabase : le plan gratuit met le projet en pause après une semaine sans activité. Prévoir le plan payant si des athlètes en dépendent.
 
-### Modèles d'e-mail (Authentication > Email Templates)
+### Modèles d'e-mail (Authentication > Emails > Templates)
 
-**Confirm signup** — Objet : `Ton code MyMuscle`
+Modèles noir et citron prêts à coller (HTML compatible Gmail / Outlook, styles en ligne, sans image externe) :
 
-```html
-<h2>Bienvenue sur MyMuscle</h2>
-<p>Voici ton code pour activer ton compte :</p>
-<p style="font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
-<p>Saisis-le dans l'application. Il est valable 1 heure.</p>
-<p>Tu n'as pas créé de compte ? Ignore cet e-mail.</p>
-```
+| Modèle Supabase | Objet | Corps (Message body) |
+| --- | --- | --- |
+| Confirm signup | `Ton code MyMuscle : {{ .Token }}` | [`docs/emails/confirm-signup.html`](emails/confirm-signup.html) |
+| Reset password | `Ton code MyMuscle pour changer de mot de passe` | [`docs/emails/reset-password.html`](emails/reset-password.html) |
 
-**Reset password** — Objet : `Ton code pour changer de mot de passe`
-
-```html
-<h2>Mot de passe oublié</h2>
-<p>Voici ton code pour choisir un nouveau mot de passe :</p>
-<p style="font-size:32px;font-weight:bold;letter-spacing:8px">{{ .Token }}</p>
-<p>Saisis-le dans l'application avec ton nouveau mot de passe. Il est valable 1 heure.</p>
-<p>Tu n'as rien demandé ? Ignore cet e-mail : ton mot de passe ne change pas.</p>
-```
+Coller **tout** le fichier à la place du contenu existant. `{{ .Token }}` est le code ; `{{ .Data.name }}` le prénom saisi à l'inscription (« Salut, » s'il manque).
 
 ## 3. À faire pour l'application installée (Android)
 
