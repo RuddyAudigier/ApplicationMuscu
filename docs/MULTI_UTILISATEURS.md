@@ -26,9 +26,9 @@ Légende : `[x]` fait, `[ ]` à faire. Les étapes 2 et 3 sont **dans l'ordre**.
 - [x] **Créer ton compte** (page Créer un compte, ou Authentication > Users > Add user avec « Auto Confirm »).
 - [x] Dans `2026-12-18_multi_utilisateurs.sql`, remplacer `ton.email@exemple.com` par ton e-mail, puis l'exécuter dans **SQL Editor**. Tes données existantes sont rattachées à ton compte.
 - [x] Vérifier : connecté, tout s'affiche ; la clé anon seule ne lit plus rien.
-- [ ] Vérifier qu'un **second compte de test** voit une app vide.
+- [x] Vérifier qu'un **second compte de test** voit une app vide.
 - [x] **E-mails** : le service d'e-mail intégré de Supabase est limité à quelques messages par heure. Configurer un SMTP dans **Authentication > Emails > SMTP Settings** avant d'inviter du monde (voir [Configurer le SMTP](#configurer-le-smtp) ci-dessous).
-- [ ] Plan Supabase : le plan gratuit met le projet en pause après une semaine sans activité. Prévoir le plan payant si des athlètes en dépendent.
+- [x] Plan Supabase : le plan gratuit met le projet en pause après une semaine sans activité. Prévoir le plan payant si des athlètes en dépendent. Décidé : plan gratuit, l'app est utilisée chaque semaine.
 
 ### Configurer le SMTP
 
@@ -77,7 +77,7 @@ Coller **tout** le fichier à la place du contenu existant. `{{ .Token }}` est l
 - [x] **Supprimer mon compte** (RGPD) : Réglages, confirmation en tapant « SUPPRIMER ». **Jouer `scripts/sql/2026-12-18_suppression_compte.sql`** dans SQL Editor, sinon le bouton répond « fonction pas encore installée ».
 - [x] **Exporter mes données** : Réglages > Données, fichier JSON.
 - [x] **Confidentialité** : page `/confidentialite`, case obligatoire à l'inscription (date enregistrée sur le compte).
-- [ ] Facultatif : `VITE_CONTACT_EMAIL` (e-mail de contact affiché dans la politique) dans `.env.local` avant de construire l'APK.
+- [x] `VITE_CONTACT_EMAIL` (e-mail de contact affiché dans la politique) dans `.env.local` avant de construire l'APK.
 - [ ] **Intégrité entre comptes** : la RLS vérifie le propriétaire de chaque ligne, mais pas qu'une série référence un exercice du même compte. Ajouter des contraintes (clés étrangères composites `(id, user_id)`) ou des déclencheurs.
 - [ ] **Installation neuve** : `reset_complet.sql` reste mono-utilisateur (il injecte un historique personnel). Écrire un schéma d'installation multi-comptes sans données.
 - [ ] Connexion **Google** (OAuth), optionnelle.
