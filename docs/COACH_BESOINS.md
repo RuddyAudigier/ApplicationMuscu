@@ -22,29 +22,29 @@ Elles changent la taille du projet. Commence par celles-ci.
 - [ ] ⭐ L'athlète. Le coach **lit et commente**, il propose des changements par écrit, l'athlète les applique.
 - [ ] Le coach modifie **directement** le programme de l'athlète. ⚠ Projet 3 à 4 fois plus gros : écriture chez l'athlète, conflits avec la file hors ligne.
 - [ ] Le coach fixe seulement les **cibles de PR** de la prochaine séance (« Squat : tente 6 × 95 »), l'athlète garde le reste.
-- [x] **Les deux** peuvent modifier le programme (décidé le 18/12/2026 : le plus simple et modulable pour l'utilisateur).
+- [x] **Les deux** peuvent modifier le programme (décidé le 18/12/2026 : le plus simple et modulable pour l'utilisateur) mais il ne cible pas les prs (marque ça dans un fichier futur fonctionnalité peut-être).
 
 > Faisable sans gros risque : seules les séries passent par la file hors ligne ; le programme (séances, exercices, variantes) s'enregistre déjà en ligne, ligne par ligne. Conflit possible = « le dernier qui enregistre gagne » sur une même séance. Les remarques du coach par variante, aujourd'hui dans le bloc `journal`, doivent passer dans une table à part.
 
 ### A2. Le coach est-il aussi athlète dans le même compte ?
 
-- [ ] ⭐ Oui : un seul compte, un onglet ou un bouton « Coach » en plus.
+- [x] ⭐ Oui : un seul compte, un onglet ou un bouton « Coach » en plus. Commentaire : peut-être pas qu'un onglet à voir comment on gère tout ça analyse pour voir je veux pas une application avec un onglet surchargé
 - [ ] Non : un compte séparé pour coacher.
 
 > 
 
 ### A3. Comment l'athlète apprend-il qu'il est invité ?
 
-- [ ] ⭐ Dans l'app, à la prochaine ouverture (carte sur l'Accueil). Zéro infrastructure.
+- [x] ⭐ Dans l'app, à la prochaine ouverture (carte sur l'Accueil). Zéro infrastructure.
 - [ ] Dans l'app **et** par e-mail (Gmail `mymuscle2@gmail.com`, partagé avec les codes de connexion, ~500 envois/jour).
-- [ ] Le coach donne un **code d'invitation** (par WhatsApp), l'athlète le tape dans l'app.
+- [x] Le coach donne un **code d'invitation** (par WhatsApp), l'athlète le tape dans l'app.
 
-> 
+> Les 2 peuvent être bien privelegie le premieron verra pour le 2e rajoute le dans les futurs fonctionalités
 
 ### A4. Que voit le coach ?
 
 - [ ] ⭐ L'entraînement (séances, comptes rendus, énergie, ressentis, records, bilans) ; **sommeil et siestes seulement si l'athlète coche une case à part**.
-- [ ] Tout, journal et sommeil compris, dès l'acceptation.
+- [x] Tout, journal et sommeil compris, dès l'acceptation (fait attention de respecter les lois le rgpd tout ça). 
 - [ ] L'athlète choisit écran par écran. ⚠ Chaque réglage est à tester partout.
 
 > 
@@ -57,7 +57,7 @@ Aujourd'hui c'est l'athlète qui les recopie.
 - [ ] Les deux.
 - [ ] Le coach écrit les siennes, l'athlète garde des « notes perso » séparées.
 
-> 
+> je pense que pour le moment c'est l'athlete les recopie c'est plus simple
 
 ### A6. Niveau de détail des retours sur une séance
 
@@ -65,13 +65,15 @@ Aujourd'hui c'est l'athlète qui les recopie.
 - [ ] ⭐ Global + un texte par exercice.
 - [ ] Global + exercice + série + réactions rapides (👍 🔥 ⚠).
 
-> 
+> c'est des vocaux souvent c'est pour ça que c'est compliqué
 
 ### A7. Vidéos des séries
 
 - [ ] Liens seulement (Drive, Photos partagé) collés sur une série : 0 stockage.
 - [ ] ⭐ Filmées **dans l'app** : 480p, sans son, 90 s max (~4 Mo pour 40 s), effacées automatiquement après visionnage.
 - [ ] Les deux.
+
+A s'occuper après
 
 Si filmées dans l'app, effacées combien de jours **après que le coach les a vues** :
 
@@ -80,18 +82,18 @@ Si filmées dans l'app, effacées combien de jours **après que le coach les a v
 - [ ] 30 jours
 - [ ] Le coach peut marquer une vidéo « à garder » (plusieurs choix possibles avec la ligne au-dessus)
 
-> 
+> plus tard
 
 ### A8. Vocaux du coach
 
 - [ ] ⭐ Restent sur WhatsApp, avec un bouton « Ouvrir WhatsApp » sur la fiche de l'athlète.
 - [ ] Dans l'app, attachés à la séance (~0,2 Mo par minute). Plus tard.
 
-> 
+> à s'occuper plus tard
 
 ### A9. Notifications
 
-- [ ] ⭐ Pas de notification au début : badges et cartes dans l'app à l'ouverture.
+- [x] ⭐ Pas de notification au début : badges et cartes dans l'app à l'ouverture.
 - [ ] Notifications Android (push) dès le début : +2 à 3 jours de travail, projet Firebase à créer.
 
 Pour quels événements (plusieurs choix) :
@@ -107,7 +109,7 @@ Pour quels événements (plusieurs choix) :
 
 ### A10. Quand la relation se termine
 
-- [ ] ⭐ Le coach perd tout accès immédiatement ; ses retours restent visibles chez l'athlète.
+- [x] ⭐ Le coach perd tout accès immédiatement ; ses retours restent visibles chez l'athlète.
 - [ ] Les retours du coach sont supprimés.
 - [ ] Le coach garde la lecture des séances de la période où il coachait.
 
@@ -115,7 +117,7 @@ Pour quels événements (plusieurs choix) :
 
 ### A11. Écrans du coach
 
-- [ ] ⭐ Il réutilise les écrans existants en lecture seule (compte rendu, records, bilan, calendrier) + un tableau de bord dédié.
+- [x] ⭐ Il réutilise les écrans existants en lecture seule (compte rendu, records, bilan, calendrier) + un tableau de bord dédié.
 - [ ] Des écrans entièrement dédiés au coach.
 
 > 
@@ -124,10 +126,10 @@ Pour quels événements (plusieurs choix) :
 
 - [ ] Moins de 5
 - [ ] 5 à 15
-- [ ] 15 à 30
+- [x] 15 à 30
 - [ ] Plus de 30 (la vidéo dépasse alors le plan gratuit Supabase)
 
-> 
+> j'ai pas de nombre pour le moment met ça y'aura pas bcp de coach de toute façon au debut
 
 ---
 
@@ -137,40 +139,40 @@ Coche ce que tu veux. La colonne « Quand » est ma proposition (MVP = première
 
 ### B1. Relation coach / athlète
 
-- [ ] Réglages > « Je suis coach » (rôle qu'on s'attribue) — MVP
-- [ ] Inviter un athlète par e-mail — MVP
-- [ ] Inviter un e-mail **sans compte** : l'invitation l'attend à l'inscription — MVP
-- [ ] Écran d'acceptation qui montre clairement ce que le coach verra — MVP
-- [ ] Refuser une invitation — MVP
-- [ ] Mettre fin à la relation, d'un côté comme de l'autre, effet immédiat — MVP
+- [x] Réglages > « Je suis coach » (rôle qu'on s'attribue) — MVP
+- [x] Inviter un athlète par e-mail — MVP
+- [ ] Inviter un e-mail **sans compte** : l'invitation l'attend à l'inscription — MVP (j'ai pas compris celui là)
+- [x] Écran d'acceptation qui montre clairement ce que le coach verra — MVP
+- [x] Refuser une invitation — MVP
+- [x] Mettre fin à la relation, d'un côté comme de l'autre, effet immédiat — MVP
 - [ ] Changer de coach (fin de l'ancien + acceptation du nouveau) — MVP
-- [ ] Annuler une invitation envoyée (coach) — MVP
-- [ ] Anti-abus : 5 invitations en attente max, expiration à 14 jours — MVP
-- [ ] Politique de confidentialité mise à jour (partage avec le coach, données de santé) — MVP, obligatoire
+- [x] Annuler une invitation envoyée (coach) — MVP
+- [x] Anti-abus : 8 invitations en attente max, expiration à 14 jours — MVP
+- [x] Politique de confidentialité mise à jour (partage avec le coach, données de santé) — MVP, obligatoire
 - [ ] Historique « coaché par X du … au … » — plus tard
 
 > 
 
 ### B2. Tableau de bord du coach
 
-- [ ] Liste des athlètes : cycle A/B, dernière séance (« il y a 2 j »), PR du bloc — MVP
-- [ ] **Séances à commenter** (boîte de réception, les plus anciennes d'abord) — MVP
-- [ ] Séance prévue mais manquée (d'après la semaine type) — MVP
+- [x] Liste des athlètes : cycle A/B, dernière séance (« il y a 2 j »), PR du bloc — MVP
+- [x] **Séances à commenter** (boîte de réception, les plus anciennes d'abord) — MVP
+- [x] Séance prévue mais manquée (d'après la semaine type) — MVP
 - [ ] Alerte énergie basse — MVP. Seuil : un exercice ≤ ___/10
 - [ ] Alerte mots de douleur dans les ressentis (« douleur », « mal », « tension », « blessure », « gêne », autres : ___) — MVP
 - [ ] Alerte stagnation : exercice sans PR depuis 2 blocs du même cycle — V2
 - [ ] Énergie basse plusieurs séances d'affilée — V2
 - [ ] Sommeil < 6 h sur 3 nuits (si l'athlète l'a autorisé) — V2
-- [ ] Fin de bloc / bilan prêt — V2
+- [x] Fin de bloc / bilan prêt — V2
 - [ ] ⚠ Score de forme calculé — piège
 
-> 
+> tout ce que j'ai coché dans la premiere version on verra le reste après
 
 ### B3. Lire les séances
 
-- [ ] Compte rendu d'une séance de l'athlète (même écran qu'aujourd'hui, en lecture seule) — MVP
-- [ ] Calendrier des séances passées — MVP
-- [ ] PDF et image récap générés côté coach — V2
+- [x] Compte rendu d'une séance de l'athlète (même écran qu'aujourd'hui, en lecture seule) — MVP
+- [x] Calendrier des séances passées — MVP
+- [x] PDF et image récap générés côté coach — V2
 - [ ] Comparaison avec la séance précédente du même nom — V2
 - [ ] « Vu par le coach » affiché à l'athlète — V2
 - [ ] ⚠ Suivre une séance en direct — piège
@@ -191,7 +193,7 @@ Coche ce que tu veux. La colonne « Quand » est ma proposition (MVP = première
 - [ ] Vocal dans l'app — plus tard
 - [ ] ⚠ Le coach se filme en retour — piège
 
-> 
+>  plus tard
 
 ### B5. Programme
 
@@ -220,20 +222,20 @@ Coche ce que tu veux. La colonne « Quand » est ma proposition (MVP = première
 
 ### B7. Records, bilan, journal
 
-- [ ] Tableau des records 1–30 reps de l'athlète — MVP
-- [ ] Bilan du bloc de l'athlète (PR, énergie, ressentis) — MVP
+- [x] Tableau des records 1–30 reps de l'athlète — MVP
+- [x] Bilan du bloc de l'athlète (PR, énergie, ressentis) — MVP
 - [ ] Courbe de progression (e1RM) — V2
 - [ ] Commentaire du coach sur le bloc + objectifs du prochain bloc — V2
-- [ ] Sommeil et siestes (14 dernières nuits), si l'athlète l'autorise — V2
-- [ ] Notes privées du coach sur un athlète (invisibles de l'athlète) — V2
+- [x] Sommeil et siestes (14 dernières nuits), si l'athlète l'autorise — V2
+- [x] Notes privées du coach sur un athlète (invisibles de l'athlète) — V2
 - [ ] ⚠ Comparer les athlètes entre eux / classement — piège
 
 > 
 
 ### B8. Hors ligne
 
-- [ ] Coach : lecture en ligne seulement, message « hors ligne » propre — MVP
-- [ ] Athlète : retours du coach gardés sur le téléphone, lisibles en salle sans réseau — MVP
+- [] Coach : lecture en ligne seulement, message « hors ligne » propre — MVP
+- [x] Athlète : retours du coach gardés sur le téléphone, lisibles en salle sans réseau — MVP
 - [ ] « Dernière synchro il y a X » sur la fiche athlète — V2
 - [ ] Le coach écrit un retour hors ligne (file d'envoi) — plus tard
 
