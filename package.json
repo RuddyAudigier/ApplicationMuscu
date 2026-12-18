@@ -19,9 +19,9 @@
     "android:open": "npx cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "^8.1.0",
+    "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
-    "@capacitor/core": "^8.1.0",
+    "@capacitor/core": "^8.7.1",
     "@capacitor/filesystem": "^8.1.2",
     "@capacitor/local-notifications": "^8.3.1",
     "@capacitor/share": "^8.0.1",
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@capacitor/cli": "^8.1.0",
+    "@capacitor/cli": "^8.7.1",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^8.0.0",
