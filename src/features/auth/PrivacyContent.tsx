@@ -40,6 +40,10 @@ const BLOCKS: Block[] = [
     body: (
       <ul>
         <li>Dans une base <strong>Supabase</strong> (hébergeur de bases de données). La base vérifie à chaque requête que tu ne lis que tes propres lignes.</li>
+        <li>
+          Les codes de confirmation sont envoyés par <strong>Gmail</strong> (service d’envoi d’e-mails de Google), qui ne
+          reçoit que ton adresse e-mail, ton prénom et le code.
+        </li>
         <li>Sur ton téléphone : la séance en cours, tes réglages d’affichage et les séries en attente d’envoi hors ligne.</li>
         <li>
           Dans <strong>ton</strong> Google Sheets, seulement si tu le relies toi-même : tes records partent alors vers ton

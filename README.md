@@ -487,12 +487,12 @@ Tests :
 
 ## Sécurité — actions à faire
 
-- [ ] **Jouer `2026-12-18_multi_utilisateurs.sql`** : tant qu’il n’est pas joué, la RLS reste ouverte (`app_all`) et la clé anon, présente dans l’historique public du dépôt, donne accès à tout.
+- [x] **Jouer `2026-12-18_multi_utilisateurs.sql`** : tant qu’il n’est pas joué, la RLS reste ouverte (`app_all`) et la clé anon, présente dans l’historique public du dépôt, donne accès à tout.
 - [ ] Une fois la RLS par compte active, la clé anon peut rester publique ; la changer reste conseillé.
 - [ ] Vérifier que les clés étrangères `performances.exercise_id` et `performances.variant_id` ne sont **pas** en `ON DELETE CASCADE`. L’application refuse déjà de supprimer un exercice ou une variante avec historique, mais la base doit aussi protéger les performances.
 - [ ] Vérifier que `performances.performance_date` est de type `date`.
 - [ ] Exporter le schéma (DDL) actuel comme référence.
-- [ ] Lancer `npm audit` et corriger les vulnérabilités.
+- [x] Lancer `npm audit` et corriger les vulnérabilités (décembre 2026 : Capacitor 8.7.1 ; restent 2 failles modérées `glob` / `minimatch` dans `@capacitor/cli`, outil de build absent de l’APK).
 
 ---
 

@@ -21,14 +21,40 @@ Légende : `[x]` fait, `[ ]` à faire. Les étapes 2 et 3 sont **dans l'ordre**.
 
 ## 2. À faire une fois dans Supabase (toi)
 
-- [ ] **Authentication > Providers > Email** : activé, **Confirm email** activé, **Email OTP Length** = 6.
+- [x] **Authentication > Providers > Email** : activé, **Confirm email** activé, **Email OTP Length** = 6.
 - [x] **Authentication > Email Templates** : remplacer les deux modèles ci-dessous (le lien devient un code). Sans ça, les e-mails contiennent un lien inutilisable et pas de code.
 - [x] **Créer ton compte** (page Créer un compte, ou Authentication > Users > Add user avec « Auto Confirm »).
 - [x] Dans `2026-12-18_multi_utilisateurs.sql`, remplacer `ton.email@exemple.com` par ton e-mail, puis l'exécuter dans **SQL Editor**. Tes données existantes sont rattachées à ton compte.
 - [x] Vérifier : connecté, tout s'affiche ; la clé anon seule ne lit plus rien.
 - [ ] Vérifier qu'un **second compte de test** voit une app vide.
-- [ ] **E-mails** : le service d'e-mail intégré de Supabase est limité à quelques messages par heure. Configurer un SMTP (Brevo, Resend…) dans **Authentication > SMTP Settings** avant d'inviter du monde.
+- [x] **E-mails** : le service d'e-mail intégré de Supabase est limité à quelques messages par heure. Configurer un SMTP dans **Authentication > Emails > SMTP Settings** avant d'inviter du monde (voir [Configurer le SMTP](#configurer-le-smtp) ci-dessous).
 - [ ] Plan Supabase : le plan gratuit met le projet en pause après une semaine sans activité. Prévoir le plan payant si des athlètes en dépendent.
+
+### Configurer le SMTP
+
+L'adresse d'expédition doit appartenir au service qui envoie, sinon les e-mails finissent en spam. Une adresse d'alias (Proton Pass `@passinbox.com`, SimpleLogin…) **ne convient pas** : son domaine impose une vérification DMARC stricte (`p=quarantine`, `adkim=s`) qu'aucun service tiers ne peut satisfaire.
+
+**Solution retenue : un compte Gmail dédié** (par ex. `mymuscle.app@gmail.com`), pour ne pas exposer ton adresse perso aux athlètes. Gratuit, jusqu'à 500 e-mails par jour, signé par Google (bonne délivrabilité).
+
+1. Créer le compte Gmail dédié.
+2. **Compte Google > Sécurité** : activer la **validation en deux étapes** (obligatoire pour l'étape suivante).
+3. **Compte Google > Sécurité > Mots de passe des applications** (ou https://myaccount.google.com/apppasswords) : créer un mot de passe nommé « Supabase ». Google affiche 16 lettres : les copier **sans les espaces**.
+4. Dans Supabase, **Authentication > Emails > SMTP Settings**, activer **Enable custom SMTP** et remplir :
+
+| Champ | Valeur |
+| --- | --- |
+| Sender email address | l'adresse Gmail dédiée (exactement la même que Username) |
+| Sender name | `MyMuscle` |
+| Host | `smtp.gmail.com` |
+| Port number | `465` |
+| Username | l'adresse Gmail dédiée |
+| Password | le mot de passe d'application (16 lettres), **pas** le mot de passe du compte |
+| Minimum interval per user | `60` secondes (valeur par défaut) |
+
+5. **Authentication > Rate Limits** : « Rate limit for sending emails » passe à 30 par heure une fois le SMTP personnalisé actif ; l'augmenter si plusieurs athlètes s'inscrivent en même temps.
+6. Tester : créer un compte de test, vérifier que le code arrive (et pas dans les spams).
+
+Plus tard, avec un nom de domaine à toi : Brevo (`smtp-relay.brevo.com`, port `587`, identifiant et **clé SMTP** fournis par Brevo) ou Resend, après avoir ajouté les enregistrements DKIM / SPF du domaine.
 
 ### Modèles d'e-mail (Authentication > Emails > Templates)
 
