@@ -24,7 +24,7 @@ import {
 import { buttonClasses, cx, ErrorNotice, Icon, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
 import { nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
-import { CoachHomeCard } from './CoachHomeCard';
+import { CoachInviteCard, CoachSpaceLink } from './CoachHomeCard';
 import { GettingStarted } from './GettingStarted';
 import { MonthCalendar } from './MonthCalendar';
 import { ScheduledSessions } from './ScheduledSessions';
@@ -271,7 +271,7 @@ export function HomeScreen() {
 
       <GettingStarted />
 
-      <CoachHomeCard />
+      <CoachInviteCard />
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (
@@ -347,6 +347,8 @@ export function HomeScreen() {
           <span className={styles.reportMeta}><Icon name="chevron" size={18} /></span>
         </Link>
       )}
+
+      <CoachSpaceLink />
 
       {state && perfsQuery.data && <MonthCalendar perfs={perfsQuery.data} cycleState={state} today={today} />}
 

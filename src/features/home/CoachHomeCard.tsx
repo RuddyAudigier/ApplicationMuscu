@@ -5,15 +5,10 @@ import { plural } from '@/domain/text';
 import { cx, Icon } from '@/ui';
 import styles from './HomeScreen.module.css';
 
-/**
- * Partie coach sur l'accueil : invitation reçue (relue à chaque ouverture, pas de notification),
- * et accès à l'espace coach pour un compte coach. Rien pour un athlète sans invitation.
- */
-export function CoachHomeCard() {
+/** Invitation d'un coach reçue : en haut de l'accueil, relue à chaque ouverture (pas de notification). */
+export function CoachInviteCard() {
   const links = useCoachLinks();
-  const role = useCoachRole();
   const invites = links.data?.asAthlete.filter((l) => l.status === 'pending') ?? [];
-  const athletes = links.data?.asCoach.filter((l) => l.status === 'active').length ?? 0;
   const invite = invites[0];
   return (
     <>
@@ -28,6 +23,17 @@ export function CoachHomeCard() {
           <span className={styles.reportMeta}><Icon name="chevron" size={18} /></span>
         </Link>
       )}
+    </>
+  );
+}
+
+/** Accès à l'espace coach, rangé avec les autres liens de l'accueil ; rien pour un compte qui ne coache pas. */
+export function CoachSpaceLink() {
+  const links = useCoachLinks();
+  const role = useCoachRole();
+  const athletes = links.data?.asCoach.filter((l) => l.status === 'active').length ?? 0;
+  return (
+    <>
       {(role.data === true || athletes > 0) && (
         <Link to="/coach" className={styles.review}>
           <span className={styles.reportTitles}>

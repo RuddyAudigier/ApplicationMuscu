@@ -7,7 +7,7 @@ import { isoToShortFr, todayIso } from '@/domain/dates';
 import { dayLabel } from '@/domain/planning';
 import { plural } from '@/domain/text';
 import { MonthCalendar } from '@/features/home';
-import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
+import { Button, ConfirmDialog, ErrorNotice, Field, Icon, IconButton, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
 import { athleteBase, forgetAthlete, useActiveLink } from './AthleteScope';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
@@ -54,19 +54,18 @@ function ReviewRow({ athleteId, session }: { athleteId: string; session: DoneSes
     <li className={styles.row}>
       <Link
         to={`${athleteBase(athleteId)}/report?date=${session.date}&seance=${encodeURIComponent(session.sessionName)}`}
-        className={styles.rowMain}
+        className={styles.rowLink}
       >
         <span className={styles.rowTitle}>{session.sessionName}</span>
         <span className={styles.muted}>{isoToShortFr(session.date)} · {plural(session.series, 'série', 'séries')}</span>
       </Link>
-      <Button
-        variant="secondary"
+      <IconButton
         icon="check"
-        loading={mark.isPending}
+        variant="surface"
+        label={`Marquer ${session.sessionName} du ${isoToShortFr(session.date)} comme vue`}
+        disabled={mark.isPending}
         onClick={() => { mark.mutate([session.key], { onError: () => { toast.show('Non enregistré : vérifie ta connexion.', 'error'); } }); }}
-      >
-        Vu
-      </Button>
+      />
     </li>
   );
 }

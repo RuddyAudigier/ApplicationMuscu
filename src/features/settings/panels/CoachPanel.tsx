@@ -55,7 +55,7 @@ export function CoachPanel({ onDone }: { onDone: () => void }) {
         </Button>
       )}
 
-      <h3 className={styles.text}><strong>Mon coach</strong></h3>
+      <h3 className={styles.groupTitle}>Mon coach</h3>
       {coach ? (
         <>
           <p className={styles.text}>

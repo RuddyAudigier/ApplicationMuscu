@@ -4,11 +4,12 @@ import {
   useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useMarkSeen, useSetCoachRole,
 } from '@/data/queries';
 import {
-  agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail, REVIEW_WINDOW_DAYS, type CoachLink, type DoneSession,
+  agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail, REVIEW_WINDOW_DAYS,
+  type AthleteSummary, type CoachLink, type DoneSession,
 } from '@/domain/coach';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
-import { Button, EmptyState, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, useToast } from '@/ui';
+import { Button, EmptyState, ErrorNotice, Field, Icon, IconButton, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
 import { athleteBase, AthleteProvider } from './AthleteScope';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
@@ -133,13 +134,12 @@ function AthleteCard({ link }: { link: ActiveLink }) {
 
 interface InboxItem { link: ActiveLink; session: DoneSession }
 
-/** Remonte les séances à voir d'un athlète vers la boîte de réception commune. */
-function InboxFeed({ link, onRows }: { link: ActiveLink; onRows: (athleteId: string, rows: DoneSession[]) => void }) {
+/** Remonte le résumé d'un athlète vers la vue d'ensemble (chiffres et boîte de réception communs). */
+function SummaryFeed({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: AthleteSummary) => void }) {
   const { summary } = useAthleteSummary(link.athleteId);
-  const rows = summary?.toReview;
   useEffect(() => {
-    if (rows) onRows(link.athleteId, rows);
-  }, [rows, link.athleteId, onRows]);
+    if (summary) onSummary(link.athleteId, summary);
+  }, [summary, link.athleteId, onSummary]);
   return null;
 }
 
@@ -151,52 +151,61 @@ function InboxRow({ item }: { item: InboxItem }) {
   const href = `${athleteBase(link.athleteId)}/report?date=${session.date}&seance=${encodeURIComponent(session.sessionName)}`;
   return (
     <li className={styles.row}>
-      <Link to={href} className={styles.rowMain}>
-        <span className={styles.rowTitle}>{displayName(link.athleteName, link.invitedEmail)} · {session.sessionName}</span>
-        <span className={styles.muted}>{isoToShortFr(session.date)} · {plural(session.series, 'série', 'séries')}</span>
+      <Link to={href} className={styles.rowLink}>
+        <span className={styles.rowTitle}>{session.sessionName}</span>
+        <span className={styles.muted}>
+          {displayName(link.athleteName, link.invitedEmail)} · {isoToShortFr(session.date)} · {plural(session.series, 'série', 'séries')}
+        </span>
       </Link>
-      <Button
-        variant="secondary"
+      <IconButton
         icon="check"
-        loading={mark.isPending}
+        variant="surface"
+        label={`Marquer ${session.sessionName} du ${isoToShortFr(session.date)} comme vue`}
+        disabled={mark.isPending}
         onClick={() => {
           mark.mutate([session.key], { onError: () => { toast.show('Non enregistré : vérifie ta connexion.', 'error'); } });
         }}
-      >
-        Vu
-      </Button>
+      />
     </li>
   );
 }
 
-/** Séances à commenter de tous les athlètes, les plus anciennes d'abord. */
-function Inbox({ links }: { links: ActiveLink[] }) {
-  const [byAthlete, setByAthlete] = useState<Record<string, DoneSession[]>>({});
-  const onRows = useCallback((athleteId: string, rows: DoneSession[]) => {
-    setByAthlete((prev) => (prev[athleteId] === rows ? prev : { ...prev, [athleteId]: rows }));
+/** Vue d'ensemble : chiffres clés de tous les athlètes, puis séances à commenter, les plus anciennes d'abord. */
+function Overview({ links }: { links: ActiveLink[] }) {
+  const [byAthlete, setByAthlete] = useState<Record<string, AthleteSummary>>({});
+  const onSummary = useCallback((athleteId: string, summary: AthleteSummary) => {
+    setByAthlete((prev) => (prev[athleteId] === summary ? prev : { ...prev, [athleteId]: summary }));
   }, []);
   const items = useMemo(
     () => links
-      .flatMap((link) => (byAthlete[link.athleteId] ?? []).map((session) => ({ link, session })))
+      .flatMap((link) => (byAthlete[link.athleteId]?.toReview ?? []).map((session) => ({ link, session })))
       .sort((a, b) => (a.session.date < b.session.date ? -1 : a.session.date > b.session.date ? 1 : 0)),
     [links, byAthlete],
   );
+  const missed = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.missed.length ?? 0), 0);
   return (
-    <section className={styles.section} aria-labelledby="coach-inbox">
+    <>
       {links.map((link) => (
         <AthleteProvider key={link.athleteId} link={link}>
-          <InboxFeed link={link} onRows={onRows} />
+          <SummaryFeed link={link} onSummary={onSummary} />
         </AthleteProvider>
       ))}
-      <SectionTitle id="coach-inbox">Séances à commenter</SectionTitle>
-      {items.length === 0 ? (
-        <p className={styles.text}>Rien à voir sur les {REVIEW_WINDOW_DAYS} derniers jours.</p>
-      ) : (
-        <ul className={styles.list}>
-          {items.map((item) => <InboxRow key={`${item.link.athleteId}|${item.session.key}`} item={item} />)}
-        </ul>
-      )}
-    </section>
+      <div className={styles.stats}>
+        <StatTile size="sm" tone="accent" value={items.length} label="à commenter" />
+        <StatTile size="sm" value={links.length} label={links.length > 1 ? 'athlètes' : 'athlète'} />
+        <StatTile size="sm" value={missed} label={missed > 1 ? 'manquées' : 'manquée'} />
+      </div>
+      <section className={styles.section} aria-labelledby="coach-inbox">
+        <SectionTitle id="coach-inbox">Séances à commenter</SectionTitle>
+        {items.length === 0 ? (
+          <p className={styles.text}>Tout est vu sur les {REVIEW_WINDOW_DAYS} derniers jours.</p>
+        ) : (
+          <ul className={styles.list}>
+            {items.map((item) => <InboxRow key={`${item.link.athleteId}|${item.session.key}`} item={item} />)}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -280,7 +289,7 @@ export function CoachDashboard() {
 
       {role.isSuccess && links.isSuccess && (role.data || active.length > 0) && (
         <>
-          {active.length > 0 && <Inbox links={active} />}
+          {active.length > 0 && <Overview links={active} />}
 
           <section className={styles.section} aria-labelledby="coach-athletes">
             <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
@@ -311,9 +320,12 @@ export function CoachDashboard() {
 
           <DemoTools />
 
-          <p className={styles.text}>
-            <Icon name="lock" size={14} /> Tu vois tout l’entraînement, le journal et le sommeil de tes athlètes, avec leur accord.
-            Tu peux modifier leur programme ; pas leurs séries ni leur journal.
+          <p className={styles.note}>
+            <Icon name="lock" size={14} />
+            <span>
+              Tu vois tout l’entraînement, le journal et le sommeil de tes athlètes, avec leur accord. Tu peux modifier leur programme ;
+              pas leurs séries ni leur journal.
+            </span>
           </p>
         </>
       )}

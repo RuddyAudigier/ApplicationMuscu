@@ -37,7 +37,7 @@ export function InvitationScreen() {
 
   return (
     <div className={styles.screen}>
-      <PageHeader title="Invitation d’un coach" onBack={() => { void navigate('/'); }} />
+      <PageHeader title="Invitation" onBack={() => { void navigate('/'); }} />
 
       {links.isPending && <Skeleton height={200} />}
       {links.isError && <ErrorNotice message="Impossible de charger l’invitation." onRetry={() => void links.refetch()} />}
@@ -52,10 +52,17 @@ export function InvitationScreen() {
 
       {link && (
         <>
-          <p className={styles.text}>
-            <strong>{displayName(link.coachName, link.coachEmail)}</strong> ({link.coachEmail}) veut devenir ton coach.
-            Invitation valable encore {plural(inviteDaysLeft(link, new Date()), 'jour', 'jours')}.
-          </p>
+          <div className={styles.hero}>
+            <span className={styles.avatar} aria-hidden="true">
+              {displayName(link.coachName, link.coachEmail).charAt(0).toUpperCase()}
+            </span>
+            <div className={styles.heroText}>
+              <p className={styles.heroName}>{displayName(link.coachName, link.coachEmail)} veut te coacher</p>
+              <span className={styles.muted}>
+                {link.coachEmail} · encore {plural(inviteDaysLeft(link, new Date()), 'jour', 'jours')} pour répondre
+              </span>
+            </div>
+          </div>
 
           {current && (
             <p className={styles.text} role="alert">
