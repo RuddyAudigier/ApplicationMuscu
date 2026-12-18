@@ -75,17 +75,17 @@ language sql
 stable
 security definer
 set search_path = public
-as $$
+as $fn$
   select exists (
     select 1 from public.coach_links
     where coach_id = (select auth.uid()) and athlete_id = owner and status = 'active'
   );
-$$;
+$fn$;
 revoke all on function public.is_coach_of(uuid) from public, anon;
 grant execute on function public.is_coach_of(uuid) to authenticated;
 
 -- Notes privées et séances vues : au coach seul, et seulement pendant le lien.
-do $$
+do $do$
 declare t text;
 begin
   foreach t in array array['coach_athlete_notes','coach_seen']
@@ -98,11 +98,11 @@ begin
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
-end $$;
+end $do$;
 
 -- 3. Accès du coach aux lignes de ses athlètes --------------------------
 
-do $$
+do $do$
 declare t text;
 begin
   -- Lecture : tout (entraînement, journal, sommeil), consentement donné à l'acceptation.
@@ -137,7 +137,7 @@ begin
     create policy coach_update on public.performances for update to authenticated
       using (public.is_coach_of(user_id)) with check (public.is_coach_of(user_id));
   end if;
-end $$;
+end $do$;
 
 -- 4. Vue des exercices avec leur propriétaire ---------------------------
 
@@ -161,10 +161,10 @@ returns void
 language sql
 security definer
 set search_path = public
-as $$
+as $fn$
   update public.coach_links set status = 'expired', ended_at = now()
   where status = 'pending' and created_at < now() - interval '14 days';
-$$;
+$fn$;
 revoke all on function public.coach_expire_invites() from public, anon, authenticated;
 
 create or replace function public.coach_invite(p_email text)
@@ -172,7 +172,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   me uuid := auth.uid();
   target text := lower(trim(p_email));
@@ -194,27 +194,27 @@ begin
   -- Même réponse que le compte existe ou non : aucune énumération des comptes.
   insert into public.coach_links (coach_id, invited_email) values (me, target);
 end;
-$$;
+$fn$;
 
 create or replace function public.coach_cancel_invite(p_link uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 begin
   update public.coach_links set status = 'cancelled', ended_at = now(), ended_by = auth.uid()
   where id = p_link and coach_id = auth.uid() and status = 'pending';
   if not found then raise exception 'coach:not_found'; end if;
 end;
-$$;
+$fn$;
 
 create or replace function public.coach_respond(p_link uuid, p_accept boolean, p_consent boolean)
 returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   me uuid := auth.uid();
   mine text;
@@ -240,14 +240,14 @@ begin
   set status = 'active', athlete_id = me, responded_at = now(), consent_at = now()
   where id = p_link;
 end;
-$$;
+$fn$;
 
 create or replace function public.coach_end_link(p_link uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   link public.coach_links%rowtype;
 begin
@@ -259,14 +259,14 @@ begin
   delete from public.coach_athlete_notes where coach_id = link.coach_id and athlete_id = link.athlete_id;
   delete from public.coach_seen where coach_id = link.coach_id and athlete_id = link.athlete_id;
 end;
-$$;
+$fn$;
 
 create or replace function public.coach_links_mine()
 returns json
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   me uuid := auth.uid();
   mine text;
@@ -298,9 +298,9 @@ begin
       ) x), '[]'::json)
   );
 end;
-$$;
+$fn$;
 
-do $$
+do $do$
 declare f text;
 begin
   foreach f in array array['coach_invite(text)','coach_cancel_invite(uuid)',
@@ -309,7 +309,7 @@ begin
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
-end $$;
+end $do$;
 
 -- 6. Suppression de compte : liens, notes et séances vues partent aussi ---
 
@@ -318,7 +318,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   me uuid := auth.uid();
   mine text;
@@ -350,7 +350,7 @@ begin
 
   delete from auth.users where id = me;
 end;
-$$;
+$fn$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;

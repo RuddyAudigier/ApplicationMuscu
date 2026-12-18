@@ -16,7 +16,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fn$
 declare
   me uuid := auth.uid();
   mine text;
@@ -48,7 +48,7 @@ begin
 
   delete from auth.users where id = me;
 end;
-$$;
+$fn$;
 
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
