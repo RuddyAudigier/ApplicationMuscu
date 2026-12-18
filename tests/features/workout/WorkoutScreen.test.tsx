@@ -241,10 +241,10 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
       expect(kg).toHaveValue('93');
     });
     expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
-    // Ligne « à conquérir » : charge inchangée, cible vide.
+    // Ligne « à conquérir » : charge inchangée, cible = prise de données.
     fireEvent.change(reps, { target: { value: '5' } });
     await waitFor(() => {
-      expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
+      expect(screen.getByText('Cible : prise de données à 5 reps')).toBeInTheDocument();
     });
     expect(kg).toHaveValue('93');
     // Charge saisie à la main : jamais remplacée, seule la cible suit.
@@ -268,7 +268,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     await user.click(within(dialog).getByRole('radio', { name: 'Pause' }));
     expect(within(dialog).getByRole('radio', { name: 'Pause' })).toHaveAttribute('aria-checked', 'true');
     await user.click(within(dialog).getByRole('button', { name: /^8 reps : à conquérir/ }));
-    expect(screen.getByText('Cible : premier record à 8 reps')).toBeInTheDocument();
+    expect(screen.getByText('Cible : prise de données à 8 reps')).toBeInTheDocument();
     const variants = screen.getByRole('radiogroup', { name: 'Variante' });
     expect(within(variants).getByRole('radio', { name: 'Pause' })).toHaveAttribute('aria-checked', 'true');
     // Fermeture sans choix.
@@ -278,7 +278,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('changer de variante efface la cible', async () => {
+  it('changer de variante : reps sans record sur la nouvelle variante = prise de données', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
@@ -289,7 +289,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     const variants = screen.getByRole('radiogroup', { name: 'Variante' });
     await user.click(within(variants).getByRole('radio', { name: 'Pause' }));
     expect(within(variants).getByRole('radio', { name: 'Pause' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
+    expect(screen.getByText('Cible : prise de données à 6 reps')).toBeInTheDocument();
     await user.click(within(variants).getByRole('radio', { name: 'Pause' }));
     expect(loadActiveWorkout()?.exercises[0]?.series[0]?.variantKey).toBe('variant-4');
   });
@@ -474,7 +474,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Squat' })).toBeInTheDocument();
   });
 
-  it('« Mes records » : une pastille change la variante de la série et efface la cible', async () => {
+  it('« Mes records » : une pastille change la variante de la série, cible = prise de données', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();
     await seedWorkout(backend);
@@ -487,14 +487,14 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     const dialog = screen.getByRole('dialog', { name: 'Mes records' });
     await user.click(within(dialog).getByRole('radio', { name: 'Pause' }));
     expect(within(dialog).getByRole('radio', { name: 'Pause' })).toHaveAttribute('aria-checked', 'true');
-    expect(within(dialog).getByRole('button', { name: /^6 reps : à conquérir/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(dialog).getByRole('button', { name: /^6 reps : à conquérir/ })).toHaveAttribute('aria-pressed', 'true');
     await user.click(within(dialog).getByRole('button', { name: 'Fermer' }));
     const variants = screen.getByRole('radiogroup', { name: 'Variante' });
     expect(within(variants).getByRole('radio', { name: 'Pause' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Pas encore de cible · ouvre « Mes records »')).toBeInTheDocument();
+    expect(screen.getByText('Cible : prise de données à 6 reps')).toBeInTheDocument();
     const serie = loadActiveWorkout()?.exercises[0]?.series[0];
     expect(serie?.variantKey).toBe('variant-4');
-    expect(serie?.target).toBeNull();
+    expect(serie?.target).toEqual({ reps: 6, weight: null });
   });
 
   it('données non chargées : Terminer bloqué, message et Réessayer', async () => {

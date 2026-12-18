@@ -1130,7 +1130,7 @@ interface SerieFormProps {
 function targetText(serie: SerieEntry): string {
   const { target } = serie;
   if (!target) return 'Pas encore de cible · ouvre « Mes records »';
-  if (target.weight === null) return `Cible : premier record à ${String(target.reps)} reps`;
+  if (target.weight === null) return `Cible : prise de données à ${String(target.reps)} reps`;
   return `Cible : battre ${String(target.reps)} × ${formatWeight(target.weight)} kg`;
 }
 

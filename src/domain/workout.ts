@@ -321,12 +321,15 @@ export function recordsTable(perfs: Performance[], exerciseId: Id, variant: Vari
   }));
 }
 
-/** Cible liée aux reps saisies : le record exact à ce nombre de reps (même variante), sinon aucune. */
+/**
+ * Cible liée aux reps saisies : le record exact à ce nombre de reps (même variante),
+ * sinon une prise de données à ces reps (`weight: null`).
+ */
 export function targetForReps(perfs: Performance[], exerciseId: Id, variant: Variant, repsText: string): SerieTarget | null {
   const reps = parseReps(repsText);
   if (reps === null) return null;
   const row = recordsTable(perfs, exerciseId, variant).find((r) => r.reps === reps);
-  return row?.weight == null ? null : { reps, weight: row.weight };
+  return { reps, weight: row?.weight ?? null };
 }
 
 type Guard = (v: unknown) => boolean;
