@@ -97,3 +97,15 @@ export function createMockAuth(storage: Storage): AuthRepo {
     },
   };
 }
+
+/** Compte démo connu par son e-mail (partie coach : nom affiché, invitation). */
+export function mockAccount(storage: Storage, email: string): { id: string; name: string } | null {
+  try {
+    const parsed = JSON.parse(storage.getItem(KEY) ?? 'null') as State | null;
+    const state = parsed && typeof parsed.accounts === 'object' ? parsed : initial();
+    const account = state.accounts[email.trim().toLowerCase()];
+    return account ? { id: account.id, name: account.name } : null;
+  } catch {
+    return null;
+  }
+}

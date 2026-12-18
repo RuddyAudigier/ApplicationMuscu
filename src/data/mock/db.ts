@@ -54,7 +54,11 @@ export function task<T>(fn: () => T): Promise<T> {
   });
 }
 
-export interface MockOptions { genId?: (prefix: string) => Id; now?: () => Date; isOnline?: () => boolean }
+export interface MockOptions {
+  genId?: (prefix: string) => Id; now?: () => Date; isOnline?: () => boolean;
+  /** Base de départ (défaut : seed de démo). */
+  seed?: (genId: (prefix: string) => Id, createdAt: string) => MockDb;
+}
 
 const browserOnline = (): boolean => typeof navigator === 'undefined' || navigator.onLine;
 
@@ -74,7 +78,7 @@ export function createMockContext(storage: Storage, opts: MockOptions = {}): Moc
   };
 
   const seed = (): MockDb => {
-    const db = buildSeed(genId, now().toISOString());
+    const db = (opts.seed ?? buildSeed)(genId, now().toISOString());
     persist(db);
     return db;
   };

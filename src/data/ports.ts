@@ -1,3 +1,4 @@
+import type { CoachLinks } from '../domain/coach';
 import type { Journal } from '../domain/journal';
 import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, PerformancePatch, GeneralAdvice, Id } from '../domain/model';
 
@@ -66,6 +67,73 @@ export interface AccountPort {
 /** Comptes d'un backend : chaque écran ne dépend que de la partie qu'il utilise. */
 export interface AuthRepo extends SessionPort, SignUpPort, PasswordPort, AccountPort {}
 
+/** Données d'entraînement d'un compte (le sien, ou celui d'un athlète vu par son coach). */
+export interface TrainingData {
+  exercises: ExercisesRepo; sessions: SessionsRepo; performances: PerformancesRepo;
+  coachNotes: CoachNotesRepo; advice: AdviceRepo; cycles: CyclesRepo; weekPlan: WeekPlanRepo;
+  journal: JournalRepo;
+}
+
+/**
+ * Partie coach : rôle, invitations et liens coach ↔ athlète, notes privées du coach, séances vues.
+ * Les erreurs métier sont des `CoachFailure` au code lisible.
+ */
+export interface CoachRepo {
+  /** Rôle « Je suis coach » du compte connecté. */
+  isCoach(): Promise<boolean>;
+  setCoach(on: boolean): Promise<void>;
+  /** Liens en attente (non expirés) et actifs, côté coach et côté athlète. */
+  links(): Promise<CoachLinks>;
+  /** Invite un athlète par son e-mail ; même réponse que le compte existe ou non. */
+  invite(email: string): Promise<void>;
+  /** Coach : annule une invitation en attente. */
+  cancel(linkId: Id): Promise<void>;
+  /** Athlète : accepte (consentement explicite obligatoire) ou refuse une invitation. */
+  respond(linkId: Id, accept: boolean, consent: boolean): Promise<void>;
+  /** Coach ou athlète : met fin au lien, effet immédiat. */
+  end(linkId: Id): Promise<void>;
+  /** Notes privées du coach sur un athlète (jamais visibles de l'athlète). */
+  notes(athleteId: Id): Promise<string>;
+  saveNotes(athleteId: Id, notes: string): Promise<void>;
+  /** Clés des séances de l'athlète marquées « vues » par le coach (`date|séance`). */
+  seen(athleteId: Id): Promise<string[]>;
+  markSeen(athleteId: Id, keys: string[]): Promise<void>;
+  /** Données d'un athlète suivi : lecture, et écriture du programme seulement (séances, exercices). */
+  athlete(athleteId: Id): TrainingData;
+  /** Démo locale seulement : raccourcis pour montrer la partie coach sans second appareil. */
+  demo?: {
+    /** Coach : ajoute une athlète fictive déjà liée, avec trois semaines de données. */
+    addAthlete(): Promise<void>;
+    /** Athlète : reçoit une invitation d'un coach fictif. */
+    receiveInvite(): Promise<void>;
+  };
+}
+
+export type CoachErrorCode =
+  | 'self' | 'too_many' | 'already_linked' | 'already_coached' | 'consent' | 'not_found' | 'not_installed' | 'network' | 'unknown';
+
+const COACH_MESSAGES: Record<CoachErrorCode, string> = {
+  self: 'Tu ne peux pas t’inviter toi-même.',
+  too_many: 'Trop d’invitations en attente (8 au maximum). Annule-en une ou attends qu’elles expirent.',
+  already_linked: 'Cette personne est déjà invitée ou suivie.',
+  already_coached: 'Tu as déjà un coach. Mets fin à ce lien avant d’en accepter un autre.',
+  consent: 'Coche la case de consentement pour accepter.',
+  not_found: 'Invitation introuvable ou expirée.',
+  not_installed: 'Partie coach pas encore installée sur le serveur (script SQL 2026-12-19_coach.sql).',
+  network: 'Pas de réseau : réessaie avec une connexion.',
+  unknown: 'Erreur inattendue. Réessaie dans un instant.',
+};
+
+/** Erreur de la partie coach, au message lisible. */
+export class CoachFailure extends Error {
+  override name = 'CoachFailure';
+  readonly code: CoachErrorCode;
+  constructor(code: CoachErrorCode, detail?: string) {
+    super(code === 'unknown' && detail ? `${COACH_MESSAGES.unknown} (${detail})` : COACH_MESSAGES[code]);
+    this.code = code;
+  }
+}
+
 /** Identifiants fixes du mode démo, affichés comme aide sur les écrans de compte. */
 interface DemoInfo {
   email: string;
@@ -74,14 +142,12 @@ interface DemoInfo {
   code: string;
 }
 
-export interface DataBackend {
+export interface DataBackend extends TrainingData {
   kind: 'mock' | 'supabase';
   auth: AuthRepo;
+  coach: CoachRepo;
   /** Présent seulement en démo locale. */
   demo?: DemoInfo;
-  exercises: ExercisesRepo; sessions: SessionsRepo; performances: PerformancesRepo;
-  coachNotes: CoachNotesRepo; advice: AdviceRepo; cycles: CyclesRepo; weekPlan: WeekPlanRepo;
-  journal: JournalRepo;
   reset?: () => Promise<void>;
 }
 /** Erreur réseau (rejouable) vs validation (non rejouable). D8. */
