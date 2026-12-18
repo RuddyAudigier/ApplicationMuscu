@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import type { Exercise, Performance, Variant } from '@/domain/model';
+import type { Exercise, Performance, PerformanceInput, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight, stepReps, stepWeight } from '@/domain/numbers';
 import { coachBlock, logFromWorkout, setSetup, setupFor, upsertLog } from '@/domain/journal';
 import { buildReport, type ReportPrKind } from '@/domain/report';
+import { sheetPayload } from '@/domain/sheetExport';
 import { variantLabel } from '@/domain/variants';
 import {
   canValidate,
@@ -15,6 +16,7 @@ import {
   type WorkoutState,
 } from '@/domain/workout';
 import { todayIso } from '@/domain/dates';
+import { sendToSavedSheet } from '@/platform/googleSheets';
 import { useAddPerformances, useExercises, useJournal, usePerformances, useSessions } from '@/data/queries';
 import {
   Badge,
@@ -52,6 +54,8 @@ const NO_EXERCISES: Exercise[] = [];
 
 const QUEUED_MESSAGE =
   'Connexion instable… Ta séance est gardée sur cet appareil et sera envoyée au retour du réseau.';
+const SHEETS_ERROR_MESSAGE =
+  'Google Sheets non mis à jour (réseau ou adresse du script). Renvoie depuis Records.';
 const DATA_ERROR_MESSAGE =
   'Impossible de charger tes exercices ou ton historique : la séance ne peut pas encore être terminée.';
 const DATA_NOT_READY_MESSAGE = 'Données pas encore chargées : réessaie dans un instant.';
@@ -215,6 +219,7 @@ function WorkoutView() {
       stopPersisting();
       saveActiveWorkout(null);
       if (result.queued) toast.show(QUEUED_MESSAGE, 'info');
+      else syncSheet(inputs);
       // Après les performances : un échec du journal ne bloque ni l'enregistrement ni le compte rendu.
       if (!(await syncJournal((j) => upsertLog(j, logFromWorkout(state, logId))))) {
         toast.show(JOURNAL_NOT_SYNCED_MESSAGE, 'error');
@@ -228,6 +233,24 @@ function WorkoutView() {
       toast.show(ERROR_MESSAGE, 'error');
       setFinishing(false);
     }
+  };
+
+  /**
+   * Fin de séance enregistrée : met à jour le Google Sheet en arrière-plan, si une adresse est
+   * enregistrée. Historique d'avant la séance + ses séries ; un échec ne bloque rien.
+   */
+  const syncSheet = (inputs: PerformanceInput[]): void => {
+    const now = new Date().toISOString();
+    const fresh = inputs.map((p, i): Performance => ({ ...p, id: `seance-${String(i)}`, createdAt: now }));
+    sendToSavedSheet(() => sheetPayload(exercises, [...perfs, ...fresh]))?.then(
+      () => {
+        toast.show('Google Sheets mis à jour.', 'success');
+      },
+      (e: unknown) => {
+        console.error('[workout] Envoi Google Sheets impossible :', e);
+        toast.show(SHEETS_ERROR_MESSAGE, 'error');
+      },
+    );
   };
 
   const abandon = async (): Promise<void> => {

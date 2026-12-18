@@ -64,7 +64,7 @@ function ExportForm({ exercises, perfs, onClose }: Omit<SheetsExportSheetProps, 
         autoComplete="off"
         placeholder="https://script.google.com/macros/s/…/exec"
         value={url}
-        hint="À coller une seule fois : elle reste enregistrée sur ce téléphone."
+        hint="À coller une seule fois : elle reste enregistrée sur ce téléphone, et l’envoi se fait ensuite tout seul à chaque fin de séance."
         error={tried ? urlError : undefined}
         onChange={(e) => {
           setUrl(e.target.value);

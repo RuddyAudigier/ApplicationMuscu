@@ -46,3 +46,12 @@ export async function sendToSheet(url: string, payload: SheetPayload): Promise<S
   if (body.ok !== true) throw new Error(body.error ?? 'Réponse inattendue du script');
   return { written: body.written ?? 0, createdTabs: body.createdTabs ?? [], createdBlocks: body.createdBlocks ?? [] };
 }
+
+/**
+ * Envoi automatique de fin de séance vers l'adresse enregistrée.
+ * `null` sans adresse valide : rien n'est calculé ni envoyé.
+ */
+export function sendToSavedSheet(payload: () => SheetPayload): Promise<SheetResult> | null {
+  const url = loadSheetsUrl();
+  return isSheetsUrl(url) ? sendToSheet(url, payload()) : null;
+}

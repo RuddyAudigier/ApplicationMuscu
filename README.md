@@ -128,7 +128,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Courbe** de progression de l’e1RM (formule d’Epley).
 - **Importer un fichier** : bouton visible sur l’écran, avec rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
 - **Ajouter un PR hors séance** : exercice, variante, reps, kg, RPE, date (Aujourd’hui, Hier, Autre). L’écran annonce avant l’enregistrement si c’est un PR.
-- **Envoyer vers Google Sheets** : remplit toujours le même Google Sheet, sans créer de fichier. Voir [Export vers Google Sheets](#export-vers-google-sheets).
+- **Envoyer vers Google Sheets** : remplit toujours le même Google Sheet, sans créer de fichier ; envoi automatique à chaque fin de séance une fois l’adresse du script enregistrée. Voir [Export vers Google Sheets](#export-vers-google-sheets).
 
 ### Exercices et fiche exercice
 
@@ -354,6 +354,7 @@ Le bouton **Records > Envoyer vers Google Sheets** envoie tous les records dans 
 
 ### Ce que fait un envoi
 
+- **Automatique en fin de séance** : après « Terminer », si une adresse de script est enregistrée sur l’appareil, les records (séance comprise) partent en arrière-plan. Message « Google Sheets mis à jour » ou, en cas d’échec, invitation à renvoyer depuis Records ; la fin de séance n’est jamais bloquée. Séance gardée hors-ligne : pas d’envoi, le bouton de Records suffit ensuite.
 - **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
 - Seuls les records du tableau sont envoyés (cases « à conquérir » et records battus exclus).
 - Exercice sans onglet : copie du template, renommée. Variante sans bloc : premier bloc sans nom, sinon nouveau bloc à droite (mise en forme copiée du premier).
