@@ -18,19 +18,21 @@ export interface SheetsExportSheetProps {
   onClose: () => void;
   exercises: Exercise[];
   perfs: Performance[];
+  /** Faux tant que les records ne sont pas chargés : l'envoi manuel attend. */
+  ready?: boolean;
 }
 
-/** Envoi de tous les records vers le même Google Sheet (onglet « Records » réécrit). */
-export function SheetsExportSheet({ open, onClose, exercises, perfs }: SheetsExportSheetProps) {
+/** Liaison au Google Sheet : adresse du script, puis envoi de tous les records (manuel ou en fin de séance). */
+export function SheetsExportSheet({ open, onClose, exercises, perfs, ready = true }: SheetsExportSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Google Sheets">
-      {open && <ExportForm exercises={exercises} perfs={perfs} onClose={onClose} />}
+      {open && <ExportForm exercises={exercises} perfs={perfs} ready={ready} onClose={onClose} />}
     </Sheet>
   );
 }
 
 /** Adresse du script (mémorisée sur l'appareil) et bouton d'envoi. */
-function ExportForm({ exercises, perfs, onClose }: Omit<SheetsExportSheetProps, 'open'>) {
+function ExportForm({ exercises, perfs, ready, onClose }: Omit<SheetsExportSheetProps, 'open'>) {
   const toast = useToast();
   const [url, setUrl] = useState(loadSheetsUrl);
   const [tried, setTried] = useState(false);
@@ -41,6 +43,7 @@ function ExportForm({ exercises, perfs, onClose }: Omit<SheetsExportSheetProps, 
     setTried(true);
     if (urlError) return;
     saveSheetsUrl(url);
+    if (!ready) return;
     setSending(true);
     try {
       const result = await sendToSheet(url, sheetPayload(exercises, perfs));
@@ -70,9 +73,10 @@ function ExportForm({ exercises, perfs, onClose }: Omit<SheetsExportSheetProps, 
           setUrl(e.target.value);
         }}
       />
-      <Button variant="accent" size="lg" fullWidth icon="table" loading={sending} onClick={() => void send()}>
+      <Button variant="accent" size="lg" fullWidth icon="table" loading={sending} disabled={!ready} onClick={() => void send()}>
         Envoyer mes records
       </Button>
+      {!ready && <p className={styles.sheetsIntro}>Chargement des records…</p>}
     </div>
   );
 }

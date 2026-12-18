@@ -1,6 +1,7 @@
 import { MOCK_QUEUE_KEYS } from '../offlineQueue';
 import type { DataBackend } from '../ports';
 import { createMockAdviceRepo } from './advice.repo';
+import { createMockAuth } from './auth.repo';
 import { createMockCoachNotesRepo } from './coachNotes.repo';
 import { createMockCyclesRepo } from './cycles.repo';
 import { createMockContext, task, type MockOptions } from './db';
@@ -18,6 +19,7 @@ export function createMockBackend(storage: Storage = localStorage, opts: MockOpt
   const ctx = createMockContext(storage, opts);
   return {
     kind: 'mock',
+    auth: createMockAuth(storage),
     exercises: createMockExercisesRepo(ctx),
     sessions: createMockSessionsRepo(ctx),
     performances: createMockPerformancesRepo(ctx),

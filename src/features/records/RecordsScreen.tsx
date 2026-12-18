@@ -9,11 +9,9 @@ import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/varian
 import { recordCells, recordsTable } from '@/domain/workout';
 import { useExercises, usePerformances } from '@/data/queries';
 import { Button, cx, EmptyState, ErrorNotice, PageHeader, Pill, Segmented, Skeleton, StatTile } from '@/ui';
-import { CsvImportSheet } from './CsvImportSheet';
 import { E1rmChart } from './E1rmChart';
 import { ExercisePicker } from './ExercisePicker';
 import { RecordEditSheet } from './RecordEditSheet';
-import { SheetsExportSheet } from './SheetsExportSheet';
 import { kg, weekStartIso } from './format';
 import styles from './Records.module.css';
 
@@ -52,8 +50,6 @@ export function RecordsScreen() {
   const exercisesQuery = useExercises();
   const perfsQuery = usePerformances();
   const [view, setView] = useState<View>('table');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [sheetsOpen, setSheetsOpen] = useState(false);
   /** Record touché dans le tableau : feuille modifier / supprimer. */
   const [editing, setEditing] = useState<Performance | null>(null);
 
@@ -97,28 +93,6 @@ export function RecordsScreen() {
       <PageHeader
         title="Records"
       />
-
-      <div className={styles.importRow}>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            setMenuOpen(true);
-          }}
-        >
-          Importer un fichier
-        </Button>
-        <span className={styles.importHint}>Excel ou CSV : exercice, reps, poids, date</span>
-        <Button
-          variant="ghost"
-          icon="table"
-          disabled={loading || failed}
-          onClick={() => {
-            setSheetsOpen(true);
-          }}
-        >
-          Envoyer vers Google Sheets
-        </Button>
-      </div>
 
       {loading && <Skeleton height={320} />}
       {!loading && failed && (
@@ -208,23 +182,6 @@ export function RecordsScreen() {
         />
       )}
 
-      <SheetsExportSheet
-        open={sheetsOpen}
-        onClose={() => {
-          setSheetsOpen(false);
-        }}
-        exercises={exercises}
-        perfs={perfs}
-      />
-
-      <CsvImportSheet
-        open={menuOpen}
-        onClose={() => {
-          setMenuOpen(false);
-        }}
-        exercises={exercises}
-        exercisesStatus={exercisesQuery.status}
-      />
     </div>
   );
 }

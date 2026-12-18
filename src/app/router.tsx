@@ -1,4 +1,13 @@
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router';
+import {
+  ForgotPasswordScreen,
+  LoginScreen,
+  PublicOnly,
+  RequireAuth,
+  ResetPasswordScreen,
+  SignupScreen,
+} from '@/features/auth';
+import { DocsScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
 import { ProgramScreen, SessionViewScreen } from '@/features/program';
@@ -11,8 +20,18 @@ import { WorkoutScreen } from '@/features/workout';
 import { Layout } from './Layout';
 
 export const routes: RouteObject[] = [
+  // Pages publiques : compte et documentation.
+  { path: '/connexion', element: <PublicOnly><LoginScreen /></PublicOnly> },
+  { path: '/inscription', element: <PublicOnly><SignupScreen /></PublicOnly> },
+  { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
+  { path: '/nouveau-mot-de-passe', element: <ResetPasswordScreen /> },
+  { path: '/docs', element: <DocsScreen /> },
   {
-    element: <Layout />,
+    element: (
+      <RequireAuth>
+        <Layout />
+      </RequireAuth>
+    ),
     children: [
       { path: '/', element: <HomeScreen /> },
       { path: '/program', element: <ProgramScreen /> },

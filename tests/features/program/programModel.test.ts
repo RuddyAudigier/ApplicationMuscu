@@ -63,7 +63,7 @@ describe('programModel', () => {
   });
 
   it('upcomingHint pour l’autre cycle', () => {
-    expect(upcomingHint(state, today, 'B')).toBe('B commence dans 7 jours, pour 2 semaines. Le report et la durée se règlent depuis le cycle en cours.');
+    expect(upcomingHint(state, today, 'B')).toBe('B commence dans 7 jours, pour 2 semaines. Durée et report : Réglages.');
     expect(upcomingHint({ current: 'A', startedOn: '2026-11-13', lengthDays: 11, extraDays: 0 }, today, 'B')).toContain('dans 1 jour,');
   });
 });

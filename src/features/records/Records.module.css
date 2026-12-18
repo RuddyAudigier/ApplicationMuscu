@@ -9,19 +9,6 @@
   padding: 0 var(--gutter) 0;
 }
 
-.importRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  margin-top: -6px;
-}
-
-.importHint {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
 .error {
   color: var(--color-danger);
   font-size: var(--text-sm);

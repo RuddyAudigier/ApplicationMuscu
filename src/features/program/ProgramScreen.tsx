@@ -1,9 +1,9 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { useCycleState, useExercises, useJournal, usePerformances, useSaveCycleState, useSessions } from '@/data/queries';
-import { cancelPostpone, canCancelPostpone, canSetCycleLength, cycleStatus, defaultCycleState, postponeCycle, setCycleLength } from '@/domain/cycles';
+import { useCycleState, useExercises, useJournal, usePerformances, useSessions } from '@/data/queries';
+import { cycleStatus, defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
-import type { CycleId, CycleState, Session } from '@/domain/model';
+import type { CycleId, Session } from '@/domain/model';
 import { supersetsForSession, warmupsForSession } from '@/domain/journal';
 import { partnerOf } from '@/domain/supersets';
 import { startWorkout } from '@/domain/workout';
@@ -14,9 +14,8 @@ import {
   saveLastReport,
   usePendingReportSync,
 } from '@/features/workout';
-import { Button, ConfirmDialog, cx, EmptyState, ErrorNotice, Field, IconButton, PageHeader, SectionTitle, Skeleton, useToast } from '@/ui';
+import { Button, ConfirmDialog, cx, EmptyState, ErrorNotice, IconButton, PageHeader, SectionTitle, Skeleton } from '@/ui';
 import {
-  LENGTH_OPTIONS,
   lastDoneLabel,
   lastDoneOn,
   nextCycleLine,
@@ -35,14 +34,12 @@ const VISIBLE_EXERCISES = 3;
 
 type BuilderState = { session: Session | null } | null;
 
-/** Programme : séances par cycle A/B, durée et report du cycle, semaine type. */
+/** Programme : séances par cycle A/B, prochaine bascule et semaine type (durée et report : Réglages). */
 export function ProgramScreen() {
   const navigate = useNavigate();
-  const toast = useToast();
   const ids = useId();
   const today = todayIso();
   const cycleQuery = useCycleState();
-  const saveCycle = useSaveCycleState();
   const sessionsQuery = useSessions();
   const exercisesQuery = useExercises();
   const perfsQuery = usePerformances();
@@ -62,21 +59,6 @@ export function ProgramScreen() {
   const list = sessionsOfCycle(sessions, shownCycle);
   const unassigned = sessionsOfCycle(sessions, null);
   const active = loadActiveWorkout();
-
-  const saveState = (next: CycleState) => {
-    saveCycle.mutate(next, {
-      onError: () => {
-        toast.show('Le cycle n’a pas pu être enregistré. Réessaie.', 'error');
-      },
-    });
-  };
-
-  const setLength = (value: string) => {
-    if (!cycleState) return;
-    const days = Number(value);
-    if (days === cycleState.lengthDays) return;
-    saveState(setCycleLength(cycleState, today, days));
-  };
 
   /** Démarrage seulement avec la bibliothèque chargée (variantes par défaut correctes). */
   const canStart = exercisesQuery.isSuccess && isJournalSettled(journalQuery);
@@ -194,41 +176,16 @@ export function ProgramScreen() {
       </div>
     )
   ) : isCurrentTab ? (
-    <>
-      <Field
-        as="select"
-        label="Durée des cycles"
-        value={String(cycleState.lengthDays)}
-        disabled={saveCycle.isPending}
-        onChange={(e) => { setLength(e.target.value); }}
-      >
-        {LENGTH_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value} disabled={!canSetCycleLength(cycleState, today, Number(o.value))}>
-            {o.label}
-          </option>
-        ))}
-      </Field>
-      {LENGTH_OPTIONS.some((o) => !canSetCycleLength(cycleState, today, Number(o.value))) && (
-        <p className={styles.hint}>Durée trop courte pour le bloc en cours : certaines durées sont indisponibles.</p>
-      )}
+    <div className={styles.cycleLine}>
       <p className={styles.hint}>{nextCycleLine(cycleState, today)}</p>
-      <div className={styles.postpone}>
-        <Button
-          variant="secondary"
-          disabled={saveCycle.isPending}
-          onClick={() => { saveState(postponeCycle(cycleState, today)); }}
-        >
-          Reporter d’une semaine
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={saveCycle.isPending || !canCancelPostpone(cycleState, today)}
-          onClick={() => { saveState(cancelPostpone(cycleState, today)); }}
-        >
-          Annuler le report
-        </Button>
-      </div>
-    </>
+      <Button
+        variant="ghost"
+        icon="repeat"
+        onClick={() => { void navigate('/settings', { state: { panel: 'duration' } }); }}
+      >
+        Durée et report
+      </Button>
+    </div>
   ) : (
     <p className={styles.hint}>{upcomingHint(cycleState, today, shownCycle)}</p>
   );

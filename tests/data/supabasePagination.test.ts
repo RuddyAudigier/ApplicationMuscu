@@ -405,11 +405,11 @@ describe('coach notes, advice (Supabase)', () => {
     const { client, calls } = fakeSupabase((c) => (has(c, 'single') ? ok({ training_notes: 't', nutrition_notes: 'n', sleep_notes: 's' }) : ok(null)));
     const b = createSupabaseBackend(client);
     expect(await b.advice.get()).toEqual({ training: 't', nutrition: 'n', sleep: 's' });
-    expect(op(calls[0] as FakeCall, 'eq')).toEqual(['id', 1]);
+    expect(op(calls[0] as FakeCall, 'eq')).toBeUndefined();
     await b.advice.save({ training: 'a', nutrition: 'b', sleep: 'c' });
     const [rows, opts] = op(calls[1] as FakeCall, 'upsert') ?? [];
-    expect((rows as Record<string, unknown>[])[0]).toMatchObject({ id: 1, training_notes: 'a', nutrition_notes: 'b', sleep_notes: 'c' });
-    expect(opts).toEqual({ onConflict: 'id' });
+    expect((rows as Record<string, unknown>[])[0]).toMatchObject({ training_notes: 'a', nutrition_notes: 'b', sleep_notes: 'c' });
+    expect(opts).toEqual({ onConflict: 'user_id' });
     const none = fakeSupabase(() => ({ data: null, error: { code: 'PGRST116', message: '0 rows' } }));
     expect(await createSupabaseBackend(none.client).advice.get()).toBeNull();
   });

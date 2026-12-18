@@ -4,15 +4,17 @@ import type { CycleFallback } from './cycleFallback';
 import { weeksForDays } from '../../domain/cycles';
 import { mapCycleStateRow } from './mappers';
 
-const SINGLETON_ID = 1;
 
-/** Table `cycle_state` (migration 2026-11-23) ; absente → repli `localStorage` (un seul avertissement). */
+/**
+ * Table `cycle_state` (migration 2026-11-23), une ligne par compte (clé `user_id`, RLS) ;
+ * absente → repli `localStorage` (un seul avertissement).
+ */
 export function createCyclesRepo(db: Db, fallback: CycleFallback): CyclesRepo {
   return {
     async get() {
       const ctx = 'Lecture du cycle en cours';
       const { data, error, status } = await run(
-        db.from('cycle_state').select('current, started_on, weeks, length_days, extra_days').eq('id', SINGLETON_ID).single(), ctx);
+        db.from('cycle_state').select('current, started_on, weeks, length_days, extra_days').single(), ctx);
       if (error) {
         if (isSchemaGap(error)) {
           fallback.warn();
@@ -21,7 +23,7 @@ export function createCyclesRepo(db: Db, fallback: CycleFallback): CyclesRepo {
           const local = fallback.state();
           if (local) return local;
           const legacy = await run(
-            db.from('cycle_state').select('current, started_on, weeks').eq('id', SINGLETON_ID).single(), ctx);
+            db.from('cycle_state').select('current, started_on, weeks').single(), ctx);
           return legacy.error ? null : mapCycleStateRow(legacy.data);
         }
         if (error.code !== NO_ROWS) fail(error, ctx, status);
@@ -34,14 +36,13 @@ export function createCyclesRepo(db: Db, fallback: CycleFallback): CyclesRepo {
     async save(s) {
       const ctx = 'Sauvegarde du cycle en cours';
       const { error, status } = await run(db.from('cycle_state').upsert([{
-        id: SINGLETON_ID,
         current: s.current,
         started_on: s.startedOn,
         weeks: weeksForDays(s.lengthDays + s.extraDays),
         length_days: s.lengthDays,
         extra_days: s.extraDays,
         updated_at: new Date().toISOString(),
-      }], { onConflict: 'id' }), ctx);
+      }], { onConflict: 'user_id' }), ctx);
       if (!error) return;
       if (!isSchemaGap(error)) fail(error, ctx, status);
       fallback.warn();

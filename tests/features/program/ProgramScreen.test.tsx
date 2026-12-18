@@ -54,31 +54,25 @@ const nextTabName = (extraDays: number): RegExp => {
 const seedRow = () => screen.findByRole('button', { name: startName('Démarrer', `Cycle A : ${SEED}`) });
 
 describe('ProgramScreen', () => {
-  it('affiche les onglets A/B, la durée et les séances du cycle en cours', async () => {
+  it('affiche les onglets A/B, la prochaine bascule et les séances du cycle en cours', async () => {
     setup();
     expect(screen.getByRole('heading', { level: 1, name: 'Programme' })).toBeInTheDocument();
     const tabA = await screen.findByRole('tab', { name: /A En cours/ });
     expect(tabA).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: nextTabName(0) })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByRole('combobox', { name: 'Durée des cycles' })).toHaveValue('14');
+    expect(screen.getByText(/Prochain cycle B le /)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Durée et report' })).toBeInTheDocument();
     const row = await seedRow();
     expect(within(row).getByText('Développé couché')).toBeInTheDocument();
     expect(within(row).getAllByText('2–3 séries')).toHaveLength(2);
   });
 
-  it('reporte le prochain cycle d’une semaine puis annule le report', async () => {
-    const { backend, user } = setup();
-    await seedRow();
-    await user.click(screen.getByRole('button', { name: 'Reporter d’une semaine' }));
-    await waitFor(async () => {
-      expect(await backend.cycles.get()).toEqual({ current: 'A', startedOn: todayIso(), lengthDays: 14, extraDays: 7 });
-    });
+  it('affiche le report enregistré dans les onglets et la prochaine bascule', async () => {
+    const backend = createMockBackend(localStorage);
+    await backend.cycles.save({ current: 'A', startedOn: todayIso(), lengthDays: 14, extraDays: 7 });
+    setup(backend);
     expect(await screen.findByText(/Prochain cycle B le .* · reporté de 1 semaine/)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: nextTabName(7) })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Annuler le report' }));
-    await waitFor(async () => {
-      expect((await backend.cycles.get())?.extraDays).toBe(0);
-    });
   });
 
   it("l'onglet B n'a pas de réglage de durée et liste ses séances (vide)", async () => {
@@ -86,7 +80,7 @@ describe('ProgramScreen', () => {
     await seedRow();
     await user.click(screen.getByRole('tab', { name: /^B/ }));
     expect(screen.queryByRole('combobox', { name: /Durée/ })).toBeNull();
-    expect(screen.getByText(/Le report et la durée se règlent depuis le cycle en cours/)).toBeInTheDocument();
+    expect(screen.getByText(/Durée et report : Réglages/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Aucune séance dans le cycle B' })).toBeInTheDocument();
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: /^A/ })).toHaveAttribute('aria-selected', 'true');
@@ -238,16 +232,7 @@ describe('ProgramScreen', () => {
     expect(within(row).getByText('1 série')).toBeInTheDocument();
   });
 
-  it('signale un échec d’enregistrement de la durée', async () => {
-    const backend = createMockBackend(localStorage);
-    backend.cycles.save = () => Promise.reject(new Error('réseau'));
-    const { user } = setup(backend);
-    await seedRow();
-    await user.click(screen.getByRole('button', { name: 'Reporter d’une semaine' }));
-    expect(await screen.findByText('Le cycle n’a pas pu être enregistré. Réessaie.')).toBeInTheDocument();
-  });
-
-  it('cycle en cours de chargement : squelette, durée désactivée, pas de cycle par défaut', async () => {
+  it('cycle en cours de chargement : squelette, pas de cycle par défaut', async () => {
     const backend = createMockBackend(localStorage);
     await backend.cycles.save({ current: 'B', startedOn: todayIso(), lengthDays: 14, extraDays: 7 });
     let release: () => void = () => undefined;
@@ -259,8 +244,7 @@ describe('ProgramScreen', () => {
     expect(screen.queryByRole('button', { name: startName('Démarrer', `Cycle A : ${SEED}`) })).toBeNull();
     release();
     expect(await screen.findByRole('tab', { name: /B En cours/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('combobox', { name: 'Durée des cycles' })).toHaveValue('14');
-    expect(screen.getByRole('button', { name: 'Annuler le report' })).toBeEnabled();
+    expect(screen.getByText(/reporté de 1 semaine/)).toBeInTheDocument();
   });
 
   it('cycle illisible : erreur avec Réessayer, jamais le cycle par défaut', async () => {

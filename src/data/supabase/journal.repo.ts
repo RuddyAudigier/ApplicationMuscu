@@ -3,7 +3,6 @@ import type { JournalRepo } from '../ports';
 import { parseJournal } from '../shared/journal';
 import { type Db, fail, isSchemaGap, NO_ROWS, run } from './client';
 
-const SINGLETON_ID = 1;
 /** Repli local tant que `scripts/sql/2026-11-25_journal.sql` n'est pas joué. */
 const STORAGE_KEY = 'mymuscle_journal_v1';
 
@@ -16,7 +15,7 @@ function readLocal(storage: Storage): Journal | null {
   }
 }
 
-/** Table `journal` ; absente → repli `localStorage` (un seul avertissement). */
+/** Table `journal`, une ligne par compte (clé `user_id`, RLS) ; absente → repli `localStorage` (un seul avertissement). */
 export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
   let warned = false;
   const warn = (): void => {
@@ -29,7 +28,7 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
     async get() {
       const ctx = 'Lecture du journal';
       const { data, error, status } = await run(
-        db.from('journal').select('logs, block_notes, warmups').eq('id', SINGLETON_ID).single(), ctx);
+        db.from('journal').select('logs, block_notes, warmups').single(), ctx);
       if (error) {
         if (isSchemaGap(error)) warn();
         else if (error.code !== NO_ROWS) fail(error, ctx, status);
@@ -49,14 +48,13 @@ export function createJournalRepo(db: Db, storage: Storage): JournalRepo {
     async save(j) {
       const ctx = 'Sauvegarde du journal';
       const { error, status } = await run(db.from('journal').upsert([{
-        id: SINGLETON_ID,
         logs: j.logs,
         block_notes: j.blockNotes,
         // Réglages, remarques du coach par variante, nuits, siestes et supersets rangés dans la colonne JSON
         // `warmups` : aucune migration SQL.
         warmups: { ...j.warmups, setups: j.setups, coachNotes: j.coachNotes, sleep: j.sleep, naps: j.naps, supersets: j.supersets },
         updated_at: new Date().toISOString(),
-      }], { onConflict: 'id' }), ctx);
+      }], { onConflict: 'user_id' }), ctx);
       if (!error) return;
       if (!isSchemaGap(error)) fail(error, ctx, status);
       warn();

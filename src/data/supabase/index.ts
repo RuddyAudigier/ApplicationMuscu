@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { DataBackend } from '../ports';
 import { createAdviceRepo } from './advice.repo';
+import { createSupabaseAuth } from './auth.repo';
 import { asDb } from './client';
 import { createCoachNotesRepo } from './coachNotes.repo';
 import { createCycleFallback } from './cycleFallback';
@@ -18,6 +19,7 @@ export function createSupabaseBackend(client: SupabaseClient, storage: Storage =
   const cycleFallback = createCycleFallback(storage);
   return {
     kind: 'supabase',
+    auth: createSupabaseAuth(client),
     exercises: createExercisesRepo(db, coachNotes),
     sessions: createSessionsRepo(db, cycleFallback),
     performances: createPerformancesRepo(db),

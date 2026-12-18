@@ -19,5 +19,5 @@ export function createBackend(env: BackendEnv = import.meta.env): DataBackend {
   const url = env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
   const key = env.VITE_SUPABASE_ANON_KEY?.trim();
   if (!url || !key) throw new Error('Configuration Supabase manquante : VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.');
-  return createSupabaseBackend(createSupabaseClient(url, key));
+  return createSupabaseBackend(createSupabaseClient(url, key), localStorage);
 }

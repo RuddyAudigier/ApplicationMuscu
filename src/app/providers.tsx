@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { createBackend } from '../data/backend';
 import { BackendProvider } from '../data/context';
 import type { DataBackend } from '../data/ports';
+import { AuthProvider } from '../features/auth';
 import { UiProvider } from '../ui';
 
 /* Le contexte vit dans `data/` (les hooks de requêtes en dépendent) ; ré-exporté pour `app`. */
@@ -26,7 +27,9 @@ export function Providers({ children, backend }: { children: ReactNode; backend?
   return (
     <QueryClientProvider client={client}>
       <BackendProvider backend={data}>
-        <UiProvider>{children}</UiProvider>
+        <AuthProvider>
+          <UiProvider>{children}</UiProvider>
+        </AuthProvider>
       </BackendProvider>
     </QueryClientProvider>
   );

@@ -1,5 +1,6 @@
 import {
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
@@ -7,6 +8,7 @@ import {
 } from 'react';
 import styles from './Field.module.css';
 import { cx } from './cx';
+import { Icon } from './Icon';
 
 interface FieldBase {
   label: string;
@@ -99,6 +101,33 @@ export function Field({ label, hint, error, className, id, ...control }: FieldPr
         const rest = omitAs(control);
         return <input {...rest} {...a11y} className={styles.control} />;
       }}
+    </FieldShell>
+  );
+}
+
+export type PasswordFieldProps = FieldBase & Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'type'>;
+
+/** Champ mot de passe avec bouton Afficher / Masquer (le texte reste dans le champ). */
+export function PasswordField({ label, hint, error, className, id, ...control }: PasswordFieldProps) {
+  const [shown, setShown] = useState(false);
+  return (
+    <FieldShell label={label} hint={hint} error={error} className={className} id={id}>
+      {(a11y) => (
+        <span className={styles.adorned}>
+          <input {...control} {...a11y} type={shown ? 'text' : 'password'} className={cx(styles.control, styles.withAdornment)} />
+          <button
+            type="button"
+            className={styles.adornment}
+            aria-label={shown ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            aria-pressed={shown}
+            onClick={() => {
+              setShown((v) => !v);
+            }}
+          >
+            <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
+          </button>
+        </span>
+      )}
     </FieldShell>
   );
 }

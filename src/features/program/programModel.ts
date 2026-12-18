@@ -76,5 +76,5 @@ export function nextCycleLine(state: CycleState, today: IsoDate): string {
 export function upcomingHint(state: CycleState, today: IsoDate, cycle: CycleId): string {
   const status = cycleStatus(state, today);
   const days = status.daysLeft === 1 ? '1 jour' : `${String(status.daysLeft)} jours`;
-  return `${cycle} commence dans ${days}, pour ${lengthLabel(state.lengthDays)}. Le report et la durée se règlent depuis le cycle en cours.`;
+  return `${cycle} commence dans ${days}, pour ${lengthLabel(state.lengthDays)}. Durée et report : Réglages.`;
 }

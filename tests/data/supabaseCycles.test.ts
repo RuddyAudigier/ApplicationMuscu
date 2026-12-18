@@ -202,16 +202,17 @@ describe('cycles repo (Supabase)', () => {
     expect(storage.getItem(FALLBACK_KEY)).toBe('{oops');
   });
 
-  it('get() maps the singleton row; save() upserts id 1', async () => {
+  it('get() maps the account row (RLS, no filter); save() upserts on user_id', async () => {
     const { client, calls } = fakeSupabase((c) => (has(c, 'single') ? ok({ current: 'B', started_on: '2026-11-09', weeks: 3 }) : ok(null)));
     const b = createSupabaseBackend(client, new MemoryStorage());
     expect(await b.cycles.get()).toEqual({ current: 'B', startedOn: '2026-11-09', lengthDays: 14, extraDays: 7 });
     expect(calls[0]?.table).toBe('cycle_state');
-    expect(op(calls[0] as FakeCall, 'eq')).toEqual(['id', 1]);
+    expect(op(calls[0] as FakeCall, 'eq')).toBeUndefined();
     await b.cycles.save({ current: 'A', startedOn: '2026-11-23', lengthDays: 14, extraDays: 0 });
     const [rows, opts] = op(calls[1] as FakeCall, 'upsert') ?? [];
-    expect((rows as Record<string, unknown>[])[0]).toMatchObject({ id: 1, current: 'A', started_on: '2026-11-23', weeks: 2 });
-    expect(opts).toEqual({ onConflict: 'id' });
+    expect((rows as Record<string, unknown>[])[0]).toMatchObject({ current: 'A', started_on: '2026-11-23', weeks: 2 });
+    expect((rows as Record<string, unknown>[])[0]).not.toHaveProperty('id');
+    expect(opts).toEqual({ onConflict: 'user_id' });
   });
 
   it('get() returns null when there is no row and nothing local; invalid row → null', async () => {

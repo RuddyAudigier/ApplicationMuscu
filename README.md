@@ -9,17 +9,18 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 ## Sommaire
 
 1. [Fonctionnalités](#fonctionnalités)
-2. [La méthode fontesque](#la-méthode-fontesque)
-3. [Règles de PR](#règles-de-pr)
-4. [Installation et lancement](#installation-et-lancement)
-5. [Base de données Supabase](#base-de-données-supabase)
-6. [Hors-ligne](#hors-ligne)
-7. [Export vers Google Sheets](#export-vers-google-sheets)
-8. [Android (Capacitor)](#android-capacitor)
-9. [Architecture et qualité](#architecture-et-qualité)
-10. [Sécurité — actions à faire](#sécurité--actions-à-faire)
-11. [Fonctionnalités de l’ancienne version non reprises](#fonctionnalités-de-lancienne-version-non-reprises)
-12. [Dépannage](#dépannage)
+2. [Comptes et connexion](#comptes-et-connexion)
+3. [La méthode fontesque](#la-méthode-fontesque)
+4. [Règles de PR](#règles-de-pr)
+5. [Installation et lancement](#installation-et-lancement)
+6. [Base de données Supabase](#base-de-données-supabase)
+7. [Hors-ligne](#hors-ligne)
+8. [Export vers Google Sheets](#export-vers-google-sheets)
+9. [Android (Capacitor)](#android-capacitor)
+10. [Architecture et qualité](#architecture-et-qualité)
+11. [Sécurité — actions à faire](#sécurité--actions-à-faire)
+12. [Fonctionnalités de l’ancienne version non reprises](#fonctionnalités-de-lancienne-version-non-reprises)
+13. [Dépannage](#dépannage)
 
 ---
 
@@ -38,6 +39,9 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Ajouter un PR hors séance | `/records/add` |
 | Exercices et fiche exercice | `/exercises`, `/exercises/:id` |
 | Réglages | `/settings` |
+| Connexion, Créer un compte | `/connexion`, `/inscription` |
+| Mot de passe oublié, Nouveau mot de passe | `/mot-de-passe-oublie`, `/nouveau-mot-de-passe` |
+| Guide visuel (public) | `/docs` |
 
 ### Navigation
 
@@ -151,6 +155,28 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Hors-ligne** : séries en attente, état de l’envoi, **Synchroniser** et **Renvoyer les éléments archivés**.
 - **Affichage** : réduire les animations, taille du texte (Normal, Grand, Très grand).
 - **Données** : source utilisée (Supabase ou démo) ; en mode démo, réinitialisation des données.
+
+---
+
+## Comptes et connexion
+
+Chaque athlète a son compte (Supabase Auth, e-mail + mot de passe) et ne voit que ses propres données. La todo-list complète pour ouvrir l’app à d’autres utilisateurs est dans [`docs/MULTI_UTILISATEURS.md`](docs/MULTI_UTILISATEURS.md).
+
+- **Créer un compte** : prénom, e-mail, mot de passe (8 caractères, au moins une lettre et un chiffre, jauge de force). Un **code à 6 chiffres** part par e-mail ; il se saisit dans l’app pour activer le compte (bouton « Renvoyer le code » après une minute). Un compte pas encore confirmé qui tente de se connecter se voit proposer « Saisir mon code ».
+- **Connexion** : toutes les pages de l’app sont réservées aux comptes connectés ; la page demandée est rouverte après la connexion.
+- **Mot de passe oublié** : un code à 6 chiffres (valable 1 heure) arrive par e-mail ; on le saisit avec le nouveau mot de passe, puis l’app s'ouvre. Connecté, Réglages > **Mot de passe** change le mot de passe directement.
+- **Pas de lien dans les e-mails** : l’APK n’a pas d’adresse web joignable depuis un e-mail. Tout passe par des codes, l’app n’a donc besoin d’aucun hébergement web.
+- **Réglages > Compte** : prénom, e-mail, guide, **Se déconnecter**. La déconnexion efface du téléphone la séance en cours, le dernier compte rendu, la file d’envoi et l’adresse Google Sheets du compte ; elle avertit si des séries ne sont pas encore envoyées.
+- **Guide** (`/docs`) : ce README en version visuelle, lisible sans compte (lien « Guide » des pages de connexion).
+- **Mode démo** : connecté d’office avec `demo@mymuscle.app` / `demo1234` ; inscription et connexion fonctionnent en local.
+- **Isolation** : chaque table a une colonne `user_id` (remplie par `auth.uid()`) et une politique RLS `own_rows`. Les lignes uniques (conseils, cycle, planning, journal) sont une par compte (`on conflict (user_id)`).
+
+### Passer une base existante en multi-comptes
+
+1. Supabase > **Authentication** : fournisseur Email activé, **Confirm email** activé, longueur du code (**Email OTP Length**) à 6.
+2. **Authentication > Email Templates** : dans « Confirm signup » et « Reset password », remplacer le lien par le code `{{ .Token }}` (modèles prêts dans [`docs/MULTI_UTILISATEURS.md`](docs/MULTI_UTILISATEURS.md)).
+3. Créer son compte, puis exécuter `scripts/sql/2026-12-18_multi_utilisateurs.sql` **après y avoir mis son e-mail** : les données existantes sont rattachées à ce compte.
+4. Republier l’app (web et APK) : l’ancienne version sans connexion ne voit plus rien.
 
 ---
 
@@ -306,8 +332,9 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | 2 | `scripts/sql/2026-11-24_week_plan.sql` | Table `week_plan` : une semaine type par cycle, décalages et sauts. Convertit l’ancien format en planning vide. |
 | 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, échauffement de chaque séance (`warmups.routines`) ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
+| 5 | `scripts/sql/2026-12-18_multi_utilisateurs.sql` | Comptes : colonne `user_id` sur toutes les tables (données existantes rattachées au compte dont l’e-mail est saisi dans le script), RLS `own_rows` par compte, lignes uniques par `user_id`. **Créer son compte avant**, et y mettre son e-mail. |
 
-`scripts/sql/reset_complet.sql` repart de zéro et **inclut déjà toutes ces migrations**.
+`scripts/sql/reset_complet.sql` repart de zéro et inclut les migrations 1 à 4 ; jouer ensuite la 5.
 
 Tant qu’une migration n’est pas jouée, l’application garde la donnée correspondante **sur l’appareil** (clés `mymuscle_cycles_v1`, `mymuscle_week_plan_v1`, `mymuscle_journal_v1`) : rien n’est synchronisé entre appareils.
 
@@ -453,8 +480,8 @@ Tests :
 
 ## Sécurité — actions à faire
 
-- [ ] **Changer la clé anon Supabase** : l’ancienne clé figure dans l’historique public du dépôt.
-- [ ] **Activer la RLS** avec des politiques explicites sur toutes les tables, y compris `cycle_state`.
+- [ ] **Jouer `2026-12-18_multi_utilisateurs.sql`** : tant qu’il n’est pas joué, la RLS reste ouverte (`app_all`) et la clé anon, présente dans l’historique public du dépôt, donne accès à tout.
+- [ ] Une fois la RLS par compte active, la clé anon peut rester publique ; la changer reste conseillé.
 - [ ] Vérifier que les clés étrangères `performances.exercise_id` et `performances.variant_id` ne sont **pas** en `ON DELETE CASCADE`. L’application refuse déjà de supprimer un exercice ou une variante avec historique, mais la base doit aussi protéger les performances.
 - [ ] Vérifier que `performances.performance_date` est de type `date`.
 - [ ] Exporter le schéma (DDL) actuel comme référence.

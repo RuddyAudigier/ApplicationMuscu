@@ -132,3 +132,39 @@
   font-weight: var(--weight-medium);
   pointer-events: none;
 }
+
+/* Champ avec bouton intégré (mot de passe : afficher / masquer). */
+.adorned {
+  position: relative;
+  display: block;
+}
+
+.withAdornment {
+  padding-right: 56px;
+}
+
+.adornment {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: grid;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.adornment:hover,
+.adornment[aria-pressed='true'] {
+  color: var(--color-accent);
+}
+
+.adornment:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
