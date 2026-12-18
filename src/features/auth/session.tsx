@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
-import type { AuthUser } from '@/data/ports';
+import type { AccountPort, AuthUser, SessionPort } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Splash } from './Splash';
 import { claimLocalData, releaseLocalData } from './userData';
@@ -36,7 +36,7 @@ const sameUser = (a: AuthUser | null, b: AuthUser | null): boolean =>
  */
 export function useSession(): Session {
   const session = useContext(SessionContext);
-  const { auth } = useBackend();
+  const auth: SessionPort & AccountPort = useBackend().auth;
   if (session) return session;
   return { ...fromSnapshot(auth.snapshot()), signOut: () => auth.signOut(), deleteAccount: () => auth.deleteAccount() };
 }
@@ -47,7 +47,7 @@ export function useSession(): Session {
  * dans un autre. Un seul endroit, quel que soit ce qui a mis fin à la session.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { auth } = useBackend();
+  const auth: SessionPort & AccountPort = useBackend().auth;
   const client = useQueryClient();
   const [state, setState] = useState(() => fromSnapshot(auth.snapshot()));
   const lastId = useRef<string | null>(state.user?.id ?? null);

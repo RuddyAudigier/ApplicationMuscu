@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import type { PasswordPort } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Button, useToast } from '@/ui';
 import { AuthLayout, BackToLogin, FormError } from './AuthLayout';
@@ -22,7 +23,7 @@ export function ForgotPasswordScreen() {
 
 /** Étape 1 : adresse du compte ; même réponse que le compte existe ou non. */
 function EmailStep({ onSent }: { onSent: (email: string) => void }) {
-  const { auth } = useBackend();
+  const auth: PasswordPort = useBackend().auth;
   const form = useAuthForm();
   const [email, setEmail] = useState('');
   const invalid = emailError(email);
@@ -52,7 +53,7 @@ function EmailStep({ onSent }: { onSent: (email: string) => void }) {
 
 /** Étape 2 : code reçu et nouveau mot de passe ; le compte est ensuite connecté et l'app s'ouvre. */
 function ResetStep({ email, onChangeEmail }: { email: string; onChangeEmail: () => void }) {
-  const { auth } = useBackend();
+  const auth: PasswordPort = useBackend().auth;
   const navigate = useNavigate();
   const toast = useToast();
   const [password, setPassword] = useState('');

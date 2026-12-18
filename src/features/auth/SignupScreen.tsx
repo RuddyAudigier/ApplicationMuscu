@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import type { SignUpPort } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Button, Field, Sheet } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
@@ -24,7 +25,7 @@ interface Pending {
  * reçu par e-mail. Depuis la connexion d'un compte pas encore confirmé, ouvre directement l'étape du code.
  */
 export function SignupScreen() {
-  const { auth } = useBackend();
+  const auth: SignUpPort = useBackend().auth;
   const location = useLocation();
   const verify: unknown = (location.state as { verify?: unknown } | null)?.verify;
   const [pending, setPending] = useState<Pending | null>(typeof verify === 'string' ? { email: verify, justSent: false } : null);
@@ -52,7 +53,7 @@ export function SignupScreen() {
 
 /** Étape 1 : identité, mot de passe et acceptation de la politique de confidentialité. */
 function SignupForm({ onSent }: { onSent: (email: string) => void }) {
-  const { auth } = useBackend();
+  const auth: SignUpPort = useBackend().auth;
   const form = useAuthForm();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

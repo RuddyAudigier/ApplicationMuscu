@@ -25,12 +25,18 @@ export interface AuthUser { id: Id; email: string; name: string }
  * Confirmation d'inscription et mot de passe oublié passent par un code reçu par e-mail
  * (pas de lien : l'APK n'a pas d'adresse web joignable depuis un e-mail).
  */
-export interface AuthRepo {
+/** Session : compte connecté, suivi des changements, connexion et déconnexion. */
+export interface SessionPort {
   /** Compte connu sans attente (démo locale) ; `undefined` = à lire via `current`. */
   snapshot(): AuthUser | null | undefined;
   current(): Promise<AuthUser | null>;
   onChange(listener: (user: AuthUser | null) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+}
+
+/** Inscription confirmée par un code reçu par e-mail. */
+export interface SignUpPort {
   /**
    * `needsConfirmation` : compte créé, à valider avec le code reçu par e-mail (`confirmSignUp`).
    * Appelé seulement après acceptation de la politique de confidentialité : la date est enregistrée sur le compte.
@@ -39,19 +45,40 @@ export interface AuthRepo {
   /** Valide l'inscription avec le code reçu ; le compte est ensuite connecté. */
   confirmSignUp(email: string, code: string): Promise<void>;
   resendSignUpCode(email: string): Promise<void>;
-  signOut(): Promise<void>;
+}
+
+/** Mot de passe : oubli (code par e-mail) et changement. */
+export interface PasswordPort {
   /** Envoie un code de réinitialisation (même réponse que le compte existe ou non). */
   sendPasswordReset(email: string): Promise<void>;
   /** Vérifie le code « mot de passe oublié » : le compte est connecté (et le code consommé), reste `updatePassword`. */
   verifyRecoveryCode(email: string, code: string): Promise<void>;
   /** Compte connecté : nouveau mot de passe. */
   updatePassword(password: string): Promise<void>;
+}
+
+/** Compte lui-même : suppression définitive. */
+export interface AccountPort {
   /** Efface définitivement toutes les données du compte connecté puis le compte lui-même. */
   deleteAccount(): Promise<void>;
 }
+
+/** Comptes d'un backend : chaque écran ne dépend que de la partie qu'il utilise. */
+export interface AuthRepo extends SessionPort, SignUpPort, PasswordPort, AccountPort {}
+
+/** Identifiants fixes du mode démo, affichés comme aide sur les écrans de compte. */
+interface DemoInfo {
+  email: string;
+  password: string;
+  /** Code accepté pour toute confirmation par e-mail. */
+  code: string;
+}
+
 export interface DataBackend {
   kind: 'mock' | 'supabase';
   auth: AuthRepo;
+  /** Présent seulement en démo locale. */
+  demo?: DemoInfo;
   exercises: ExercisesRepo; sessions: SessionsRepo; performances: PerformancesRepo;
   coachNotes: CoachNotesRepo; advice: AdviceRepo; cycles: CyclesRepo; weekPlan: WeekPlanRepo;
   journal: JournalRepo;

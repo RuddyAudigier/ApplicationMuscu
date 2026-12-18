@@ -1,4 +1,3 @@
-import { DEMO_ACCOUNT, DEMO_CODE } from '@/data/mock/auth.repo';
 import { useBackend } from '@/data/queries';
 import { Field, PasswordField } from '@/ui';
 import { PasswordStrength } from './PasswordStrength';
@@ -48,20 +47,20 @@ export function NewPasswordField({ label = 'Mot de passe', value, onChange, erro
   );
 }
 
-/** Aide du mode démo (compte ou code fixes) ; rien avec un vrai backend. */
+/** Aide du mode démo (compte ou code fixes) ; rien si le backend n'en publie pas. */
 export function DemoHint({ show }: { show: 'account' | 'code' }) {
-  const { kind } = useBackend();
-  if (kind !== 'mock') return null;
+  const { demo } = useBackend();
+  if (!demo) return null;
   return (
     <p className={styles.demo}>
       Mode démo :{' '}
       {show === 'account' ? (
         <>
-          <strong>{DEMO_ACCOUNT.email}</strong> / <strong>{DEMO_ACCOUNT.password}</strong>
+          <strong>{demo.email}</strong> / <strong>{demo.password}</strong>
         </>
       ) : (
         <>
-          le code est <strong>{DEMO_CODE}</strong>
+          le code est <strong>{demo.code}</strong>
         </>
       )}
     </p>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { AuthFailure } from '@/data/ports';
+import { AuthFailure, type SessionPort } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Button, cx, PasswordField } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
@@ -11,7 +11,7 @@ import styles from './Auth.module.css';
 
 /** Connexion par e-mail et mot de passe ; la redirection suit la session (`PublicOnly`). */
 export function LoginScreen() {
-  const { auth } = useBackend();
+  const auth: SessionPort = useBackend().auth;
   const navigate = useNavigate();
   const form = useAuthForm();
   const [email, setEmail] = useState('');

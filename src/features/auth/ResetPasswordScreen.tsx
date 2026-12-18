@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import type { PasswordPort } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Button, useToast } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
@@ -10,7 +11,7 @@ import styles from './Auth.module.css';
 
 /** Changement de mot de passe d'un compte connecté (depuis les réglages ; route gardée par `RequireAuth`). */
 export function ResetPasswordScreen() {
-  const { auth } = useBackend();
+  const auth: PasswordPort = useBackend().auth;
   const navigate = useNavigate();
   const toast = useToast();
   const form = useAuthForm();
