@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { useAdvice, useJournal, useSaveAdvice } from '@/data/queries';
+import { useAdvice, useAppPath, useJournal, useSaveAdvice, useViewer } from '@/data/queries';
 import { todayIso } from '@/domain/dates';
 import type { GeneralAdvice, IsoDate } from '@/domain/model';
 import { addDays } from '@/domain/planning';
@@ -24,11 +24,23 @@ interface Open { kind: EntryKind; initial: EntryValue; origin: EntryOrigin | nul
 
 const ADVICE_ERROR = 'Consignes non enregistrées : vérifie ta connexion.';
 
-/** Consignes du coach sur le sommeil (`general_advice.sleep`), enregistrées à la sortie du champ. */
-function SleepAdvice() {
+/**
+ * Consignes du coach sur le sommeil (`general_advice.sleep`), enregistrées à la sortie du champ.
+ * `readOnly` (espace coach) : texte seul, rien s'il est vide.
+ */
+function SleepAdvice({ readOnly = false }: { readOnly?: boolean }) {
   const advice = useAdvice();
   if (!advice.isSuccess) return null;
   const base = advice.data ?? { training: '', nutrition: '', sleep: '' };
+  if (readOnly) {
+    if (base.sleep.trim() === '') return null;
+    return (
+      <section className={styles.section} aria-labelledby="sleep-advice">
+        <SectionTitle id="sleep-advice">Consignes du coach</SectionTitle>
+        <p className={styles.advice}>{base.sleep}</p>
+      </section>
+    );
+  }
   // Texte relu (autre appareil, enregistrement) : le champ repart de la version enregistrée.
   return <SleepAdviceField key={base.sleep} base={base} />;
 }
@@ -65,8 +77,20 @@ function SleepAdviceField({ base }: { base: GeneralAdvice }) {
   );
 }
 
-/** Sommeil : nuits et siestes, graphique, consignes du coach et accès au bilan. */
+/** Nuit ou sieste de la liste : touchée pour la modifier, simple ligne en lecture seule. */
+function Entry({ onEdit, children }: { onEdit: (() => void) | null; children: ReactNode }) {
+  if (!onEdit) return <div className={styles.entry}>{children}</div>;
+  return (
+    <button type="button" className={styles.entry} onClick={onEdit}>
+      {children}
+    </button>
+  );
+}
+
+/** Sommeil : nuits et siestes, graphique, consignes du coach et accès au bilan (lecture seule chez le coach). */
 export function SleepScreen() {
+  const readOnly = useViewer() !== null;
+  const appPath = useAppPath();
   const journal = useJournal();
   const today = todayIso();
   const [open, setOpen] = useState<Open | null>(null);
@@ -106,20 +130,22 @@ export function SleepScreen() {
 
       {journal.isSuccess && (
         <>
-          <div className={styles.actions}>
-            <Button variant="accent" icon="plus" onClick={() => { editNight(today); }}>
-              Ajouter une nuit
-            </Button>
-            <Button
-              variant="secondary"
-              icon="plus"
-              onClick={() => {
-                setOpen({ kind: 'nap', initial: { date: today, from: '13:30', to: '14:00' }, origin: null });
-              }}
-            >
-              Ajouter une sieste
-            </Button>
-          </div>
+          {!readOnly && (
+            <div className={styles.actions}>
+              <Button variant="accent" icon="plus" onClick={() => { editNight(today); }}>
+                Ajouter une nuit
+              </Button>
+              <Button
+                variant="secondary"
+                icon="plus"
+                onClick={() => {
+                  setOpen({ kind: 'nap', initial: { date: today, from: '13:30', to: '14:00' }, origin: null });
+                }}
+              >
+                Ajouter une sieste
+              </Button>
+            </div>
+          )}
 
           <section className={styles.section} aria-labelledby="sleep-week">
             <SectionTitle id="sleep-week">7 derniers jours</SectionTitle>
@@ -143,12 +169,12 @@ export function SleepScreen() {
             <SleepChart bars={bars} sleep={sleep} label="Nuits des 14 derniers jours" />
           </section>
 
-          <Link to="/sommeil/bilan" className={styles.reviewLink}>
+          <Link to={appPath('/sommeil/bilan')} className={styles.reviewLink}>
             <span>Bilan sommeil de la semaine</span>
             <Icon name="chevron" size={18} />
           </Link>
 
-          <SleepAdvice />
+          <SleepAdvice readOnly={readOnly} />
 
           <section className={styles.section} aria-labelledby="sleep-list">
             <SectionTitle id="sleep-list">Nuits et siestes</SectionTitle>
@@ -162,20 +188,18 @@ export function SleepScreen() {
                   return (
                     <li key={date} className={styles.dayGroup}>
                       {n && m !== null ? (
-                        <button type="button" className={styles.entry} onClick={() => { editNight(date); }}>
+                        <Entry onEdit={readOnly ? null : () => { editNight(date); }}>
                           <span className={styles.entryMain}>
                             <span>{nightLabel(date)}</span>
                             <span className={styles.muted}>{n.bed} → {n.wake}</span>
                           </span>
                           <span className={styles.entryValue}>{formatSleepDuration(m)}</span>
-                        </button>
+                        </Entry>
                       ) : null}
                       {napItems.filter((x) => x.date === date).map((x) => (
-                        <button
+                        <Entry
                           key={`${x.date}-${String(x.index)}`}
-                          type="button"
-                          className={styles.entry}
-                          onClick={() => {
+                          onEdit={readOnly ? null : () => {
                             setOpen({
                               kind: 'nap',
                               initial: { date: x.date, from: x.nap.start, to: x.nap.end },
@@ -188,7 +212,7 @@ export function SleepScreen() {
                             <span className={styles.muted}>{x.nap.start} → {x.nap.end}</span>
                           </span>
                           <span className={styles.entryValue}>{formatSleepDuration(napMinutes(x.nap) ?? 0)}</span>
-                        </button>
+                        </Entry>
                       ))}
                     </li>
                   );
@@ -199,7 +223,7 @@ export function SleepScreen() {
         </>
       )}
 
-      {open && (
+      {open && !readOnly && (
         <EntrySheet
           kind={open.kind}
           initial={open.initial}

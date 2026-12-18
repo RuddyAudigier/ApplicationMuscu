@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useExercises, useJournal, usePerformances, useUpdatePerformances } from '@/data/queries';
+import { useAppPath, useExercises, useJournal, usePerformances, useUpdatePerformances, useViewer } from '@/data/queries';
+import { doneSessions } from '@/domain/coach';
+import { ENERGY_MAX } from '@/domain/journal';
 import { formatDecimal } from '@/domain/numbers';
 import { reportFromHistory, reportSeriesRows, sessionsOn, withRefreshedSeries, type Report } from '@/domain/report';
 import type { Performance } from '@/domain/model';
@@ -88,16 +90,31 @@ function SerieRow({ s }: { s: ReportSerie }) {
 
 type Sending = 'image' | 'pdf' | null;
 
+/** Texte saisi par l'athlète, en lecture seule (espace coach) ; rien s'il est vide. */
+function ReadOnlyText({ label, text }: { label: string; text: string }) {
+  if (text.trim() === '') return null;
+  return (
+    <div className={styles.setup}>
+      <span className={styles.setupLabel}>{label}</span>
+      <NoteLines text={text} />
+    </div>
+  );
+}
+
 /**
  * `past` : compte rendu d'une séance passée (ouvert depuis le calendrier) ; les modifications vont au
  * journal seulement, le « dernier compte rendu » de l'accueil n'est pas touché.
+ * Espace coach : lecture seule (ni saisie, ni correction, ni journal), partage possible.
  */
 function ReportView({ initial, past = false, switcher = null }: { initial: Report; past?: boolean; switcher?: ReactNode }) {
   const toast = useToast();
   const navigate = useNavigate();
+  const viewer = useViewer();
+  const appPath = useAppPath();
+  const readOnly = viewer !== null;
   const syncJournal = useJournalSync();
-  // Séance terminée hors ligne : le compte rendu rejoint le journal dès qu'il est lisible.
-  usePendingReportSync(true);
+  // Séance terminée hors ligne : le compte rendu rejoint le journal dès qu'il est lisible (pas chez le coach).
+  usePendingReportSync(!readOnly);
   const [report, setReport] = useState(initial);
   const [mood, setMood] = useState(initial.mood);
   /** Remarques de séance en cours de saisie, une par exercice. */
@@ -128,14 +145,14 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
     edit({ mood: next.mood, exercises: next.exercises });
   };
   // Quitter l'écran sans quitter le champ : le texte est quand même gardé (compte rendu local).
-  const pending = useRef({ mood, notes, report, syncJournal, past });
+  const pending = useRef({ mood, notes, report, syncJournal, past, readOnly });
   useEffect(() => {
-    pending.current = { mood, notes, report, syncJournal, past };
-  }, [mood, notes, report, syncJournal, past]);
+    pending.current = { mood, notes, report, syncJournal, past, readOnly };
+  }, [mood, notes, report, syncJournal, past, readOnly]);
   useEffect(
     () => () => {
-      const { mood: m, notes: n, report: r, syncJournal: sync, past: old } = pending.current;
-      if (!dirty(r, m, n)) return;
+      const { mood: m, notes: n, report: r, syncJournal: sync, past: old, readOnly: locked } = pending.current;
+      if (locked || !dirty(r, m, n)) return;
       const next: Report = { ...withDrafts(r, m, n), logId: r.logId ?? crypto.randomUUID() };
       if (!old) saveLastReport(next);
       void pushReport(sync, next);
@@ -215,7 +232,7 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
         const result = await shareFile(file, {
           title: `${kind === 'image' ? 'Récap' : 'Compte rendu'} · ${current.title}`,
           text: `Compte rendu de la séance ${current.title} (${shortDate(current.date)}) : ${summaryLine(current)}.`,
-          dialogTitle: 'Envoyer au coach',
+          dialogTitle: readOnly ? 'Partager le compte rendu' : 'Envoyer au coach',
         });
         if (result === 'shared') toast.show(kind === 'image' ? 'Récap partagé.' : 'Compte rendu partagé.', 'success');
         else if (result === 'downloaded') toast.show(`${kind === 'image' ? 'Image' : 'PDF'} téléchargé : ${name}`, 'success');
@@ -233,9 +250,9 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
   return (
     <div className={styles.screen}>
       <PageHeader
-        title={past ? 'Compte rendu' : 'Séance terminée'}
+        title={past || readOnly ? 'Compte rendu' : 'Séance terminée'}
         onBack={() => {
-          void navigate('/');
+          void navigate(appPath('/'));
         }}
       />
       {switcher}
@@ -257,18 +274,26 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
         <StatTile size="sm" value={report.exerciseCount} label={report.exerciseCount > 1 ? 'exercices' : 'exercice'} />
       </div>
 
-      <section className={styles.state} aria-label="État général">
-        <Field
-          as="textarea"
-          label="État général"
-          rows={3}
-          value={mood}
-          onChange={(e) => {
-            setMood(e.target.value);
-          }}
-          onBlur={flushText}
-        />
-      </section>
+      {readOnly ? (
+        mood.trim() !== '' && (
+          <section className={styles.state} aria-label="État général">
+            <ReadOnlyText label="État général" text={mood} />
+          </section>
+        )
+      ) : (
+        <section className={styles.state} aria-label="État général">
+          <Field
+            as="textarea"
+            label="État général"
+            rows={3}
+            value={mood}
+            onChange={(e) => {
+              setMood(e.target.value);
+            }}
+            onBlur={flushText}
+          />
+        </section>
+      )}
 
       {report.warmup.length > 0 && (
         <section className={styles.warmup} aria-label="Échauffement">
@@ -294,13 +319,21 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
                 </h2>
                 <span className={styles.exCount}>{ex.seriesLabel}</span>
               </div>
-              <EnergyMeter
-                exercise={ex.name}
-                value={ex.energy}
-                onChange={(energy) => {
-                  edit({ exercises: report.exercises.map((x, k) => (k === i ? { ...x, energy } : x)) });
-                }}
-              />
+              {readOnly ? (
+                ex.energy !== null && (
+                  <p className={styles.setup}>
+                    Énergie {ex.energy}/{ENERGY_MAX}
+                  </p>
+                )
+              ) : (
+                <EnergyMeter
+                  exercise={ex.name}
+                  value={ex.energy}
+                  onChange={(energy) => {
+                    edit({ exercises: report.exercises.map((x, k) => (k === i ? { ...x, energy } : x)) });
+                  }}
+                />
+              )}
               {ex.setup !== '' && (
                 <div className={styles.setup}>
                   <span className={styles.setupLabel}>Réglage</span>
@@ -334,7 +367,7 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
                       <SerieRow key={s.n} s={s} />
                     ))}
                   </ul>
-                  {ex.series.length > 0 && (
+                  {!readOnly && ex.series.length > 0 && (
                     <Button
                       variant="ghost"
                       className={styles.editSeries}
@@ -348,18 +381,22 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
                   )}
                 </>
               )}
-              <Field
-                as="textarea"
-                label={`Ressenti — ${ex.name}`}
-                rows={2}
-                value={notes[i] ?? ''}
-                placeholder="Ex. tension dans le biceps gauche"
-                onChange={(e) => {
-                  const value = e.target.value;
-                  setNotes((n) => n.map((x, k) => (k === i ? value : x)));
-                }}
-                onBlur={flushText}
-              />
+              {readOnly ? (
+                <ReadOnlyText label="Ressenti" text={notes[i] ?? ''} />
+              ) : (
+                <Field
+                  as="textarea"
+                  label={`Ressenti — ${ex.name}`}
+                  rows={2}
+                  value={notes[i] ?? ''}
+                  placeholder="Ex. tension dans le biceps gauche"
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setNotes((n) => n.map((x, k) => (k === i ? value : x)));
+                  }}
+                  onBlur={flushText}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -375,7 +412,7 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
           disabled={sending !== null}
           onClick={() => void share('image')}
         >
-          Envoyer le récap au coach (image)
+          {readOnly ? 'Partager l’image récap' : 'Envoyer le récap au coach (image)'}
         </Button>
         <Button
           variant="secondary"
@@ -384,15 +421,17 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
           disabled={sending !== null}
           onClick={() => void share('pdf')}
         >
-          Envoyer le PDF
+          {readOnly ? 'Partager le PDF' : 'Envoyer le PDF'}
         </Button>
-        <Link
-          to={coachNotesPath(report.exercises.map((e) => e.exerciseId), report.title)}
-          className={buttonClasses('secondary', 'md', true)}
-        >
-          Saisir les remarques du coach
-        </Link>
-        <Link to="/" className={buttonClasses('ghost')}>
+        {!readOnly && (
+          <Link
+            to={coachNotesPath(report.exercises.map((e) => e.exerciseId), report.title)}
+            className={buttonClasses('secondary', 'md', true)}
+          >
+            Saisir les remarques du coach
+          </Link>
+        )}
+        <Link to={appPath('/')} className={buttonClasses('ghost')}>
           Retour à l&apos;accueil
         </Link>
       </div>
@@ -405,6 +444,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** Compte rendu d'une séance passée : `/report?date=AAAA-MM-JJ` (+ `seance` si plusieurs ce jour-là). */
 function PastReport({ date }: { date: string }) {
   const navigate = useNavigate();
+  const appPath = useAppPath();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const perfs = usePerformances();
@@ -426,7 +466,7 @@ function PastReport({ date }: { date: string }) {
   const failed = [perfs, exercises, journal].filter((q) => q.isError);
   const ready = perfs.isSuccess && exercises.isSuccess && journal.isSuccess;
   const back = (): void => {
-    if (location.key === 'default') void navigate('/');
+    if (location.key === 'default') void navigate(appPath('/'));
     else void navigate(-1);
   };
 
@@ -472,12 +512,49 @@ function PastReport({ date }: { date: string }) {
   );
 }
 
-/** Compte rendu : d'une date passée (`?date=`), sinon le dernier de l'appareil. */
+/**
+ * Compte rendu : d'une date passée (`?date=`), sinon le dernier de l'appareil.
+ * Espace coach : jamais celui de l'appareil (c'est celui du coach), la dernière séance de l'athlète.
+ */
 export function ReportScreen() {
   const [params] = useSearchParams();
+  const viewer = useViewer();
   const date = params.get('date');
   if (date !== null && ISO.test(date)) return <PastReport date={date} />;
+  if (viewer) return <LatestAthleteReport />;
   return <LastReport />;
+}
+
+/** Espace coach : compte rendu de la séance la plus récente de l'athlète. */
+function LatestAthleteReport() {
+  const navigate = useNavigate();
+  const appPath = useAppPath();
+  const perfs = usePerformances();
+  const latest = useMemo(() => (perfs.data ? (doneSessions(perfs.data)[0] ?? null) : undefined), [perfs.data]);
+  if (latest) return <PastReport date={latest.date} />;
+  return (
+    <div className={styles.screen}>
+      <PageHeader
+        title="Compte rendu"
+        onBack={() => {
+          void navigate(appPath('/'));
+        }}
+      />
+      {perfs.isError ? (
+        <ErrorNotice
+          message="Impossible de retrouver les séances. Vérifie ta connexion puis réessaie."
+          onRetry={() => void perfs.refetch()}
+        />
+      ) : latest === undefined ? (
+        <div aria-busy="true">
+          <span className="visually-hidden">Chargement du compte rendu…</span>
+          <Skeleton height={160} />
+        </div>
+      ) : (
+        <EmptyState icon="list" title="Aucune séance terminée" message="Aucune séance enregistrée pour le moment." />
+      )}
+    </div>
+  );
 }
 
 /** Dernier compte rendu gardé sur l'appareil (vide tant qu'aucune séance n'est terminée). */

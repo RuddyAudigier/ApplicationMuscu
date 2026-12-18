@@ -7,6 +7,7 @@ import {
   ResetPasswordScreen,
   SignupScreen,
 } from '@/features/auth';
+import { AthleteHome, AthleteSpace, CoachDashboard, InvitationScreen } from '@/features/coach';
 import { DocsScreen, PrivacyScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
@@ -48,6 +49,23 @@ export const routes: RouteObject[] = [
       { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
       { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
       { path: '/settings', element: <SettingsScreen /> },
+      { path: '/coach', element: <CoachDashboard /> },
+      { path: '/coach/invitation/:linkId', element: <InvitationScreen /> },
+      {
+        // Espace d'un athlète vu par son coach : écrans existants en lecture seule, programme modifiable.
+        path: '/coach/athletes/:athleteId',
+        element: <AthleteSpace />,
+        children: [
+          { index: true, element: <AthleteHome /> },
+          { path: 'report', element: <ReportScreen /> },
+          { path: 'bilan', element: <ReviewScreen /> },
+          { path: 'sommeil', element: <SleepScreen /> },
+          { path: 'sommeil/bilan', element: <SleepReviewScreen /> },
+          { path: 'records/:exerciseId?', element: <RecordsScreen /> },
+          { path: 'program', element: <ProgramScreen /> },
+          { path: 'program/:sessionId', element: <SessionViewScreen /> },
+        ],
+      },
     ],
   },
 ];

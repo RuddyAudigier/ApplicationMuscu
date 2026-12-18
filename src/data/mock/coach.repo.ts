@@ -1,4 +1,4 @@
-import { isInviteAlive, MAX_PENDING_INVITES, normalizeEmail, type CoachLink, type CoachLinkStatus } from '../../domain/coach';
+import { isInviteAlive, MAX_PENDING_INVITES, normalizeEmail, type CoachLink } from '../../domain/coach';
 import type { Id } from '../../domain/model';
 import { CoachFailure, type AuthRepo, type CoachRepo, type TrainingData } from '../ports';
 import { coachView } from '../shared/coachView';
@@ -45,7 +45,7 @@ export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: Mock
   };
   const expire = (s: State): State => ({
     ...s,
-    links: s.links.map((l) => (l.status === 'pending' && !isInviteAlive(l, now()) ? { ...l, status: 'expired' as CoachLinkStatus } : l)),
+    links: s.links.map((l) => (l.status === 'pending' && !isInviteAlive(l, now()) ? { ...l, status: 'expired' } : l)),
   });
   const update = (fn: (s: State) => State): void => {
     write(fn(expire(read())));

@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { useDeleteSession, useExercises, useJournal, useSaveSession, useSessions } from '@/data/queries';
+import { useDeleteSession, useExercises, useJournal, useSaveSession, useSessions, useViewer } from '@/data/queries';
 import type { CycleId, Exercise, Id, Session } from '@/domain/model';
 import { normalizeSearch } from '@/domain/names';
 import { setSessionWarmup, supersetsForSession, warmupsForSession, warmupSuggestions, type WarmupStep } from '@/domain/journal';
@@ -38,9 +38,13 @@ const matches = (exercise: Exercise, query: string): boolean => {
   return normalizeSearch(exercise.name).includes(q) || exercise.muscleGroups.some((m) => normalizeSearch(m).includes(q));
 };
 
-/** Constructeur de séance (création / modification / suppression) dans un panneau du bas. */
+/**
+ * Constructeur de séance (création / modification / suppression) dans un panneau du bas.
+ * Espace coach : séances seulement ; échauffement et supersets (journal de l'athlète) ne sont pas modifiables.
+ */
 export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilderProps) {
   const toast = useToast();
+  const coach = useViewer() !== null;
   const exercisesQuery = useExercises();
   const sessionsQuery = useSessions();
   const save = useSaveSession();
@@ -86,7 +90,8 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
         ? `Une séance du cycle ${cycle} porte déjà ce nom.`
         : undefined;
   const renamed = session !== null && name.trim() !== '' && name.trim() !== session.name;
-  const isActive = session !== null && loadActiveWorkout()?.sessionId === session.id;
+  // Séance en cours : celle de cet appareil, jamais concernée dans l'espace coach (appareil du coach).
+  const isActive = !coach && session !== null && loadActiveWorkout()?.sessionId === session.id;
   const itemsError = submitted && items.length === 0 ? 'Ajoute au moins un exercice.' : undefined;
 
   const toggle = (exercise: Exercise) => {
@@ -138,7 +143,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
           const savedPairs = validPairs(order, pairs);
           const storedPairs = session ? supersetsForSession(journalQuery.data, session.id) : [];
           const pairsChanged = JSON.stringify(savedPairs) !== JSON.stringify(storedPairs);
-          if (pickedWarmup === null && !pairsChanged) {
+          if (coach || (pickedWarmup === null && !pairsChanged)) {
             finish();
             return;
           }
@@ -255,7 +260,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
                       value={String(item.series)}
                       onChange={(v) => { setSeries(index, Number(v)); }}
                     />
-                    {index < items.length - 1 && (
+                    {!coach && index < items.length - 1 && (
                       <button
                         type="button"
                         className={cx(styles.link, pairedWithNext(index) && styles.linkOn)}
@@ -273,12 +278,14 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
             )}
           </section>
 
-          <WarmupEditor
-            steps={warmupSteps}
-            onChange={setPickedWarmup}
-            names={suggestions.names}
-            blocks={suggestions.blocks}
-          />
+          {!coach && (
+            <WarmupEditor
+              steps={warmupSteps}
+              onChange={setPickedWarmup}
+              names={suggestions.names}
+              blocks={suggestions.blocks}
+            />
+          )}
 
           <section className={styles.group} aria-labelledby={`${ids}-library`}>
             <SectionTitle level="eyebrow" as="h3" id={`${ids}-library`}>Exercices</SectionTitle>

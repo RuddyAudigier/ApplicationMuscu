@@ -57,9 +57,33 @@ const BLOCKS: Block[] = [
     title: 'Qui y a accès',
     body: (
       <p>
-        Toi seul depuis l’app. La personne qui administre l’app peut techniquement accéder à la base pour la maintenance ;
-        elle ne consulte pas tes données sans ta demande et ne les transmet à personne.
+        Toi seul depuis l’app, et ton coach si tu en acceptes un (voir ci-dessous). La personne qui administre l’app peut
+        techniquement accéder à la base pour la maintenance ; elle ne consulte pas tes données sans ta demande et ne les
+        transmet à personne.
       </p>
+    ),
+  },
+  {
+    icon: 'user',
+    title: 'Partage avec un coach',
+    body: (
+      <ul>
+        <li>
+          Un coach peut t’inviter avec l’e-mail de ton compte. <strong>Rien n’est partagé tant que tu n’as pas accepté</strong> ;
+          une invitation sans réponse expire au bout de 14 jours.
+        </li>
+        <li>
+          En acceptant, tu donnes un <strong>accord explicite et séparé</strong> : ton coach voit tout ton entraînement, ton journal
+          (énergie, ressentis) et ton <strong>sommeil</strong>, qui sont des données de santé. La date de ton accord est enregistrée.
+        </li>
+        <li>Il peut modifier ton programme (séances, exercices), jamais tes séries, ton journal ni ton sommeil.</li>
+        <li>Ses notes privées sur toi restent les siennes : elles sont effacées quand le lien prend fin.</li>
+        <li>
+          <strong>Retrait de l’accord</strong> à tout moment : Réglages, Coach, « Mettre fin ». L’accès du coach est coupé aussitôt.
+          Ton coach peut aussi mettre fin au lien.
+        </li>
+        <li>Un seul coach à la fois. Supprimer ton compte efface aussi les liens et invitations.</li>
+      </ul>
     ),
   },
   {
@@ -74,7 +98,7 @@ const BLOCKS: Block[] = [
       <ul>
         <li><strong>Accès et portabilité</strong> : Réglages, Données, « Exporter mes données » (fichier JSON).</li>
         <li><strong>Rectification</strong> : tout se modifie dans l’app (séries, records, journal).</li>
-        <li><strong>Effacement et retrait du consentement</strong> : Réglages, « Supprimer mon compte ».</li>
+        <li><strong>Effacement et retrait du consentement</strong> : Réglages, « Supprimer mon compte » ; pour le seul partage avec un coach : Réglages, Coach.</li>
         <li>Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</li>
       </ul>
     ),

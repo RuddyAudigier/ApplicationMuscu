@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { useExercises, useJournal, useSessions } from '@/data/queries';
+import { useAppPath, useExercises, useJournal, useSessions, useViewer } from '@/data/queries';
 import { setupFor, supersetsForSession, warmupsForSession, type WarmupStep } from '@/domain/journal';
 import { partnerOf } from '@/domain/supersets';
 import { variantLabel } from '@/domain/variants';
@@ -25,6 +25,8 @@ export function SessionViewScreen() {
   const { sessionId = '' } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const coach = useViewer() !== null;
+  const appPath = useAppPath();
   const sessionsQuery = useSessions();
   const exercisesQuery = useExercises();
   const journalQuery = useJournal();
@@ -37,7 +39,7 @@ export function SessionViewScreen() {
       decorative={!!session}
       onBack={() => {
         // Arrivée directe (lien, rechargement) : pas d'historique où revenir.
-        if (location.key === 'default') void navigate('/program');
+        if (location.key === 'default') void navigate(appPath('/program'));
         else void navigate(-1);
       }}
     />
@@ -177,7 +179,7 @@ export function SessionViewScreen() {
         )}
       </section>
 
-      {session.exercises.length > 0 && (
+      {!coach && session.exercises.length > 0 && (
         <Link
           to={coachNotesPath(session.exercises.map((e) => e.exerciseId), title)}
           className={buttonClasses('accent', 'lg', true)}

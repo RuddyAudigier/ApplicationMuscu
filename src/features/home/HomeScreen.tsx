@@ -21,82 +21,13 @@ import {
   saveLastReport,
   usePendingReportSync,
 } from '@/features/workout';
-import { buttonClasses, cx, ErrorNotice, Icon, IconButton, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
-import { monthGrid, nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
+import { buttonClasses, cx, ErrorNotice, Icon, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
+import { nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
+import { CoachHomeCard } from './CoachHomeCard';
 import { GettingStarted } from './GettingStarted';
+import { MonthCalendar } from './MonthCalendar';
 import { ScheduledSessions } from './ScheduledSessions';
-
-const MONTHS = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-];
-const INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-
-/** Calendrier du mois : jours d'entraînement, cycle de chaque jour, lien vers le compte rendu. */
-function MonthCalendar({ perfs, cycleState, today }: { perfs: Performance[]; cycleState: CycleState; today: string }) {
-  const [shown, setShown] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
-  const { year, month } = shown;
-  const grid = useMemo(() => monthGrid(year, month, perfs, cycleState, today), [year, month, perfs, cycleState, today]);
-  const step = (delta: number): void => {
-    const d = new Date(year, month - 1 + delta, 1);
-    setShown({ year: d.getFullYear(), month: d.getMonth() + 1 });
-  };
-  const name = MONTHS[month - 1] ?? '';
-  return (
-    <section className={styles.calendar} aria-labelledby="home-month">
-      <div className={styles.calHead}>
-        <div className={styles.calTitles}>
-          <SectionTitle id="home-month">Ce mois-ci</SectionTitle>
-          <span className={styles.calMonth}>{name} {year}</span>
-        </div>
-        <div className={styles.calNav}>
-          <IconButton icon="back" label="Mois précédent" onClick={() => { step(-1); }} />
-          <IconButton icon="chevron" label="Mois suivant" onClick={() => { step(1); }} />
-        </div>
-      </div>
-      <div className={styles.calGrid}>
-        {INITIALS.map((l, i) => (
-          <span key={i} className={styles.calDow} aria-hidden="true">{l}</span>
-        ))}
-        {grid.weeks.flat().map((cell, i) => {
-          if (!cell) return <span key={i} />;
-          const day = Number(cell.date.slice(8, 10));
-          const label = `${String(day)} ${name}${cell.trained ? ` : séance (cycle ${cell.cycle})` : ''}`;
-          const content = (
-            <>
-              <span className="visually-hidden">{cell.trained ? `${label}, voir le compte rendu` : label}</span>
-              <span className={styles.calNum} aria-hidden="true">{day}</span>
-            </>
-          );
-          const data = {
-            'data-trained': cell.trained || undefined,
-            'data-cycle': cell.cycle,
-            'data-today': cell.isToday || undefined,
-          };
-          // Jour avec séance : un toucher ouvre son compte rendu.
-          return cell.trained ? (
-            <Link key={i} to={`/report?date=${cell.date}`} className={cx(styles.calDay, styles.calLink)} {...data}>
-              {content}
-            </Link>
-          ) : (
-            <span key={i} className={styles.calDay} {...data}>
-              {content}
-            </span>
-          );
-        })}
-      </div>
-      <div className={styles.calFoot}>
-        <p className={styles.calTotal}>{plural(grid.sessions, 'séance', 'séances')}</p>
-        <p className={styles.calLegend} aria-hidden="true">
-          <span className={styles.legendA}>Cycle A</span>
-          <span className={styles.legendB}>Cycle B</span>
-        </p>
-      </div>
-    </section>
-  );
-}
-
 
 /** Vue minimale d'une requête (données dérivées possibles, ex. cycle courant). */
 interface Query<T> {
@@ -339,6 +270,8 @@ export function HomeScreen() {
       />
 
       <GettingStarted />
+
+      <CoachHomeCard />
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (

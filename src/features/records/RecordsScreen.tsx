@@ -7,7 +7,7 @@ import { formatDecimal, formatWeight } from '@/domain/numbers';
 import { progressionFor } from '@/domain/progression';
 import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/variants';
 import { recordCells, recordsTable } from '@/domain/workout';
-import { useExercises, usePerformances } from '@/data/queries';
+import { useAppPath, useExercises, usePerformances, useViewer } from '@/data/queries';
 import { Button, cx, EmptyState, ErrorNotice, PageHeader, Pill, Segmented, Skeleton, StatTile } from '@/ui';
 import { E1rmChart } from './E1rmChart';
 import { ExercisePicker } from './ExercisePicker';
@@ -42,11 +42,16 @@ function pickVariant(exercise: Exercise, name: string | null): Variant {
 /** Clé de variante attendue par `progressionFor` (libellé en minuscules). */
 const progressionKey = (v: Variant): string => (v.name.trim() || 'Touch and Go').toLowerCase();
 
-/** Records par exercice et variante : tableau 1–30 reps ou courbe, import, ajout et modification. */
+/**
+ * Records par exercice et variante : tableau 1–30 reps ou courbe, import, ajout et modification.
+ * Espace coach : consultation seule (ni ajout, ni modification).
+ */
 export function RecordsScreen() {
   const { exerciseId } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const readOnly = useViewer() !== null;
+  const appPath = useAppPath();
   const exercisesQuery = useExercises();
   const perfsQuery = usePerformances();
   const [view, setView] = useState<View>('table');
@@ -116,7 +121,7 @@ export function RecordsScreen() {
               exercises={exercises}
               selected={exercise}
               onSelect={(id) => {
-                void navigate(`/records/${encodeURIComponent(id)}`);
+                void navigate(appPath(`/records/${encodeURIComponent(id)}`));
               }}
             />
           </div>
@@ -150,7 +155,7 @@ export function RecordsScreen() {
               rows={rows}
               today={today}
               weekStart={weekStart}
-              onEdit={(reps) => {
+              onEdit={readOnly ? null : (reps) => {
                 setEditing(cells[reps - 1] ?? null);
               }}
             />
@@ -158,21 +163,23 @@ export function RecordsScreen() {
             progression && <Curve progression={progression} />
           )}
 
-          <Button
-            variant="accent"
-            size="lg"
-            fullWidth
-            icon="plus"
-            onClick={() => {
-              void navigate(addHref);
-            }}
-          >
-            Ajouter un PR
-          </Button>
+          {!readOnly && (
+            <Button
+              variant="accent"
+              size="lg"
+              fullWidth
+              icon="plus"
+              onClick={() => {
+                void navigate(addHref);
+              }}
+            >
+              Ajouter un PR
+            </Button>
+          )}
         </>
       )}
 
-      {exercise && (
+      {exercise && !readOnly && (
         <RecordEditSheet
           perf={editing}
           exercise={exercise}
@@ -190,8 +197,8 @@ interface TableProps {
   rows: ReturnType<typeof recordsTable>;
   today: string;
   weekStart: string;
-  /** Touche un record (ligne non vide) : modifier ou supprimer. */
-  onEdit: (reps: number) => void;
+  /** Touche un record (ligne non vide) : modifier ou supprimer ; `null` en lecture seule. */
+  onEdit: ((reps: number) => void) | null;
 }
 
 /** Tableau des records de 1 à 30 reps ; un poids touché ouvre sa modification. */
@@ -229,6 +236,8 @@ function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
                 >
                   {empty ? (
                     'à conquérir'
+                  ) : !onEdit ? (
+                    kg(row.weight ?? 0)
                   ) : (
                     <button
                       type="button"
@@ -261,7 +270,7 @@ function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
           <span className={styles.dotEmpty} />À conquérir
         </span>
       </div>
-      <p id={hintId} className={styles.editHint}>Touche un poids pour modifier ou supprimer le record.</p>
+      {onEdit && <p id={hintId} className={styles.editHint}>Touche un poids pour modifier ou supprimer le record.</p>}
     </div>
   );
 }

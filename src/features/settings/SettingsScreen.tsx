@@ -5,7 +5,7 @@ import { PageHeader, Sheet } from '@/ui';
 import { AccountCard } from './AccountCard';
 import { isPanel, panelItem, SETTINGS_GROUPS, SETTINGS_ITEMS, type PanelId, type SettingsContext } from './settingsItems';
 import { SettingsGroup, SettingsRow } from './SettingsRow';
-import { useCycleSummary, useSyncSummary } from './summaries';
+import { useCoachSummary, useCycleSummary, useSyncSummary } from './summaries';
 import { useDisplayPreferences, useReminderPreferences } from './usePreferences';
 import styles from './SettingsScreen.module.css';
 
@@ -29,6 +29,7 @@ export function SettingsScreen() {
     kind,
     cycle: useCycleSummary(),
     sync: useSyncSummary(),
+    coach: useCoachSummary(),
     display,
     setDisplay,
     reminders,

@@ -1,5 +1,6 @@
 import type { DataBackend } from '@/data/ports';
-import { useCycleState, useOfflineQueueStatus } from '@/data/queries';
+import { useCoachLinks, useCoachRole, useCycleState, useOfflineQueueStatus } from '@/data/queries';
+import { displayName } from '@/domain/coach';
 import { currentBlock, defaultCycleState, lengthLabel } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
@@ -49,3 +50,16 @@ export function displaySummary(prefs: DisplayPreferences): RowSummary {
 export const dataSummary = (kind: DataBackend['kind']): RowSummary => ({
   value: kind === 'mock' ? 'Démo, sur cet appareil · exporter' : 'Synchronisées · exporter',
 });
+
+/** Résumé de la ligne Coach : invitation reçue (en avant), coach actuel, ou rôle coach. */
+export function useCoachSummary(): RowSummary {
+  const links = useCoachLinks();
+  const role = useCoachRole();
+  if (!links.isSuccess) return {};
+  const invites = links.data.asAthlete.filter((l) => l.status === 'pending').length;
+  if (invites > 0) return { value: plural(invites, 'invitation reçue', 'invitations reçues'), tone: 'warn' };
+  const coach = links.data.asAthlete.find((l) => l.status === 'active');
+  if (coach) return { value: `Coaché par ${displayName(coach.coachName, coach.coachEmail)}`, tone: 'on' };
+  if (role.data) return { value: 'Je suis coach', tone: 'on' };
+  return { value: 'Aucun coach' };
+}

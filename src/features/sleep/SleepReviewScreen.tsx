@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useAdvice, useCycleState, useJournal } from '@/data/queries';
+import { useAdvice, useAppPath, useCycleState, useJournal, useViewer } from '@/data/queries';
 import { defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import { nightBars, periodLabel, sleepPeriods, sleepStats, sleepSummaryText } from '@/domain/sleep';
@@ -16,6 +16,10 @@ export function SleepReviewScreen() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  // Espace coach : mêmes partages, libellés neutres (le coach n'envoie pas à lui-même).
+  const viewer = useViewer();
+  const appPath = useAppPath();
+  const dialogTitle = viewer ? 'Partager le bilan sommeil' : 'Envoyer au coach';
   const [params] = useSearchParams();
   const today = todayIso();
   const cycleQuery = useCycleState();
@@ -60,7 +64,7 @@ export function SleepReviewScreen() {
         const result = await shareFile(file, {
           title: 'Bilan sommeil de la semaine',
           text: `Bilan sommeil ${periodLabel(period)}.`,
-          dialogTitle: 'Envoyer au coach',
+          dialogTitle,
         });
         if (result === 'shared') toast.show('Bilan sommeil partagé.', 'success');
         else if (result === 'downloaded') toast.show(`Image téléchargée : ${file.name}`, 'success');
@@ -77,9 +81,11 @@ export function SleepReviewScreen() {
     setSending('text');
     try {
       const text = sleepSummaryText(periodLabel(period), stats, prevStats, coach);
-      const result = await shareText(text, { title: 'Bilan sommeil de la semaine', dialogTitle: 'Envoyer au coach' });
+      const result = await shareText(text, { title: 'Bilan sommeil de la semaine', dialogTitle });
       if (result === 'shared') toast.show('Bilan sommeil partagé.', 'success');
-      else if (result === 'copied') toast.show('Texte copié : colle-le dans ta conversation avec le coach.', 'success');
+      else if (result === 'copied') {
+        toast.show(viewer ? 'Texte copié.' : 'Texte copié : colle-le dans ta conversation avec le coach.', 'success');
+      }
       else if (result === 'unavailable') toast.show('Partage indisponible sur cet appareil.', 'error');
     } finally {
       setSending(null);
@@ -91,7 +97,7 @@ export function SleepReviewScreen() {
       <PageHeader
         title="Bilan sommeil"
         onBack={() => {
-          if (location.key === 'default') void navigate('/sommeil');
+          if (location.key === 'default') void navigate(appPath('/sommeil'));
           else void navigate(-1);
         }}
       />
@@ -167,7 +173,7 @@ export function SleepReviewScreen() {
               disabled={sending !== null}
               onClick={() => void sendImage()}
             >
-              Envoyer l’image au coach
+              {viewer ? 'Partager l’image' : 'Envoyer l’image au coach'}
             </Button>
             <Button
               variant="secondary"
@@ -176,7 +182,7 @@ export function SleepReviewScreen() {
               disabled={sending !== null}
               onClick={() => void sendText()}
             >
-              Envoyer en texte
+              {viewer ? 'Partager en texte' : 'Envoyer en texte'}
             </Button>
           </div>
         </>

@@ -1,6 +1,33 @@
 # Partie coach — suivi et reprise
 
-Note de reprise (18/12/2026) pour continuer la conception sur une autre session. Les choix détaillés sont dans [`COACH_BESOINS.md`](COACH_BESOINS.md) (cases cochées par Ruddy). Étape en cours : **brainstorming / conception**, aucun code écrit. Prochaine étape : lever les points ouverts ci-dessous, puis écrire la conception de la première version dans `docs/superpowers/specs/`.
+Note de reprise. Les choix détaillés sont dans [`COACH_BESOINS.md`](COACH_BESOINS.md) (cases cochées par Ruddy). Les demandes reportées sont dans [`FONCTIONNALITES_FUTURES.md`](FONCTIONNALITES_FUTURES.md).
+
+## État (18/12/2026) : première version codée
+
+À installer côté Supabase : jouer `scripts/sql/2026-12-19_coach.sql` (après les scripts du 18/12). Sans lui, l'app fonctionne comme avant et la partie coach affiche « pas encore installée ».
+
+Ce qui est fait :
+
+- **Rôle** : Réglages > Coach > « Je suis coach » (métadonnée du compte), ou depuis l'espace coach.
+- **Invitations** : par l'e-mail du compte (fonctions SQL `coach_invite`, `coach_cancel_invite`, `coach_respond`, `coach_end_link`, `coach_links_mine`). 8 en attente max, expiration 14 jours, même réponse que le compte existe ou non. Une invitation vers un e-mail sans compte attend son inscription (gratuit, pas d'écran dédié).
+- **Côté athlète** : carte « Invitation d'un coach » sur l'Accueil (relue à chaque ouverture) → écran `/coach/invitation/:id` qui détaille ce que le coach verra et pourra faire, case de consentement explicite (données de santé), Accepter / Refuser. Réglages > Coach : coach actuel, date de l'accord, « Mettre fin et retirer mon accord ».
+- **Espace coach** `/coach` (carte sur l'Accueil, pas de 6e onglet) : séances à commenter de tous les athlètes (14 derniers jours, plus anciennes d'abord, bouton « Vu »), cartes athlètes (cycle et semaine, dernière séance, PR du bloc, séances manquées d'après la semaine type, fin de bloc / bilan prêt), invitation et invitations en attente (annuler).
+- **Espace d'un athlète** `/coach/athletes/:id` : bandeau citron « Espace de … · coach », fiche (résumé, séances manquées, à commenter, calendrier, notes privées, fin du lien), et les écrans existants **en lecture seule** : compte rendu (PDF et image récap générables), bilan du bloc, records 1–30, sommeil et bilan sommeil. Programme **modifiable** (séances : créer, modifier, supprimer) ; échauffement, supersets, semaine type, cycle restent à l'athlète.
+- **Fin du lien** (des deux côtés) : accès coupé aussitôt (RLS), notes privées et marques « vu » du coach effacées ; les modifications de programme restent.
+- **RGPD** : politique de confidentialité mise à jour (bloc « Partage avec un coach »), consentement daté (`consent_at`), suppression de compte étendue aux liens, notes et marques.
+- **Démo** : Léa, athlète fictive avec sa propre base locale (3 semaines de séances, journal, sommeil) : bouton « Ajouter l'athlète de démo » dans l'espace coach ; « Démo : recevoir une invitation » dans Réglages > Coach.
+
+Choix techniques :
+
+- **Sécurité** : politiques RLS `coach_read` (lecture de toutes les tables de l'athlète si `is_coach_of(user_id)`) et `coach_insert/update/delete` sur les seules tables du programme (+ renommage des séries). Le journal n'est jamais écrit par le coach : il est réécrit en entier par l'athlète.
+- **Pas de mélange** : chaque requête de l'app est désormais filtrée sur son propriétaire (`src/data/supabase/scope.ts` : `user_id = compte connecté`, ou `= athlète` dans son espace). Cela remplace les fonctions `coach_athlete_*` envisagées : les écrans et dépôts existants sont réutilisés tels quels.
+- **Écrans réutilisés** : `AthleteProvider` monte un backend filtré sur l'athlète (écritures hors programme refusées, `src/data/shared/coachView.ts`), un cache TanStack séparé et un contexte `useViewer()` qui passe les écrans en lecture seule ; `useAppPath()` garde les liens dans l'espace de l'athlète.
+- **Points ouverts tranchés** : le coach modifie le programme dès la première version (A1), appliqué tout de suite (« le dernier qui enregistre gagne », dit à l'athlète à l'acceptation) ; « Séances à commenter » = simple marqueur « vu » tant que les retours écrits n'existent pas ; B8 « retours gardés hors ligne » sans objet tant qu'il n'y a pas de retours.
+- **Limite connue** : le tableau de bord charge toutes les séries de chaque athlète (suffisant pour 15 à 30 athlètes ; à paginer au-delà).
+
+---
+
+Historique de conception ci-dessous.
 
 ## Décisions de Ruddy (première version)
 

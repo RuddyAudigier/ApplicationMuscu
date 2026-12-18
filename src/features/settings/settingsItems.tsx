@@ -3,6 +3,7 @@ import type { DataBackend } from '@/data/ports';
 import { CsvImportPanel, SheetsLinkPanel } from '@/features/records';
 import { remindersAvailable, type ReminderPrefs } from '@/platform/notifications';
 import type { IconName } from '@/ui';
+import { CoachPanel } from './panels/CoachPanel';
 import { CyclePanel } from './panels/CyclePanel';
 import { DataPanel } from './panels/DataPanel';
 import { DeletePanel } from './panels/DeletePanel';
@@ -18,6 +19,7 @@ export interface SettingsContext {
   kind: DataBackend['kind'];
   cycle: { cycle: RowSummary; duration: RowSummary };
   sync: RowSummary;
+  coach: RowSummary;
   display: DisplayPreferences;
   setDisplay: (next: DisplayPreferences) => void;
   reminders: ReminderPrefs;
@@ -25,7 +27,7 @@ export interface SettingsContext {
   close: () => void;
 }
 
-export const SETTINGS_GROUPS = ['Entraînement', 'Records', 'Cet appareil', 'Aide et données'] as const;
+export const SETTINGS_GROUPS = ['Entraînement', 'Coach', 'Records', 'Cet appareil', 'Aide et données'] as const;
 
 interface BaseItem {
   id: string;
@@ -62,6 +64,7 @@ export const SETTINGS_ITEMS = [
     summary: (c) => reminderSummary(c.reminders),
     render: (c) => <ReminderPanel prefs={c.reminders} onChange={c.setReminders} />,
   },
+  { id: 'coach', group: 'Coach', icon: 'user', title: 'Coach', summary: (c) => c.coach, render: (c) => <CoachPanel onDone={c.close} /> },
   { id: 'sheets', group: 'Records', icon: 'table', title: 'Google Sheets', summary: sheetsSummary, render: (c) => <SheetsLinkPanel onDone={c.close} /> },
   { id: 'import', group: 'Records', icon: 'upload', title: 'Importer un fichier', summary: () => ({ value: 'Excel ou CSV' }), render: () => <CsvImportPanel /> },
   { id: 'sync', group: 'Cet appareil', icon: 'sync', title: 'Synchronisation', summary: (c) => c.sync, render: () => <SyncPanel /> },

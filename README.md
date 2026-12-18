@@ -155,6 +155,19 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Hors-ligne** : séries en attente, état de l’envoi, **Synchroniser** et **Renvoyer les éléments archivés**.
 - **Affichage** : réduire les animations, taille du texte (Normal, Grand, Très grand).
 - **Données** : source utilisée (Supabase ou démo) ; en mode démo, réinitialisation des données.
+- **Coach** : « Je suis coach », coach actuel (date de l’accord, **Mettre fin et retirer mon accord**), invitations reçues.
+
+### Coach
+
+Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes reportées : [`docs/FONCTIONNALITES_FUTURES.md`](docs/FONCTIONNALITES_FUTURES.md). Nécessite la migration 7.
+
+- **Devenir coach** : Réglages > Coach > « Je suis coach ». Même compte que pour s’entraîner ; l’espace coach s’ouvre par une carte de l’Accueil (`/coach`).
+- **Inviter** un athlète avec l’e-mail de son compte : 8 invitations en attente au maximum, expiration à 14 jours, annulation possible.
+- **Athlète** : carte « Invitation d’un coach » sur l’Accueil → écran qui détaille ce que le coach verra (tout, sommeil compris) et pourra faire (modifier le programme), case de consentement, **Accepter** ou **Refuser**. Un seul coach à la fois.
+- **Tableau de bord** : séances à commenter (14 derniers jours, plus anciennes d’abord, bouton **Vu**), cartes athlètes (cycle, dernière séance, PR du bloc, séances manquées, fin de bloc / bilan prêt).
+- **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
+- **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
+- **Démo** : « Ajouter l’athlète de démo » (Léa, données fictives) dans l’espace coach, « Démo : recevoir une invitation » dans Réglages > Coach.
 
 ---
 
@@ -340,6 +353,7 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 | 5 | `scripts/sql/2026-12-18_multi_utilisateurs.sql` | Comptes : colonne `user_id` sur toutes les tables (données existantes rattachées au compte dont l’e-mail est saisi dans le script), RLS `own_rows` par compte, lignes uniques par `user_id`. **Créer son compte avant**, et y mettre son e-mail. |
 | 6 | `scripts/sql/2026-12-18_suppression_compte.sql` | Fonction `delete_my_account()` : « Supprimer mon compte » efface toutes les lignes du compte connecté puis le compte. |
+| 7 | `scripts/sql/2026-12-19_coach.sql` | Partie coach : tables `coach_links`, `coach_athlete_notes`, `coach_seen` ; RLS `coach_read` (le coach lit les données de ses athlètes) et écriture du programme seulement ; fonctions d’invitation ; vue `exercises_with_muscles` avec `user_id` ; `delete_my_account()` étendue. |
 
 `scripts/sql/reset_complet.sql` repart de zéro et inclut les migrations 1 à 4 ; jouer ensuite la 5.
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { useCycleState, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
+import { useAppPath, useCycleState, useJournal, usePerformances, useSessions, useViewer, useWeekPlan } from '@/data/queries';
 import { blockReview, compareBlocks, recentBlocks, type BlockComparison, type BlockRange, type BlockReview } from '@/domain/blockReview';
 import { defaultCycleState } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
@@ -8,7 +8,7 @@ import { emptyJournal, setBlockNote, type Journal } from '@/domain/journal';
 import { buildPdf, preloadPdf } from '@/platform/pdf';
 import { shareFile } from '@/platform/share';
 import { useJournalSync } from '@/features/workout';
-import { Button, ErrorNotice, Field, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import { Button, ErrorNotice, Field, NoteLines, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
 import styles from './ReviewScreen.module.css';
 import { blockLabel, deltaLabel, deltaTrend, energyValue, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
 
@@ -51,6 +51,16 @@ function BlockNote({ block, journal, onNote }: { block: BlockRange; journal: Jou
           });
         }}
       />
+    </section>
+  );
+}
+
+/** Ressenti du bloc en lecture seule (espace coach : le journal de l'athlète n'est pas modifiable). */
+function BlockNoteView({ note }: { note: string }) {
+  return (
+    <section className={styles.section} aria-labelledby="review-note">
+      <SectionTitle id="review-note">Ressenti du bloc</SectionTitle>
+      {note.trim() === '' ? <p className={styles.none}>Aucun ressenti.</p> : <NoteLines text={note} className={styles.line} />}
     </section>
   );
 }
@@ -229,6 +239,8 @@ export function ReviewScreen() {
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const viewer = useViewer();
+  const appPath = useAppPath();
   const today = todayIso();
   const cycleQuery = useCycleState();
   const sessionsQuery = useSessions();
@@ -299,7 +311,7 @@ export function ReviewScreen() {
         const result = await shareFile(file, {
           title: `Bilan du bloc · ${blockLabel(block)}`,
           text: `Bilan du bloc : ${blockLabel(block)}.`,
-          dialogTitle: 'Envoyer au coach',
+          dialogTitle: viewer ? 'Partager le bilan' : 'Envoyer au coach',
         });
         if (result === 'shared') toast.show('Bilan partagé.', 'success');
         else if (result === 'downloaded') toast.show(`PDF téléchargé : ${name}`, 'success');
@@ -317,7 +329,7 @@ export function ReviewScreen() {
         title="Bilan du bloc"
         onBack={() => {
           // Arrivée directe (lien, rechargement) : pas d'historique où revenir.
-          if (location.key === 'default') void navigate('/');
+          if (location.key === 'default') void navigate(appPath('/'));
           else void navigate(-1);
         }}
       />
@@ -371,14 +383,18 @@ export function ReviewScreen() {
 
           <Counts r={review} />
 
-          <BlockNote
-            key={block.start}
-            block={block}
-            journal={journalQuery.data ?? null}
-            onNote={(text) => {
-              setDraft({ start: block.start, text });
-            }}
-          />
+          {viewer ? (
+            <BlockNoteView note={journalQuery.data?.blockNotes[block.start] ?? ''} />
+          ) : (
+            <BlockNote
+              key={block.start}
+              block={block}
+              journal={journalQuery.data ?? null}
+              onNote={(text) => {
+                setDraft({ start: block.start, text });
+              }}
+            />
+          )}
 
           <Button variant="accent" size="lg" fullWidth icon="share" loading={sending} onClick={() => void send()}>
             Exporter en PDF
