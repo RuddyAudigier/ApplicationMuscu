@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useMemo, type ReactNode } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { BackendProvider, useBackend, useCoachLinks, ViewerProvider, type CoachViewer } from '@/data/queries';
-import { displayName, type CoachLink } from '@/domain/coach';
+import { displayName, type CoachLink, type DoneSession } from '@/domain/coach';
 import { useSession } from '@/features/auth';
 import { buttonClasses, EmptyState, ErrorNotice, Skeleton } from '@/ui';
 import styles from './Coach.module.css';
@@ -29,6 +29,10 @@ export function forgetAthlete(athleteId: string): void {
 }
 
 export const athleteBase = (athleteId: string): string => `/coach/athletes/${encodeURIComponent(athleteId)}`;
+
+/** Compte rendu d'une séance de l'athlète, dans son espace. */
+export const reportPath = (athleteId: string, session: Pick<DoneSession, 'date' | 'sessionName'>): string =>
+  `${athleteBase(athleteId)}/report?date=${session.date}&seance=${encodeURIComponent(session.sessionName)}`;
 
 /**
  * Monte les écrans pour l'athlète d'un lien actif : backend filtré sur l'athlète (lecture, programme

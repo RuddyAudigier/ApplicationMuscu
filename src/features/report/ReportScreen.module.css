@@ -144,6 +144,26 @@
   background: linear-gradient(to bottom, transparent, var(--color-bg) 24%);
 }
 
+/* Barre du bas visible (espace coach) : les actions restent au-dessus de la pilule. */
+:global(body:has([data-bottom-nav])) .actions {
+  bottom: calc(var(--bottom-nav-height) + var(--bottom-nav-gap) + var(--safe-bottom));
+  padding-bottom: var(--space-2);
+}
+
+/* Partages côte à côte sous l'action principale du coach. */
+.shareRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.reviewHint {
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 /* État général (modifiable). */
 .state {
   display: flex;

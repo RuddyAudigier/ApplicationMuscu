@@ -166,7 +166,8 @@ Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes repo
 - **Devenir coach** : Réglages > Coach > « Je suis coach ». Même compte que pour s’entraîner ; un 6e onglet **Coach** apparaît alors dans la barre du bas (`/coach`).
 - **Inviter** un athlète avec l’e-mail de son compte : 8 invitations en attente au maximum, expiration à 14 jours, annulation possible.
 - **Athlète** : carte « Invitation d’un coach » sur l’Accueil → écran qui détaille ce que le coach verra (tout, sommeil compris) et pourra faire (modifier le programme), case de consentement, **Accepter** ou **Refuser**. Un seul coach à la fois.
-- **Tableau de bord** : chiffres clés (à commenter, athlètes, manquées), séances à commenter (14 derniers jours, plus anciennes d’abord, coche « vue »), cartes athlètes (cycle, dernière séance, PR du bloc, séances manquées, fin de bloc / bilan prêt).
+- **Onglet Coach** : chiffres clés (à commenter, manquées, athlètes), puis **une carte par athlète**, celui qui attend un retour depuis le plus longtemps en tête : cycle et semaine, dernière séance, séances manquées, fin de bloc / bilan prêt, PR du bloc, **ses séances à commenter** (14 derniers jours, plus anciennes d’abord ; ouvrir, coche « vue », **Tout vu**), raccourcis Programme, Bilan, Sommeil.
+- **Compte rendu côté coach** : **Vue · séance suivante** marque la séance vue et ouvre la suivante à commenter du même athlète ; la dernière vue, retour à la liste.
 - **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
 - **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
 - **Démo** : « Ajouter l’athlète de démo » (Léa, données fictives) dans l’espace coach, « Démo : recevoir une invitation » dans Réglages > Coach.

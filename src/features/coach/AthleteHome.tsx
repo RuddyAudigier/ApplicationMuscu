@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useAthleteNotes, useCycleState, useEndCoachLink, useMarkSeen, usePerformances, useSaveAthleteNotes } from '@/data/queries';
-import { agoLabel, displayName, type DoneSession } from '@/domain/coach';
+import { useAthleteNotes, useCycleState, useEndCoachLink, usePerformances, useSaveAthleteNotes } from '@/data/queries';
+import { agoLabel, displayName } from '@/domain/coach';
 import { defaultCycleState } from '@/domain/cycles';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { todayIso } from '@/domain/dates';
 import { dayLabel } from '@/domain/planning';
-import { plural } from '@/domain/text';
 import { MonthCalendar } from '@/features/home';
-import { Button, ConfirmDialog, ErrorNotice, Field, Icon, IconButton, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
+import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
 import { athleteBase, forgetAthlete, useActiveLink } from './AthleteScope';
+import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
 
@@ -47,30 +47,7 @@ function NotesField({ athleteId, saved }: { athleteId: string; saved: string }) 
   );
 }
 
-function ReviewRow({ athleteId, session }: { athleteId: string; session: DoneSession }) {
-  const toast = useToast();
-  const mark = useMarkSeen(athleteId);
-  return (
-    <li className={styles.row}>
-      <Link
-        to={`${athleteBase(athleteId)}/report?date=${session.date}&seance=${encodeURIComponent(session.sessionName)}`}
-        className={styles.rowLink}
-      >
-        <span className={styles.rowTitle}>{session.sessionName}</span>
-        <span className={styles.muted}>{isoToShortFr(session.date)} · {plural(session.series, 'série', 'séries')}</span>
-      </Link>
-      <IconButton
-        icon="check"
-        variant="surface"
-        label={`Marquer ${session.sessionName} du ${isoToShortFr(session.date)} comme vue`}
-        disabled={mark.isPending}
-        onClick={() => { mark.mutate([session.key], { onError: () => { toast.show('Non enregistré : vérifie ta connexion.', 'error'); } }); }}
-      />
-    </li>
-  );
-}
-
-/** Accueil de l'espace d'un athlète : résumé, accès aux écrans, séances à voir, calendrier, notes, fin du lien. */
+/** Accueil de l'espace d'un athlète : résumé, séances à commenter, accès aux écrans, manquées, calendrier, notes, fin du lien. */
 export function AthleteHome() {
   const { athleteId = '' } = useParams();
   const navigate = useNavigate();
@@ -110,6 +87,13 @@ export function AthleteHome() {
         </>
       )}
 
+      {summary && (
+        <section className={styles.section} aria-labelledby="athlete-review">
+          <SectionTitle id="athlete-review">À commenter</SectionTitle>
+          <ReviewList athleteId={athleteId} name={name} reviews={summary.toReview} />
+        </section>
+      )}
+
       <nav className={styles.nav} aria-label="Écrans de l’athlète">
         {NAV.map((n) => (
           <Link key={n.to} to={`${base}${n.to}`} className={styles.navLink}>
@@ -132,19 +116,6 @@ export function AthleteHome() {
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {summary && (
-        <section className={styles.section} aria-labelledby="athlete-review">
-          <SectionTitle id="athlete-review">Séances à commenter</SectionTitle>
-          {summary.toReview.length === 0 ? (
-            <p className={styles.text}>Tout est vu.</p>
-          ) : (
-            <ul className={styles.list}>
-              {summary.toReview.map((s) => <ReviewRow key={s.key} athleteId={athleteId} session={s} />)}
-            </ul>
-          )}
         </section>
       )}
 

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useAppPath, useExercises, useJournal, usePerformances, useUpdatePerformances, useViewer } from '@/data/queries';
-import { doneSessions } from '@/domain/coach';
+import {
+  useAppPath, useExercises, useJournal, useMarkSeen, usePerformances, useSeenSessions, useUpdatePerformances, useViewer,
+} from '@/data/queries';
+import { doneSessions, sessionKey, sessionsToReview } from '@/domain/coach';
+import { todayIso } from '@/domain/dates';
+import { plural } from '@/domain/text';
 import { ENERGY_MAX } from '@/domain/journal';
 import { formatDecimal } from '@/domain/numbers';
 import { reportFromHistory, reportSeriesRows, sessionsOn, withRefreshedSeries, type Report } from '@/domain/report';
@@ -106,7 +110,14 @@ function ReadOnlyText({ label, text }: { label: string; text: string }) {
  * journal seulement, le « dernier compte rendu » de l'accueil n'est pas touché.
  * Espace coach : lecture seule (ni saisie, ni correction, ni journal), partage possible.
  */
-function ReportView({ initial, past = false, switcher = null }: { initial: Report; past?: boolean; switcher?: ReactNode }) {
+function ReportView({ initial, past = false, switcher = null, review = null }: {
+  initial: Report;
+  past?: boolean;
+  switcher?: ReactNode;
+  /** Espace coach : action « vue, suivante » en tête des actions. */
+  review?: ReactNode;
+}) {
+  const location = useLocation();
   const toast = useToast();
   const navigate = useNavigate();
   const viewer = useViewer();
@@ -252,7 +263,9 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
       <PageHeader
         title={past || readOnly ? 'Compte rendu' : 'Séance terminée'}
         onBack={() => {
-          void navigate(appPath('/'));
+          // Coach : retour à l'écran d'où il vient (onglet Coach ou fiche de l'athlète).
+          if (readOnly && location.key !== 'default') void navigate(-1);
+          else void navigate(appPath('/'));
         }}
       />
       {switcher}
@@ -402,40 +415,120 @@ function ReportView({ initial, past = false, switcher = null }: { initial: Repor
         </ul>
       )}
 
-      <div className={styles.actions}>
-        <Button
-          variant="accent"
-          size="lg"
-          fullWidth
-          icon="share"
-          loading={sending === 'image'}
-          disabled={sending !== null}
-          onClick={() => void share('image')}
-        >
-          {readOnly ? 'Partager l’image récap' : 'Envoyer le récap au coach (image)'}
-        </Button>
-        <Button
-          variant="secondary"
-          fullWidth
-          loading={sending === 'pdf'}
-          disabled={sending !== null}
-          onClick={() => void share('pdf')}
-        >
-          {readOnly ? 'Partager le PDF' : 'Envoyer le PDF'}
-        </Button>
-        {!readOnly && (
+      {readOnly ? (
+        <div className={styles.actions}>
+          {review}
+          <div className={styles.shareRow}>
+            <Button
+              variant="secondary"
+              icon="share"
+              loading={sending === 'image'}
+              disabled={sending !== null}
+              onClick={() => void share('image')}
+            >
+              Image
+            </Button>
+            <Button
+              variant="secondary"
+              icon="share"
+              loading={sending === 'pdf'}
+              disabled={sending !== null}
+              onClick={() => void share('pdf')}
+            >
+              PDF
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.actions}>
+          <Button
+            variant="accent"
+            size="lg"
+            fullWidth
+            icon="share"
+            loading={sending === 'image'}
+            disabled={sending !== null}
+            onClick={() => void share('image')}
+          >
+            Envoyer le récap au coach (image)
+          </Button>
+          <Button
+            variant="secondary"
+            fullWidth
+            loading={sending === 'pdf'}
+            disabled={sending !== null}
+            onClick={() => void share('pdf')}
+          >
+            Envoyer le PDF
+          </Button>
           <Link
             to={coachNotesPath(report.exercises.map((e) => e.exerciseId), report.title)}
             className={buttonClasses('secondary', 'md', true)}
           >
             Saisir les remarques du coach
           </Link>
-        )}
-        <Link to={appPath('/')} className={buttonClasses('ghost')}>
-          Retour à l&apos;accueil
-        </Link>
-      </div>
+          <Link to={appPath('/')} className={buttonClasses('ghost')}>
+            Retour à l&apos;accueil
+          </Link>
+        </div>
+      )}
     </div>
+  );
+}
+
+/**
+ * Coach : marque la séance vue et enchaîne sur la suivante à commenter (la plus ancienne), sans
+ * repasser par la liste. La dernière vue, retour à l'écran précédent.
+ */
+function CoachReviewAction({ date, sessionName }: { date: string; sessionName: string }) {
+  const viewer = useViewer();
+  const athleteId = viewer?.athleteId ?? '';
+  const perfs = usePerformances();
+  const seen = useSeenSessions(athleteId);
+  const mark = useMarkSeen(athleteId);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const appPath = useAppPath();
+  const toast = useToast();
+  if (!viewer || !perfs.data || !seen.data) return null;
+  const key = sessionKey(date, sessionName);
+  const queue = sessionsToReview(perfs.data, seen.data, todayIso());
+  const next = queue.find((s) => s.key !== key);
+  const isSeen = seen.data.has(key);
+  const open = (target: typeof next): void => {
+    if (target) {
+      void navigate(appPath(`/report?date=${target.date}&seance=${encodeURIComponent(target.sessionName)}`), { replace: true });
+      return;
+    }
+    toast.show(`Tout est vu pour ${viewer.athleteName}.`, 'success');
+    if (location.key !== 'default') void navigate(-1);
+    else void navigate(appPath('/'));
+  };
+  if (isSeen && !next) return <p className={styles.reviewHint}>Séance vue · tout est vu pour {viewer.athleteName}</p>;
+  const left = queue.filter((s) => s.key !== key).length;
+  return (
+    <>
+      <Button
+        variant="accent"
+        size="lg"
+        fullWidth
+        icon={isSeen ? 'arrow' : 'check'}
+        loading={mark.isPending}
+        onClick={() => {
+          if (isSeen) {
+            open(next);
+            return;
+          }
+          mark.mutate([key], {
+            onSuccess: () => { open(next); },
+            onError: () => { toast.show('Non enregistré : vérifie ta connexion.', 'error'); },
+          });
+        }}
+      >
+        {isSeen ? 'Séance suivante' : next ? 'Vue · séance suivante' : 'Marquer vue'}
+      </Button>
+      {left > 0 && <p className={styles.reviewHint}>Encore {plural(left, 'séance', 'séances')} à commenter</p>}
+    </>
   );
 }
 
@@ -444,6 +537,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 /** Compte rendu d'une séance passée : `/report?date=AAAA-MM-JJ` (+ `seance` si plusieurs ce jour-là). */
 function PastReport({ date }: { date: string }) {
   const navigate = useNavigate();
+  const viewer = useViewer();
   const appPath = useAppPath();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -487,7 +581,15 @@ function PastReport({ date }: { date: string }) {
         ))}
       </div>
     ) : null;
-    return <ReportView key={`${date}|${session.sessionName}`} initial={report} past switcher={switcher} />;
+    return (
+      <ReportView
+        key={`${date}|${session.sessionName}`}
+        initial={report}
+        past
+        switcher={switcher}
+        review={viewer ? <CoachReviewAction date={date} sessionName={session.sessionName} /> : null}
+      />
+    );
   }
 
   return (

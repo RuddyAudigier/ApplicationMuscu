@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
 import { Link } from 'react-router';
 import {
-  useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useMarkSeen, useSetCoachRole,
+  useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useSetCoachRole,
 } from '@/data/queries';
 import {
-  agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail, REVIEW_WINDOW_DAYS,
-  type AthleteSummary, type CoachLink, type DoneSession,
+  agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail,
+  type AthleteSummary, type CoachLink,
 } from '@/domain/coach';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
-import { Button, EmptyState, ErrorNotice, Field, Icon, IconButton, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import {
+  Button, EmptyState, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName,
+} from '@/ui';
 import { athleteBase, AthleteProvider } from './AthleteScope';
+import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
 
@@ -86,124 +89,135 @@ function PendingRow({ link }: { link: CoachLink }) {
   );
 }
 
-/** Carte d'un athlète : cycle, dernière séance, PR du bloc, séances manquées et à commenter, fin de bloc. */
-function AthleteCard({ link }: { link: ActiveLink }) {
+/** Raccourcis vers les écrans de l'athlète les plus utiles au coach. */
+const QUICK: { to: string; label: string; icon: IconName }[] = [
+  { to: '/program', label: 'Programme', icon: 'list' },
+  { to: '/bilan', label: 'Bilan', icon: 'trend' },
+  { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
+];
+
+/**
+ * Carte d'un athlète : qui il est et où il en est (cycle, dernière séance), ce qui demande une action
+ * (séances à commenter, manquées, bilan prêt), puis les raccourcis vers ses écrans.
+ */
+function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: AthleteSummary) => void }) {
   const { summary, failed, retry } = useAthleteSummary(link.athleteId);
   const today = todayIso();
   const name = displayName(link.athleteName, link.invitedEmail);
-  if (failed) return <ErrorNotice message={`Données de ${name} indisponibles.`} onRetry={retry} />;
-  return (
-    <Link to={athleteBase(link.athleteId)} className={styles.athlete}>
-      <span className={styles.athleteHead}>
-        <span className={styles.athleteName}>{name}</span>
-        {summary?.cycle && (
-          <span className={styles.cycle}>
-            {summary.cycle} · sem. {summary.week}/{summary.weeks}
-          </span>
-        )}
-      </span>
-      {!summary ? (
-        <Skeleton height={40} />
-      ) : (
-        <>
-          <span className={styles.muted}>
-            {summary.lastSession
-              ? `Dernière séance : ${summary.lastSession.sessionName}, ${agoLabel(summary.lastSession.date, today)}`
-              : 'Aucune séance enregistrée'}
-            {' · '}
-            {plural(summary.blockPrs.length, 'PR', 'PR')} ce bloc
-          </span>
-          <span className={styles.tags}>
-            {summary.toReview.length > 0 && (
-              <span className={styles.tag} data-tone="accent">{plural(summary.toReview.length, 'séance à voir', 'séances à voir')}</span>
-            )}
-            {summary.missed.length > 0 && (
-              <span className={styles.tag} data-tone="warn">{plural(summary.missed.length, 'séance manquée', 'séances manquées')}</span>
-            )}
-            {summary.blockEnding && summary.daysLeft !== null && (
-              <span className={styles.tag}>
-                {summary.daysLeft <= 1 ? 'Dernier jour du bloc' : `Fin du bloc dans ${String(summary.daysLeft)} j`} · bilan prêt
-              </span>
-            )}
-          </span>
-        </>
-      )}
-    </Link>
-  );
-}
-
-interface InboxItem { link: ActiveLink; session: DoneSession }
-
-/** Remonte le résumé d'un athlète vers la vue d'ensemble (chiffres et boîte de réception communs). */
-function SummaryFeed({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: AthleteSummary) => void }) {
-  const { summary } = useAthleteSummary(link.athleteId);
+  const base = athleteBase(link.athleteId);
+  const headingId = useId();
   useEffect(() => {
     if (summary) onSummary(link.athleteId, summary);
   }, [summary, link.athleteId, onSummary]);
-  return null;
-}
+  if (failed) return <ErrorNotice message={`Données de ${name} indisponibles.`} onRetry={retry} />;
 
-/** Une séance à voir : ouvrir son compte rendu, ou la marquer vue. */
-function InboxRow({ item }: { item: InboxItem }) {
-  const toast = useToast();
-  const mark = useMarkSeen(item.link.athleteId);
-  const { session, link } = item;
-  const href = `${athleteBase(link.athleteId)}/report?date=${session.date}&seance=${encodeURIComponent(session.sessionName)}`;
   return (
-    <li className={styles.row}>
-      <Link to={href} className={styles.rowLink}>
-        <span className={styles.rowTitle}>{session.sessionName}</span>
-        <span className={styles.muted}>
-          {displayName(link.athleteName, link.invitedEmail)} · {isoToShortFr(session.date)} · {plural(session.series, 'série', 'séries')}
+    <article className={styles.athlete} aria-labelledby={headingId}>
+      <Link to={base} className={styles.athleteHead}>
+        <span className={styles.athleteAvatar} aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+        <span className={styles.athleteId}>
+          <span id={headingId} className={styles.athleteName}>{name}</span>
+          <span className={styles.muted}>
+            {!summary
+              ? 'Chargement…'
+              : summary.lastSession
+                ? `Dernière séance ${agoLabel(summary.lastSession.date, today)}`
+                : 'Aucune séance enregistrée'}
+          </span>
         </span>
+        {summary?.cycle && (
+          <span className={styles.cycle}>
+            {summary.cycle}
+            <span className={styles.cycleWeek}>sem. {summary.week}/{summary.weeks}</span>
+          </span>
+        )}
+        <Icon name="chevron" size={18} />
       </Link>
-      <IconButton
-        icon="check"
-        variant="surface"
-        label={`Marquer ${session.sessionName} du ${isoToShortFr(session.date)} comme vue`}
-        disabled={mark.isPending}
-        onClick={() => {
-          mark.mutate([session.key], { onError: () => { toast.show('Non enregistré : vérifie ta connexion.', 'error'); } });
-        }}
-      />
-    </li>
+
+      {!summary ? (
+        <Skeleton height={56} />
+      ) : (
+        <>
+          {(summary.missed.length > 0 || summary.blockEnding || summary.blockPrs.length > 0) && (
+            <span className={styles.tags}>
+              {summary.missed.length > 0 && (
+                <span className={styles.tag} data-tone="warn">
+                  {plural(summary.missed.length, 'séance manquée', 'séances manquées')}
+                </span>
+              )}
+              {summary.blockEnding && summary.daysLeft !== null && (
+                <Link to={`${base}/bilan`} className={styles.tag} data-tone="accent">
+                  {summary.daysLeft <= 1 ? 'Dernier jour du bloc' : `Fin du bloc dans ${String(summary.daysLeft)} j`} · bilan prêt
+                </Link>
+              )}
+              {summary.blockPrs.length > 0 && (
+                <span className={styles.tag}>{plural(summary.blockPrs.length, 'PR', 'PR')} ce bloc</span>
+              )}
+            </span>
+          )}
+
+          <ReviewList athleteId={link.athleteId} name={name} reviews={summary.toReview} limit={3} />
+        </>
+      )}
+
+      <nav className={styles.quick} aria-label={`Écrans de ${name}`}>
+        {QUICK.map((q) => (
+          <Link key={q.to} to={`${base}${q.to}`} className={styles.quickLink}>
+            <Icon name={q.icon} size={16} />
+            {q.label}
+          </Link>
+        ))}
+      </nav>
+    </article>
   );
 }
 
-/** Vue d'ensemble : chiffres clés de tous les athlètes, puis séances à commenter, les plus anciennes d'abord. */
+/** Rang d'un athlète : d'abord celui qui attend un retour depuis le plus longtemps, puis les séances manquées. */
+function priority(summary: AthleteSummary | undefined): [number, string, number] {
+  if (!summary) return [2, '', 0];
+  const oldest = summary.toReview[0]?.date;
+  if (oldest) return [0, oldest, 0];
+  return [1, '', -summary.missed.length];
+}
+
+function compareAthletes(a: AthleteSummary | undefined, b: AthleteSummary | undefined): number {
+  const [ra, da, ma] = priority(a);
+  const [rb, db, mb] = priority(b);
+  if (ra !== rb) return ra - rb;
+  if (da !== db) return da < db ? -1 : 1;
+  return ma - mb;
+}
+
+/** Vue d'ensemble : chiffres clés, puis une carte par athlète, le plus en attente en tête. */
 function Overview({ links }: { links: ActiveLink[] }) {
   const [byAthlete, setByAthlete] = useState<Record<string, AthleteSummary>>({});
   const onSummary = useCallback((athleteId: string, summary: AthleteSummary) => {
     setByAthlete((prev) => (prev[athleteId] === summary ? prev : { ...prev, [athleteId]: summary }));
   }, []);
-  const items = useMemo(
-    () => links
-      .flatMap((link) => (byAthlete[link.athleteId]?.toReview ?? []).map((session) => ({ link, session })))
-      .sort((a, b) => (a.session.date < b.session.date ? -1 : a.session.date > b.session.date ? 1 : 0)),
+  const sorted = useMemo(
+    () => [...links].sort((a, b) => compareAthletes(byAthlete[a.athleteId], byAthlete[b.athleteId])),
     [links, byAthlete],
   );
+  const toReview = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.toReview.length ?? 0), 0);
   const missed = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.missed.length ?? 0), 0);
   return (
     <>
-      {links.map((link) => (
-        <AthleteProvider key={link.athleteId} link={link}>
-          <SummaryFeed link={link} onSummary={onSummary} />
-        </AthleteProvider>
-      ))}
       <div className={styles.stats}>
-        <StatTile size="sm" tone="accent" value={items.length} label="à commenter" />
-        <StatTile size="sm" value={links.length} label={links.length > 1 ? 'athlètes' : 'athlète'} />
+        <StatTile size="sm" tone="accent" value={toReview} label="à commenter" />
         <StatTile size="sm" value={missed} label={missed > 1 ? 'manquées' : 'manquée'} />
+        <StatTile size="sm" value={links.length} label={links.length > 1 ? 'athlètes' : 'athlète'} />
       </div>
-      <section className={styles.section} aria-labelledby="coach-inbox">
-        <SectionTitle id="coach-inbox">Séances à commenter</SectionTitle>
-        {items.length === 0 ? (
-          <p className={styles.text}>Tout est vu sur les {REVIEW_WINDOW_DAYS} derniers jours.</p>
-        ) : (
-          <ul className={styles.list}>
-            {items.map((item) => <InboxRow key={`${item.link.athleteId}|${item.session.key}`} item={item} />)}
-          </ul>
-        )}
+      <section className={styles.section} aria-labelledby="coach-athletes">
+        <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
+        <ul className={styles.list}>
+          {sorted.map((link) => (
+            <li key={link.id}>
+              <AthleteProvider link={link}>
+                <AthleteCard link={link} onSummary={onSummary} />
+              </AthleteProvider>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );
@@ -283,22 +297,13 @@ export function CoachDashboard() {
         <>
           {active.length > 0 && <Overview links={active} />}
 
-          <section className={styles.section} aria-labelledby="coach-athletes">
-            <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
-            {active.length === 0 ? (
-              <p className={styles.text}>Aucun athlète pour l’instant. Invite-en un avec l’e-mail de son compte.</p>
-            ) : (
-              <ul className={styles.list}>
-                {active.map((link) => (
-                  <li key={link.id}>
-                    <AthleteProvider link={link}>
-                      <AthleteCard link={link} />
-                    </AthleteProvider>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {active.length === 0 && (
+            <EmptyState
+              icon="team"
+              title="Aucun athlète pour l’instant"
+              message="Invite un athlète avec l’e-mail de son compte : il accepte dans son app, et ses séances arrivent ici."
+            />
+          )}
 
           <section className={styles.section} aria-labelledby="coach-invite">
             <SectionTitle id="coach-invite">Inviter un athlète</SectionTitle>
