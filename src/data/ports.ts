@@ -42,8 +42,8 @@ export interface AuthRepo {
   signOut(): Promise<void>;
   /** Envoie un code de réinitialisation (même réponse que le compte existe ou non). */
   sendPasswordReset(email: string): Promise<void>;
-  /** Vérifie le code reçu puis enregistre le nouveau mot de passe ; le compte est ensuite connecté. */
-  resetPassword(email: string, code: string, password: string): Promise<void>;
+  /** Vérifie le code « mot de passe oublié » : le compte est connecté (et le code consommé), reste `updatePassword`. */
+  verifyRecoveryCode(email: string, code: string): Promise<void>;
   /** Compte connecté : nouveau mot de passe. */
   updatePassword(password: string): Promise<void>;
   /** Efface définitivement toutes les données du compte connecté puis le compte lui-même. */
@@ -59,18 +59,7 @@ export interface DataBackend {
 }
 /** Erreur réseau (rejouable) vs validation (non rejouable). D8. */
 export class NetworkError extends Error { override name = 'NetworkError' }
-/**
- * Échec de connexion, d'inscription ou de mot de passe, au message déjà traduit pour l'écran.
- * `reason` : `unconfirmed` quand l'adresse attend encore son code de confirmation.
- */
-export class AuthFailure extends Error {
-  override name = 'AuthFailure';
-  readonly reason: 'unconfirmed' | undefined;
-  constructor(message: string, reason?: 'unconfirmed') {
-    super(message);
-    this.reason = reason;
-  }
-}
+export { AuthFailure, type AuthErrorCode } from './authErrors';
 /** Donnée refusée avant envoi (champ manquant, valeur invalide) : jamais rejouée. */
 export class ValidationError extends Error { override name = 'ValidationError' }
 /** Refus du serveur, avec statut HTTP et code Postgres/PostgREST quand connus (tri file hors-ligne). */

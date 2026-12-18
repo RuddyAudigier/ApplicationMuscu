@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   onAppResume,
   reminderPermissionGranted,
@@ -6,13 +6,12 @@ import {
   requestReminderPermission,
   type ReminderPrefs,
 } from '@/platform/notifications';
-import { Field, useToast } from '@/ui';
+import { Field, Switch, useToast } from '@/ui';
 import styles from '../SettingsScreen.module.css';
 
 /** Rappels de séance : activation (avec autorisation Android) et heure ; état tenu par l'écran. */
 export function ReminderPanel({ prefs, onChange }: { prefs: ReminderPrefs; onChange: (next: ReminderPrefs) => void }) {
   const toast = useToast();
-  const switchId = useId();
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
@@ -44,19 +43,7 @@ export function ReminderPanel({ prefs, onChange }: { prefs: ReminderPrefs; onCha
   return (
     <div className={styles.stack}>
       <p className={styles.text}>Rappel de séance et veille de bascule, d’après ta semaine type.</p>
-      <div className={styles.row}>
-        <span className={styles.label} id={switchId}>Rappel de séance</span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={prefs.enabled}
-          aria-labelledby={switchId}
-          className={styles.switch}
-          onClick={() => { void toggle(); }}
-        >
-          <span className={styles.knob} aria-hidden="true" />
-        </button>
-      </div>
+      <Switch label="Rappel de séance" checked={prefs.enabled} onChange={() => { void toggle(); }} />
       {prefs.enabled && blocked && remindersAvailable() && (
         <p className={styles.warning} role="alert">
           Notifications bloquées dans les paramètres Android : aucun rappel ne sera envoyé.

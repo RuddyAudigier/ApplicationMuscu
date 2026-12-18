@@ -1,6 +1,6 @@
 export { WorkoutScreen } from './WorkoutScreen';
 export { EnergyMeter } from './EnergyMeter';
 export { variantKeyOf, variantsOf } from './livePr';
-export { loadActiveWorkout, saveActiveWorkout, loadLastReport, saveLastReport } from './storage';
+export { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, loadActiveWorkout, saveActiveWorkout, loadLastReport, saveLastReport } from './storage';
 export { useJournalSync, JOURNAL_NOT_SYNCED_MESSAGE } from './useJournalSync';
-export { isJournalSettled, pushReport, usePendingReportSync } from './pendingReport';
+export { isJournalSettled, PENDING_KEY, pushReport, usePendingReportSync } from './pendingReport';

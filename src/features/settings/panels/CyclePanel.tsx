@@ -1,10 +1,11 @@
-import { useState, type ReactNode, type SyntheticEvent } from 'react';
-import { useCycleState, useSaveCycleState } from '@/data/queries';
+import { useState, type SyntheticEvent } from 'react';
+import { useSaveCycleState } from '@/data/queries';
 import { currentBlock, defaultCycleState } from '@/domain/cycles';
 import { compareIso, todayIso } from '@/domain/dates';
 import type { CycleId, CycleState } from '@/domain/model';
-import { Button, Field, Segmented, Skeleton, useToast } from '@/ui';
+import { Button, Field, Segmented, useToast } from '@/ui';
 import styles from '../SettingsScreen.module.css';
+import { CycleLoader } from './CycleLoader';
 
 const CYCLE_OPTIONS: { value: CycleId; label: string }[] = [
   { value: 'A', label: 'Cycle A' },
@@ -59,16 +60,13 @@ function CycleForm({ initial }: { initial: CycleState }) {
 
 /** Cycle en cours : formulaire une fois l'état réel lu, jamais sur des valeurs par défaut. */
 export function CyclePanel() {
-  const query = useCycleState();
-  let body: ReactNode;
-  if (query.isPending) body = <Skeleton height={180} />;
-  else if (query.isError) {
-    // Pas de formulaire sur des valeurs par défaut : il écraserait l'état réel (durée prolongée…).
-    body = <p className={styles.warning}>Le cycle n’a pas pu être chargé. Vérifie ta connexion puis rouvre ce réglage.</p>;
-  } else {
-    // Bloc réel d'aujourd'hui : un état stocké périmé (bascule automatique passée) n'est pas reproposé tel quel.
-    const today = todayIso();
-    body = <CycleForm initial={currentBlock(query.data ?? defaultCycleState(today), today)} />;
-  }
-  return body;
+  return (
+    <CycleLoader height={180}>
+      {(stored) => {
+        // Bloc réel d'aujourd'hui : un état stocké périmé (bascule automatique passée) n'est pas reproposé tel quel.
+        const today = todayIso();
+        return <CycleForm initial={currentBlock(stored ?? defaultCycleState(today), today)} />;
+      }}
+    </CycleLoader>
+  );
 }

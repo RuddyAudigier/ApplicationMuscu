@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { Brand, useSession } from '@/features/auth';
-import { buttonClasses, Icon, IconButton, type IconName } from '@/ui';
+import { Link } from 'react-router';
+import { useSession } from '@/features/auth';
+import { buttonClasses, Icon, type IconName } from '@/ui';
+import { DocsLayout } from './DocsLayout';
 import {
   CycleTimeline,
   OfflineFlow,
@@ -83,47 +84,35 @@ function Cards({ items, numbered = false }: { items: { icon: IconName; title: st
 
 /** Guide visuel de l'application (équivalent du README), public : lisible avant inscription. */
 export function DocsScreen() {
-  const navigate = useNavigate();
   const { status } = useSession();
   const signedIn = status === 'signedIn';
 
   return (
-    <div className={styles.page}>
-      <div className={styles.backdrop} aria-hidden="true" />
-      <header className={styles.top}>
-        <IconButton
-          icon="back"
-          label="Retour"
-          variant="surface"
-          onClick={() => {
-            if (window.history.length > 1) void navigate(-1);
-            else void navigate(signedIn ? '/' : '/connexion');
-          }}
-        />
-        <Brand />
-        {!signedIn && (
+    <DocsLayout
+      kicker="Guide"
+      title={<>Tout MyMuscle en <em>un coup d’œil</em>.</>}
+      lead={
+        <>
+          Une application de musculation pour la méthode fontesque : cycles A/B, tentatives de PR choisies avant la série,
+          bilans pour ton coach.
+        </>
+      }
+      fallback={signedIn ? '/' : '/connexion'}
+      action={
+        !signedIn && (
           <Link to="/inscription" className={styles.cta}>
             S’inscrire
           </Link>
-        )}
-      </header>
-
-      <header className={styles.hero}>
-        <p className={styles.kicker}>Guide</p>
-        <h1 className={styles.title}>
-          Tout MyMuscle en <em>un coup d’œil</em>.
-        </h1>
-        <p className={styles.lead}>
-          Une application de musculation pour la méthode fontesque : cycles A/B, tentatives de PR choisies avant la série,
-          bilans pour ton coach.
-        </p>
+        )
+      }
+      heroExtra={
         <div className={styles.stats}>
           <span><strong>2</strong> cycles</span>
           <span><strong>1–30</strong> reps suivies</span>
           <span><strong>6</strong> types de séries</span>
         </div>
-      </header>
-
+      }
+    >
       <nav aria-label="Sommaire" className={styles.toc}>
         {TOC.map((t) => (
           <a key={t.id} href={`#${t.id}`} className={styles.tocLink}>
@@ -202,6 +191,6 @@ export function DocsScreen() {
           {signedIn ? 'Retour à l’accueil' : 'Créer mon compte'}
         </Link>
       </footer>
-    </div>
+    </DocsLayout>
   );
 }

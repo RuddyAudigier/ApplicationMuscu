@@ -1,60 +1,73 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
-import { DEMO_CODE } from '@/data/mock/auth.repo';
 import { useBackend } from '@/data/queries';
-import { Button, Field, PasswordField, Sheet } from '@/ui';
+import { Button, Field, Sheet } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
-import { CodeField, codeError, ResendCode } from './CodeField';
-import { PasswordStrength } from './PasswordStrength';
+import { CodeStep } from './CodeStep';
+import { EmailField, NewPasswordField } from './fields';
 import { PrivacyContent } from './PrivacyContent';
-import { emailError, messageOf, passwordError } from './validation';
+import { useAuthForm } from './useAuthForm';
+import { emailError, passwordError } from './validation';
 import styles from './Auth.module.css';
 
 const MAX_NAME = 40;
 
+/** Adresse à confirmer : celle qui vient de s'inscrire, ou celle venue de la connexion (`state.verify`). */
+interface Pending {
+  email: string;
+  /** Faux si l'on arrive de la connexion : aucun code ne vient de partir, le renvoi est disponible tout de suite. */
+  justSent: boolean;
+}
+
 /**
- * Inscription d'un athlète : prénom, e-mail, mot de passe, puis code à 6 chiffres reçu par e-mail.
- * Depuis la connexion d'un compte pas encore confirmé (`state.verify` = e-mail), ouvre directement l'étape du code.
+ * Inscription d'un athlète : prénom, e-mail, mot de passe et consentement, puis code à 6 chiffres
+ * reçu par e-mail. Depuis la connexion d'un compte pas encore confirmé, ouvre directement l'étape du code.
  */
 export function SignupScreen() {
   const { auth } = useBackend();
   const location = useLocation();
   const verify: unknown = (location.state as { verify?: unknown } | null)?.verify;
+  const [pending, setPending] = useState<Pending | null>(typeof verify === 'string' ? { email: verify, justSent: false } : null);
+
+  if (pending) {
+    return (
+      <CodeStep
+        email={pending.email}
+        kicker="Dernière étape"
+        title={<>Vérifie ta <em>boîte mail</em>.</>}
+        lead={pending.justSent
+          ? 'Un code à 6 chiffres vient de partir. Saisis-le ici pour activer ton compte.'
+          : 'Saisis le code à 6 chiffres reçu à l’inscription, ou demande-en un nouveau.'}
+        submitLabel="Activer mon compte"
+        justSent={pending.justSent}
+        // Une fois validé, le compte est connecté et l'app s'ouvre (`PublicOnly`).
+        onSubmit={(code) => auth.confirmSignUp(pending.email, code)}
+        onResend={() => auth.resendSignUpCode(pending.email)}
+        onChangeEmail={() => { setPending(null); }}
+      />
+    );
+  }
+  return <SignupForm onSent={(email) => { setPending({ email, justSent: true }); }} />;
+}
+
+/** Étape 1 : identité, mot de passe et acceptation de la politique de confidentialité. */
+function SignupForm({ onSent }: { onSent: (email: string) => void }) {
+  const { auth } = useBackend();
+  const form = useAuthForm();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(typeof verify === 'string' ? verify : null);
-  /** Arrivé depuis la connexion : aucun code ne vient de partir, le renvoi est disponible tout de suite. */
-  const [justSent, setJustSent] = useState(typeof verify !== 'string');
   const nameError = name.trim() === '' ? 'Prénom requis' : undefined;
   const emailInvalid = emailError(email);
   const passwordInvalid = passwordError(password);
+  const consentError = form.shown(consent ? undefined : 'Accepte la politique pour créer ton compte.');
 
-  const submit = async (e: SyntheticEvent): Promise<void> => {
-    e.preventDefault();
-    setTried(true);
-    setError(null);
-    if (nameError || emailInvalid || passwordInvalid || !consent) return;
-    setBusy(true);
-    try {
-      const { needsConfirmation } = await auth.signUp(name.trim(), email.trim(), password);
-      if (needsConfirmation) {
-        setJustSent(true);
-        setSentTo(email.trim());
-      }
-    } catch (err) {
-      setError(messageOf(err));
-    } finally {
-      setBusy(false);
-    }
+  const create = async (): Promise<void> => {
+    const { needsConfirmation } = await auth.signUp(name.trim(), email.trim(), password);
+    if (needsConfirmation) onSent(email.trim());
   };
-
-  if (sentTo) return <ConfirmStep email={sentTo} justSent={justSent} onChangeEmail={() => { setSentTo(null); }} />;
 
   return (
     <AuthLayout
@@ -69,48 +82,31 @@ export function SignupScreen() {
         </p>
       }
     >
-      <form className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(e) => void form.submit(!!nameError || !!emailInvalid || !!passwordInvalid || !consent, create)(e)}
+      >
         <Field
           label="Prénom"
           autoComplete="given-name"
           maxLength={MAX_NAME}
           value={name}
-          error={tried ? nameError : undefined}
+          error={form.shown(nameError)}
           onChange={(e) => {
             setName(e.target.value);
           }}
         />
-        <Field
-          label="E-mail"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          value={email}
-          error={tried ? emailInvalid : undefined}
-          onChange={(e) => {
-            setEmail(e.target.value);
-          }}
-        />
-        <PasswordField
-          label="Mot de passe"
-          autoComplete="new-password"
-          hint="8 caractères minimum, avec au moins une lettre et un chiffre."
-          value={password}
-          error={tried ? passwordInvalid : undefined}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-        />
-        <PasswordStrength password={password} />
+        <EmailField value={email} onChange={setEmail} error={form.shown(emailInvalid)} />
+        <NewPasswordField value={password} onChange={setPassword} error={form.shown(passwordInvalid)} />
         <div className={styles.consent}>
           <label className={styles.consentLabel}>
             <input
               type="checkbox"
               className={styles.checkbox}
               checked={consent}
-              aria-invalid={tried && !consent ? true : undefined}
-              aria-describedby={tried && !consent ? 'consent-error' : undefined}
+              aria-invalid={consentError ? true : undefined}
+              aria-describedby={consentError ? 'consent-error' : undefined}
               onChange={(e) => {
                 setConsent(e.target.checked);
               }}
@@ -122,84 +118,16 @@ export function SignupScreen() {
           <button type="button" className={styles.consentLink} onClick={() => { setPrivacyOpen(true); }}>
             Lire la politique de confidentialité
           </button>
-          {tried && !consent && (
-            <p id="consent-error" className={styles.consentError}>Accepte la politique pour créer ton compte.</p>
-          )}
+          {consentError && <p id="consent-error" className={styles.consentError}>{consentError}</p>}
         </div>
-        <FormError message={error} />
-        <Button type="submit" variant="accent" size="lg" fullWidth icon="arrow" loading={busy}>
+        <FormError message={form.error} />
+        <Button type="submit" variant="accent" size="lg" fullWidth icon="arrow" loading={form.busy}>
           Créer mon compte
         </Button>
       </form>
       <Sheet open={privacyOpen} onClose={() => { setPrivacyOpen(false); }} title="Confidentialité">
         <PrivacyContent />
       </Sheet>
-    </AuthLayout>
-  );
-}
-
-/** Étape 2 : code reçu par e-mail ; une fois validé, le compte est connecté et l'app s'ouvre (`PublicOnly`). */
-function ConfirmStep({ email, justSent, onChangeEmail }: { email: string; justSent: boolean; onChangeEmail: () => void }) {
-  const { auth, kind } = useBackend();
-  const [code, setCode] = useState('');
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const invalid = codeError(code);
-
-  const submit = async (e: SyntheticEvent): Promise<void> => {
-    e.preventDefault();
-    setTried(true);
-    setError(null);
-    if (invalid) return;
-    setBusy(true);
-    try {
-      await auth.confirmSignUp(email, code);
-    } catch (err) {
-      setError(messageOf(err));
-      setBusy(false);
-    }
-  };
-  const resend = async (): Promise<void> => {
-    setError(null);
-    try {
-      await auth.resendSignUpCode(email);
-    } catch (err) {
-      setError(messageOf(err));
-      throw err;
-    }
-  };
-
-  return (
-    <AuthLayout
-      kicker="Dernière étape"
-      title={<>Vérifie ta <em>boîte mail</em>.</>}
-      lead={justSent ? 'Un code à 6 chiffres vient de partir. Saisis-le ici pour activer ton compte.' : 'Saisis le code à 6 chiffres reçu à l’inscription, ou demande-en un nouveau.'}
-      footer={
-        <p>
-          <Link to="/connexion" className={styles.link}>Retour à la connexion</Link>
-        </p>
-      }
-    >
-      <form className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
-        <p className={styles.sentTo}>
-          Envoyé à <strong>{email}</strong>. Rien reçu ? Regarde dans les spams.
-        </p>
-        {kind === 'mock' && (
-          <p className={styles.demo}>
-            Mode démo : le code est <strong>{DEMO_CODE}</strong>
-          </p>
-        )}
-        <CodeField value={code} onChange={setCode} error={tried ? invalid : undefined} />
-        <FormError message={error} />
-        <Button type="submit" variant="accent" size="lg" fullWidth icon="check" loading={busy}>
-          Activer mon compte
-        </Button>
-        <ResendCode onResend={resend} justSent={justSent} />
-        <button type="button" className={styles.textButton} onClick={onChangeEmail}>
-          Changer d’adresse e-mail
-        </button>
-      </form>
     </AuthLayout>
   );
 }

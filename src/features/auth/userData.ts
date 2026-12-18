@@ -1,29 +1,68 @@
 import { SUPABASE_QUEUE_KEYS } from '@/data/queries';
+import { SUPABASE_LOCAL_KEYS } from '@/data/supabase';
+import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY } from '@/features/workout';
+import { SHEETS_URL_KEY } from '@/platform/googleSheets';
 
 /**
- * Données locales propres au compte connecté : effacées à la déconnexion pour que le compte
- * suivant sur l'appareil ne voie ni la séance, ni le compte rendu, ni la file d'envoi du précédent.
+ * Données locales propres au compte connecté : effacées quand le compte change (déconnexion,
+ * session expirée, autre compte) pour que le suivant ne voie ni la séance, ni le compte rendu,
+ * ni la file d'envoi du précédent. Clés importées de leurs modules : un renommage suit tout seul.
  * Les préférences d'appareil (affichage, rappels) et la démo locale restent.
  */
 const USER_KEYS = [
-  'workout_state_v2',
-  'mymuscle_last_report_v1',
-  'mymuscle_pending_reports_v1',
-  'google_sheets_url_v1',
-  'mymuscle_cycles_v1',
-  'mymuscle_week_plan_v1',
-  'mymuscle_journal_v1',
+  ACTIVE_WORKOUT_KEY,
+  LAST_REPORT_KEY,
+  PENDING_KEY,
+  SHEETS_URL_KEY,
+  ...SUPABASE_LOCAL_KEYS,
   SUPABASE_QUEUE_KEYS.queue,
   SUPABASE_QUEUE_KEYS.failed,
   SUPABASE_QUEUE_KEYS.corrupt,
 ];
 
-export function clearUserData(storage: Storage = localStorage): void {
+/** Efface les données locales du compte ; un stockage bloqué est ignoré. */
+function clearUserData(storage: Storage = localStorage): void {
   for (const key of USER_KEYS) {
     try {
       storage.removeItem(key);
     } catch {
       // Stockage bloqué : rien à effacer.
     }
+  }
+}
+
+/** Compte auquel appartiennent les données locales de l'appareil (survit aux effacements). */
+const OWNER_KEY = 'mymuscle_device_owner_v1';
+
+function ownerOf(storage: Storage): string | null {
+  try {
+    return storage.getItem(OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compte connecté : s'il n'est pas le propriétaire des données locales, celles du précédent sont
+ * d'abord effacées (même si sa session a expiré sans déconnexion).
+ */
+export function claimLocalData(userId: string, storage: Storage = localStorage): void {
+  const owner = ownerOf(storage);
+  if (owner === userId) return;
+  if (owner !== null) clearUserData(storage);
+  try {
+    storage.setItem(OWNER_KEY, userId);
+  } catch {
+    // Stockage bloqué : rien n'est conservé de toute façon.
+  }
+}
+
+/** Fin de session (déconnexion, suppression, expiration) : données locales du compte effacées. */
+export function releaseLocalData(storage: Storage = localStorage): void {
+  clearUserData(storage);
+  try {
+    storage.removeItem(OWNER_KEY);
+  } catch {
+    // Stockage bloqué : rien à effacer.
   }
 }

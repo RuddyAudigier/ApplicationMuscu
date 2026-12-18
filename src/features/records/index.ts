@@ -1,4 +1,4 @@
 export { RecordsScreen } from './RecordsScreen';
 export { AddRecordScreen } from './AddRecordScreen';
-export { CsvImportSheet } from './CsvImportSheet';
-export { SheetsExportSheet } from './SheetsExportSheet';
+export { CsvImportPanel } from './CsvImportPanel';
+export { SheetsLinkPanel } from './SheetsLinkPanel';

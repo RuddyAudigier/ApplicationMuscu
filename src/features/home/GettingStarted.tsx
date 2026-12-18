@@ -3,26 +3,25 @@ import { useNavigate } from 'react-router';
 import { useCycleState, useExercises, useSessions, useWeekPlan } from '@/data/queries';
 import { hasSchedule } from '@/domain/planning';
 import { useSession } from '@/features/auth';
-import { Icon, type IconName } from '@/ui';
+import { Icon, ProgressBar, type IconName } from '@/ui';
 import styles from './GettingStarted.module.css';
 
 /** Comptes qui ont masqué la carte sur cet appareil. */
 const HIDDEN_KEY = 'mymuscle_getting_started_hidden_v1';
 
-function hiddenFor(userId: string): boolean {
+/** Identifiants des comptes ayant masqué la carte ; liste vide si illisible. */
+function readHidden(): string[] {
   try {
     const list: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
-    return Array.isArray(list) && list.includes(userId);
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
   } catch {
-    return false;
+    return [];
   }
 }
 
 function hide(userId: string): void {
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '[]');
-    const ids = Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
-    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...ids, userId]));
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify([...readHidden(), userId]));
   } catch {
     // stockage indisponible : la carte sera simplement réaffichée
   }
@@ -41,7 +40,7 @@ export function GettingStarted() {
   const exercises = useExercises();
   const sessions = useSessions();
   const plan = useWeekPlan();
-  const [hidden, setHidden] = useState(() => (user ? hiddenFor(user.id) : true));
+  const [hidden, setHidden] = useState(() => (user ? readHidden().includes(user.id) : true));
 
   if (hidden || !user || !cycle.isSuccess || !exercises.isSuccess || !sessions.isSuccess || !plan.isSuccess) return null;
 
@@ -105,9 +104,7 @@ export function GettingStarted() {
           Masquer
         </button>
       </div>
-      <div className={styles.progress} role="progressbar" aria-label="Étapes faites" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
-        <span className={styles.bar} style={{ width: `${String((doneCount / steps.length) * 100)}%` }} />
-      </div>
+      <ProgressBar label="Étapes faites" value={doneCount} max={steps.length} className={styles.progress} />
       <p className={styles.count}>
         {doneCount} sur {steps.length} étapes avant ta première séance
       </p>

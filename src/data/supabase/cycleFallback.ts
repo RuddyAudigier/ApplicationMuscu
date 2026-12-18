@@ -4,9 +4,9 @@ import { cycleLengths, storedCycleFields } from '../shared/cycleState';
 import { appendToArchive } from '../shared/storage';
 
 /** Repli local tant que `scripts/sql/2026-11-23_cycles.sql` n'est pas joué (Task 21). */
-const STORAGE_KEY = 'mymuscle_cycles_v1';
+export const STORAGE_KEY = 'mymuscle_cycles_v1';
 /** Contenus illisibles du repli, conservés (ajout en fin) avant toute réécriture. */
-const CORRUPT_KEY = `${STORAGE_KEY}_corrupt`;
+export const CORRUPT_KEY = `${STORAGE_KEY}_corrupt`;
 const EMPTY = (): FallbackFile => ({ sessions: {}, state: null });
 
 const cycleId = z.enum(['A', 'B']);

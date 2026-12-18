@@ -1,8 +1,7 @@
 import { useId, useState, type ChangeEvent } from 'react';
 import { importPerformanceRows, importPerformances } from '@/domain/csv';
-import type { Exercise } from '@/domain/model';
-import { useAddPerformances } from '@/data/queries';
-import { cx, Sheet } from '@/ui';
+import { useAddPerformances, useExercises } from '@/data/queries';
+import { cx } from '@/ui';
 import styles from './Records.module.css';
 import { readXlsxRows } from './readSpreadsheet';
 
@@ -31,18 +30,15 @@ function readText(file: File): Promise<string> {
 
 const lines = (n: number): string => `${String(n)} ligne${n > 1 ? 's' : ''}`;
 
-/** Import d'un fichier Excel (.xlsx) ou CSV de performances, avec retour ligne par ligne. */
-interface CsvImportSheetProps {
-  open: boolean;
-  onClose: () => void;
-  exercises: Exercise[];
-  /** État du chargement des exercices : l'import exige le catalogue complet. */
-  exercisesStatus: 'pending' | 'error' | 'success';
-}
-
-/** Import de performances depuis un fichier Excel ou CSV, avec le détail des lignes refusées. */
-export function CsvImportSheet({ open, onClose, exercises, exercisesStatus }: CsvImportSheetProps) {
+/**
+ * Import de performances depuis un fichier Excel ou CSV, avec le détail des lignes refusées
+ * (contenu d'un panneau ; l'import exige le catalogue d'exercices complet).
+ */
+export function CsvImportPanel() {
   const inputId = useId();
+  const exercisesQuery = useExercises();
+  const exercises = exercisesQuery.data ?? [];
+  const exercisesStatus = exercisesQuery.status;
   const addPerformances = useAddPerformances();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -102,58 +98,49 @@ export function CsvImportSheet({ open, onClose, exercises, exercisesStatus }: Cs
   };
 
   return (
-    <Sheet
-      open={open}
-      onClose={() => {
-        setOutcome(null);
-        onClose();
-      }}
-      title="Importer un fichier"
-    >
-      <div className={styles.menu}>
-        <input
-          id={inputId}
-          type="file"
-          accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          className={cx('visually-hidden', styles.fileInput)}
-          disabled={busy || !ready}
-          onChange={(e) => {
-            void onFile(e);
-          }}
-        />
-        <label
-          htmlFor={inputId}
-          className={cx(styles.menuItem, !ready && styles.menuItemDisabled)}
-          aria-busy={busy || undefined}
-        >
-          {busy ? 'Import en cours…' : 'Choisir un fichier (.xlsx ou .csv)'}
-          <span className={styles.menuHint}>
-            Première feuille, avec une ligne d’en-tête. Colonnes acceptées : exercise_name / exercise / exercice,
-            variant / variante, reps, weight / poids, rpe, performance_date / date, session_name / session
-          </span>
-        </label>
-        {exercisesStatus === 'pending' && <p className={styles.importSummary}>Chargement des exercices…</p>}
-        {exercisesStatus === 'error' && (
-          <p role="alert" className={styles.importError}>
-            Impossible de charger les exercices : import indisponible pour le moment.
-          </p>
-        )}
-        {outcome && (
-          <div role={outcome.kind === 'error' ? 'alert' : 'status'} className={styles.importResult}>
-            <p className={outcome.kind === 'error' ? styles.importError : styles.importSummary}>{outcome.summary}</p>
-            {outcome.errors.length > 0 && (
-              <>
-                <p className={styles.importSummary}>{lines(outcome.errors.length)} ignorée{outcome.errors.length > 1 ? 's' : ''} :</p>
-                <ul className={styles.importErrors}>
-                  {outcome.errors.map((err) => (
-                    <li key={err}>{err}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    </Sheet>
+    <div className={styles.menu}>
+      <input
+        id={inputId}
+        type="file"
+        accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        className={cx('visually-hidden', styles.fileInput)}
+        disabled={busy || !ready}
+        onChange={(e) => {
+          void onFile(e);
+        }}
+      />
+      <label
+        htmlFor={inputId}
+        className={cx(styles.menuItem, !ready && styles.menuItemDisabled)}
+        aria-busy={busy || undefined}
+      >
+        {busy ? 'Import en cours…' : 'Choisir un fichier (.xlsx ou .csv)'}
+        <span className={styles.menuHint}>
+          Première feuille, avec une ligne d’en-tête. Colonnes acceptées : exercise_name / exercise / exercice,
+          variant / variante, reps, weight / poids, rpe, performance_date / date, session_name / session
+        </span>
+      </label>
+      {exercisesStatus === 'pending' && <p className={styles.importSummary}>Chargement des exercices…</p>}
+      {exercisesStatus === 'error' && (
+        <p role="alert" className={styles.importError}>
+          Impossible de charger les exercices : import indisponible pour le moment.
+        </p>
+      )}
+      {outcome && (
+        <div role={outcome.kind === 'error' ? 'alert' : 'status'} className={styles.importResult}>
+          <p className={outcome.kind === 'error' ? styles.importError : styles.importSummary}>{outcome.summary}</p>
+          {outcome.errors.length > 0 && (
+            <>
+              <p className={styles.importSummary}>{lines(outcome.errors.length)} ignorée{outcome.errors.length > 1 ? 's' : ''} :</p>
+              <ul className={styles.importErrors}>
+                {outcome.errors.map((err) => (
+                  <li key={err}>{err}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

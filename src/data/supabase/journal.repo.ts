@@ -4,7 +4,7 @@ import { parseJournal } from '../shared/journal';
 import { type Db, fail, isSchemaGap, NO_ROWS, run } from './client';
 
 /** Repli local tant que `scripts/sql/2026-11-25_journal.sql` n'est pas joué. */
-const STORAGE_KEY = 'mymuscle_journal_v1';
+export const STORAGE_KEY = 'mymuscle_journal_v1';
 
 function readLocal(storage: Storage): Journal | null {
   try {

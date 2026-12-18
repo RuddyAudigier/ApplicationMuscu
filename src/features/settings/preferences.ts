@@ -4,6 +4,13 @@ export const DISPLAY_PREFS_KEY = 'display_prefs_v1';
 /** Paliers de `data-font-scale` définis dans `ui/tokens.css` (100 = défaut, pas d'attribut). */
 export type FontScale = '100' | '110' | '120';
 
+/** Tailles de texte proposées, avec leur libellé. */
+export const SCALE_OPTIONS: { value: FontScale; label: string }[] = [
+  { value: '100', label: 'Normal' },
+  { value: '110', label: 'Grand' },
+  { value: '120', label: 'Très grand' },
+];
+
 export interface DisplayPreferences {
   reduceMotion: boolean;
   fontScale: FontScale;

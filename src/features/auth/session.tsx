@@ -1,23 +1,34 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import type { AuthUser } from '@/data/ports';
 import { useBackend } from '@/data/queries';
 import { Splash } from './Splash';
-import { clearUserData } from './userData';
+import { claimLocalData, releaseLocalData } from './userData';
 
 type Status = 'loading' | 'signedIn' | 'signedOut';
 
-interface Session {
+interface SessionState {
   status: Status;
   user: AuthUser | null;
-  /** Déconnexion : efface aussi le cache et les données locales du compte. */
+}
+
+interface Session extends SessionState {
+  /** Déconnexion ; le cache et les données locales sont nettoyés par `AuthProvider` au changement de compte. */
   signOut: () => Promise<void>;
-  /** Suppression définitive du compte ; nettoie l'appareil comme une déconnexion. */
+  /** Suppression définitive du compte, nettoyée comme une déconnexion. */
   deleteAccount: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
+
+/** État connu sans attente (`snapshot`) : `undefined` = encore à lire. */
+function fromSnapshot(known: AuthUser | null | undefined): SessionState {
+  return { status: known === undefined ? 'loading' : known ? 'signedIn' : 'signedOut', user: known ?? null };
+}
+
+const sameUser = (a: AuthUser | null, b: AuthUser | null): boolean =>
+  a === b || (!!a && !!b && a.id === b.id && a.email === b.email && a.name === b.name);
 
 /**
  * Compte connecté et état de la session (fourni par `AuthProvider`).
@@ -27,26 +38,18 @@ export function useSession(): Session {
   const session = useContext(SessionContext);
   const { auth } = useBackend();
   if (session) return session;
-  const known = auth.snapshot();
-  return {
-    status: known === undefined ? 'loading' : known ? 'signedIn' : 'signedOut',
-    user: known ?? null,
-    signOut: () => auth.signOut(),
-    deleteAccount: () => auth.deleteAccount(),
-  };
+  return { ...fromSnapshot(auth.snapshot()), signOut: () => auth.signOut(), deleteAccount: () => auth.deleteAccount() };
 }
 
 /**
- * Suit la session du backend. Changement de compte ou déconnexion : cache des requêtes vidé,
- * pour qu'aucune donnée d'un compte ne s'affiche dans un autre.
+ * Suit la session du backend. Changement de compte, déconnexion ou session expirée : cache des
+ * requêtes et données locales du compte effacés, pour qu'aucune donnée d'un compte ne s'affiche
+ * dans un autre. Un seul endroit, quel que soit ce qui a mis fin à la session.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { auth } = useBackend();
   const client = useQueryClient();
-  const [state, setState] = useState((): { status: Status; user: AuthUser | null } => {
-    const known = auth.snapshot();
-    return { status: known === undefined ? 'loading' : known ? 'signedIn' : 'signedOut', user: known ?? null };
-  });
+  const [state, setState] = useState(() => fromSnapshot(auth.snapshot()));
   const lastId = useRef<string | null>(state.user?.id ?? null);
 
   useEffect(() => {
@@ -55,8 +58,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!alive) return;
       const id = user?.id ?? null;
       if (id !== lastId.current) client.clear();
+      if (user) claimLocalData(user.id);
+      else if (lastId.current !== null) releaseLocalData();
       lastId.current = id;
-      setState({ status: user ? 'signedIn' : 'signedOut', user });
+      const status: Status = user ? 'signedIn' : 'signedOut';
+      // Même compte (renouvellement du jeton…) : pas de nouveau rendu des écrans abonnés.
+      setState((prev) => (prev.status === status && sameUser(prev.user, user) ? prev : { status, user }));
     };
     const stop = auth.onChange(apply);
     void auth.current().then(
@@ -73,18 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [auth, client]);
 
-  const signOut = useCallback(async () => {
-    await auth.signOut();
-    clearUserData();
-    client.clear();
-  }, [auth, client]);
-  const deleteAccount = useCallback(async () => {
-    await auth.deleteAccount();
-    clearUserData();
-    client.clear();
-  }, [auth, client]);
-
-  const value = useMemo(() => ({ ...state, signOut, deleteAccount }), [state, signOut, deleteAccount]);
+  const value = useMemo(
+    () => ({ ...state, signOut: () => auth.signOut(), deleteAccount: () => auth.deleteAccount() }),
+    [state, auth],
+  );
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

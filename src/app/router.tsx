@@ -24,7 +24,7 @@ export const routes: RouteObject[] = [
   { path: '/connexion', element: <PublicOnly><LoginScreen /></PublicOnly> },
   { path: '/inscription', element: <PublicOnly><SignupScreen /></PublicOnly> },
   { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
-  { path: '/nouveau-mot-de-passe', element: <ResetPasswordScreen /> },
+  { path: '/nouveau-mot-de-passe', element: <RequireAuth><ResetPasswordScreen /></RequireAuth> },
   { path: '/docs', element: <DocsScreen /> },
   { path: '/confidentialite', element: <PrivacyScreen /> },
   {

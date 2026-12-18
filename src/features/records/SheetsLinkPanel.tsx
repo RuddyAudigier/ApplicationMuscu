@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { Exercise, Performance } from '@/domain/model';
+import { useExercises, usePerformances } from '@/data/queries';
 import { sheetPayload } from '@/domain/sheetExport';
 import { isSheetsUrl, loadSheetsUrl, saveSheetsUrl, sendToSheet, type SheetResult } from '@/platform/googleSheets';
-import { Button, Field, Sheet, useToast } from '@/ui';
+import { Button, Field, useToast } from '@/ui';
 import styles from './Records.module.css';
 
 /** Résumé de l'envoi, avec ce qui a dû être créé faute de nom correspondant dans le Sheet. */
@@ -13,26 +13,15 @@ function resultMessage({ written, createdTabs, createdBlocks }: SheetResult): st
   return parts.join(' ');
 }
 
-export interface SheetsExportSheetProps {
-  open: boolean;
-  onClose: () => void;
-  exercises: Exercise[];
-  perfs: Performance[];
-  /** Faux tant que les records ne sont pas chargés : l'envoi manuel attend. */
-  ready?: boolean;
-}
-
-/** Liaison au Google Sheet : adresse du script, puis envoi de tous les records (manuel ou en fin de séance). */
-export function SheetsExportSheet({ open, onClose, exercises, perfs, ready = true }: SheetsExportSheetProps) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Google Sheets">
-      {open && <ExportForm exercises={exercises} perfs={perfs} ready={ready} onClose={onClose} />}
-    </Sheet>
-  );
-}
-
-/** Adresse du script (mémorisée sur l'appareil) et bouton d'envoi. */
-function ExportForm({ exercises, perfs, ready, onClose }: Omit<SheetsExportSheetProps, 'open'>) {
+/**
+ * Liaison au Google Sheet (contenu d'un panneau) : adresse du script, mémorisée sur l'appareil,
+ * puis envoi de tous les records. L'envoi suit aussi chaque fin de séance. `onDone` après un envoi réussi.
+ */
+export function SheetsLinkPanel({ onDone }: { onDone: () => void }) {
+  const exercisesQuery = useExercises();
+  const perfsQuery = usePerformances();
+  // L'envoi manuel attend les records chargés.
+  const ready = exercisesQuery.isSuccess && perfsQuery.isSuccess;
   const toast = useToast();
   const [url, setUrl] = useState(loadSheetsUrl);
   const [tried, setTried] = useState(false);
@@ -43,12 +32,11 @@ function ExportForm({ exercises, perfs, ready, onClose }: Omit<SheetsExportSheet
     setTried(true);
     if (urlError) return;
     saveSheetsUrl(url);
-    if (!ready) return;
     setSending(true);
     try {
-      const result = await sendToSheet(url, sheetPayload(exercises, perfs));
+      const result = await sendToSheet(url, sheetPayload(exercisesQuery.data ?? [], perfsQuery.data ?? []));
       toast.show(resultMessage(result), 'success');
-      onClose();
+      onDone();
     } catch {
       toast.show('Envoi impossible. Vérifie l’adresse du script et ta connexion.', 'error');
     } finally {

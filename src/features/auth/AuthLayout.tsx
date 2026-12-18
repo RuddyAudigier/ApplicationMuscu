@@ -51,3 +51,12 @@ export function FormError({ message }: { message: string | null }) {
     </p>
   );
 }
+
+/** Pied de page « Retour à la connexion » des étapes secondaires. */
+export function BackToLogin() {
+  return (
+    <p>
+      <Link to="/connexion" className={styles.link}>Retour à la connexion</Link>
+    </p>
+  );
+}

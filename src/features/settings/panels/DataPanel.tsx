@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useBackend, useResetBackend } from '@/data/queries';
 import { useSession } from '@/features/auth';
 import { shareFile } from '@/platform/share';
-import { Button, ConfirmDialog, useToast } from '@/ui';
+import { Button, useConfirm, useToast } from '@/ui';
 import { exportFile } from '../exportData';
 import styles from '../SettingsScreen.module.css';
 
@@ -12,7 +12,7 @@ export function DataPanel() {
   const { user } = useSession();
   const reset = useResetBackend();
   const toast = useToast();
-  const [confirming, setConfirming] = useState(false);
+  const ask = useConfirm();
   const [exporting, setExporting] = useState(false);
 
   const exportAll = async (): Promise<void> => {
@@ -30,8 +30,15 @@ export function DataPanel() {
   };
   const isMock = backend.kind === 'mock';
 
-  const confirm = () => {
-    setConfirming(false);
+  const resetDemo = async (): Promise<void> => {
+    const ok = await ask({
+      title: 'Réinitialiser les données de démo ?',
+      message:
+        'Séances, exercices et performances de démo reviennent à leur état initial, et la file hors-ligne (lots en attente et archives) est vidée. Ce que tu as saisi en mode démo sera perdu.',
+      confirmLabel: 'Réinitialiser',
+      danger: true,
+    });
+    if (!ok) return;
     reset.mutate(undefined, {
       onSuccess: () => {
         // La file hors-ligne vient d'être vidée par le reset : relance la lecture du statut (même onglet).
@@ -59,19 +66,10 @@ export function DataPanel() {
         Exporter mes données
       </Button>
       {isMock && (
-        <Button variant="danger" fullWidth loading={reset.isPending} onClick={() => { setConfirming(true); }}>
+        <Button variant="danger" fullWidth loading={reset.isPending} onClick={() => void resetDemo()}>
           Réinitialiser les données de démo
         </Button>
       )}
-      <ConfirmDialog
-        open={confirming}
-        title="Réinitialiser les données de démo ?"
-        message="Séances, exercices et performances de démo reviennent à leur état initial, et la file hors-ligne (lots en attente et archives) est vidée. Ce que tu as saisi en mode démo sera perdu."
-        confirmLabel="Réinitialiser"
-        danger
-        onConfirm={confirm}
-        onCancel={() => { setConfirming(false); }}
-      />
     </div>
   );
 }

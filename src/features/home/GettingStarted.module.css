@@ -45,19 +45,10 @@
   font-size: var(--text-sm);
 }
 
+/* Barre partagée (ui/ProgressBar), plus fine et sur fond plus clair dans la carte. */
 .progress {
   height: 6px;
-  overflow: hidden;
-  border-radius: var(--radius-full);
   background: var(--color-surface-3);
-}
-
-.bar {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-accent);
-  transition: width var(--duration-base) var(--ease-out);
 }
 
 .count {

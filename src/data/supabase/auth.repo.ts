@@ -1,32 +1,29 @@
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
-import { AuthFailure, type AuthRepo, type AuthUser } from '../ports';
+import { isNetworkMessage } from '../authErrors';
+import { AuthFailure, type AuthErrorCode, type AuthRepo, type AuthUser } from '../ports';
 
-/** Messages par code d'erreur Supabase Auth (`error.code`). */
-const MESSAGES: Record<string, string> = {
-  invalid_credentials: 'E-mail ou mot de passe incorrect.',
-  user_already_exists: 'Un compte existe déjà avec cet e-mail.',
-  email_exists: 'Un compte existe déjà avec cet e-mail.',
-  weak_password: 'Mot de passe trop faible : 8 caractères minimum, avec lettres et chiffres.',
-  same_password: 'Choisis un mot de passe différent de l’ancien.',
-  email_address_invalid: 'Adresse e-mail invalide.',
-  signup_disabled: 'Les inscriptions sont fermées pour le moment.',
-  over_email_send_rate_limit: 'Trop d’e-mails envoyés. Réessaie dans quelques minutes.',
-  over_request_rate_limit: 'Trop de tentatives. Réessaie dans quelques minutes.',
-  session_not_found: 'Session expirée : reconnecte-toi.',
-  otp_expired: 'Code incorrect ou expiré. Vérifie-le ou demande un nouveau code.',
+/** Codes d'erreur Supabase Auth (`error.code`) → cause commune. */
+const CODES: Record<string, AuthErrorCode> = {
+  invalid_credentials: 'invalid_credentials',
+  email_not_confirmed: 'unconfirmed',
+  user_already_exists: 'exists',
+  email_exists: 'exists',
+  weak_password: 'weak_password',
+  same_password: 'same_password',
+  email_address_invalid: 'invalid_email',
+  signup_disabled: 'signup_disabled',
+  over_email_send_rate_limit: 'rate_limit',
+  over_request_rate_limit: 'rate_limit',
+  session_not_found: 'session',
+  otp_expired: 'bad_code',
 };
 
-const UNCONFIRMED = 'Confirme d’abord ton adresse avec le code reçu par e-mail.';
-
-/** Erreur Supabase → message affichable ; panne réseau reconnue (status 0 / fetch). */
+/** Erreur Supabase → `AuthFailure` ; panne réseau reconnue (status 0 / fetch). */
 function failure(error: AuthError): AuthFailure {
-  if (error.code === 'email_not_confirmed') return new AuthFailure(UNCONFIRMED, 'unconfirmed');
-  const known = error.code ? MESSAGES[error.code] : undefined;
+  const known = error.code ? CODES[error.code] : undefined;
   if (known) return new AuthFailure(known);
-  if (!error.status || /fetch|network/i.test(error.message)) {
-    return new AuthFailure('Pas de connexion internet. Vérifie ton réseau puis réessaie.');
-  }
-  return new AuthFailure(`Action impossible pour le moment (${error.message}).`);
+  if (!error.status || isNetworkMessage(error.message)) return new AuthFailure('network');
+  return new AuthFailure('unknown', error.message);
 }
 
 function toUser(user: User): AuthUser {
@@ -46,14 +43,18 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
       return data.session ? toUser(data.session.user) : null;
     },
     onChange(listener) {
+      const timers = new Set<ReturnType<typeof setTimeout>>();
       const { data } = client.auth.onAuthStateChange((_event, session) => {
         // Rappel synchrone de supabase-js : le travail de l'écran est différé hors du verrou d'auth.
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          timers.delete(timer);
           listener(session ? toUser(session.user) : null);
         }, 0);
+        timers.add(timer);
       });
       return () => {
         data.subscription.unsubscribe();
+        timers.forEach(clearTimeout);
       };
     },
     async signIn(email, password) {
@@ -85,10 +86,8 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
       const { error } = await client.auth.resetPasswordForEmail(email);
       if (error) throw failure(error);
     },
-    async resetPassword(email, code, password) {
-      const verified = await client.auth.verifyOtp({ email, token: code, type: 'recovery' });
-      if (verified.error) throw failure(verified.error);
-      const { error } = await client.auth.updateUser({ password });
+    async verifyRecoveryCode(email, code) {
+      const { error } = await client.auth.verifyOtp({ email, token: code, type: 'recovery' });
       if (error) throw failure(error);
     },
     async updatePassword(password) {
@@ -99,11 +98,9 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
       // Fonction SQL `delete_my_account` (scripts/sql/2026-12-18_suppression_compte.sql).
       const { error } = await client.rpc('delete_my_account');
       if (error) {
-        if (error.code === 'PGRST202') {
-          throw new AuthFailure('Suppression indisponible : la fonction delete_my_account n’est pas encore installée dans Supabase.');
-        }
-        if (/fetch|network/i.test(error.message)) throw new AuthFailure('Pas de connexion internet. Vérifie ton réseau puis réessaie.');
-        throw new AuthFailure(`Suppression impossible pour le moment (${error.message}).`);
+        if (error.code === 'PGRST202') throw new AuthFailure('not_installed', 'delete_my_account');
+        if (isNetworkMessage(error.message)) throw new AuthFailure('network');
+        throw new AuthFailure('unknown', error.message);
       }
       // Le compte n'existe plus côté serveur : seule la session locale reste à effacer.
       await client.auth.signOut({ scope: 'local' });

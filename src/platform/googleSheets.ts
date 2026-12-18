@@ -1,12 +1,13 @@
 import type { SheetPayload } from '@/domain/sheetExport';
 
-const URL_KEY = 'google_sheets_url_v1';
+/** Adresse du script Apps Script, propre au compte (effacée quand le compte change). */
+export const SHEETS_URL_KEY = 'google_sheets_url_v1';
 const SCRIPT_URL = /^https:\/\/script\.google(usercontent)?\.com\/.+/;
 
 /** Adresse du script enregistrée sur l'appareil ; chaîne vide si aucune. */
 export function loadSheetsUrl(): string {
   try {
-    return localStorage.getItem(URL_KEY) ?? '';
+    return localStorage.getItem(SHEETS_URL_KEY) ?? '';
   } catch {
     return '';
   }
@@ -14,7 +15,7 @@ export function loadSheetsUrl(): string {
 
 export function saveSheetsUrl(url: string): void {
   try {
-    localStorage.setItem(URL_KEY, url.trim());
+    localStorage.setItem(SHEETS_URL_KEY, url.trim());
   } catch {
     // Stockage bloqué : l'adresse reste valable pour cet envoi.
   }

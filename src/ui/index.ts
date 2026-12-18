@@ -26,6 +26,7 @@ export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmente
 export { hasOpenSheet, Sheet, type SheetProps } from './Sheet';
 export { useSwipe, type SwipeHandlers } from './useSwipe';
 export { Skeleton, type SkeletonProps } from './Skeleton';
+export { Switch } from './Switch';
 export { StatTile, type StatTileProps } from './StatTile';
 export { Toast, useToast, type ToastKind, type ToastProps } from './Toast';
 export { UiProvider } from './UiProvider';

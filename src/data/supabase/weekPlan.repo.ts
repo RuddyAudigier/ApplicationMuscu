@@ -4,7 +4,7 @@ import { parseWeekPlan } from '../shared/weekPlan';
 import { type Db, fail, isSchemaGap, NO_ROWS, run } from './client';
 
 /** Repli local tant que `scripts/sql/2026-11-24_week_plan.sql` n'est pas joué. */
-const STORAGE_KEY = 'mymuscle_week_plan_v1';
+export const STORAGE_KEY = 'mymuscle_week_plan_v1';
 
 function readLocal(storage: Storage): WeekPlan | null {
   try {

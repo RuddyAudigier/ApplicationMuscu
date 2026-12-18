@@ -1,29 +1,29 @@
-import { useCycleState, useSaveCycleState } from '@/data/queries';
+import { useSaveCycleState } from '@/data/queries';
 import { cancelPostpone, canCancelPostpone, canSetCycleLength, defaultCycleState, postponeCycle, setCycleLength } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import type { CycleState } from '@/domain/model';
 import { LENGTH_OPTIONS, nextCycleLine } from '@/features/program';
-import { Button, Field, Skeleton, useToast } from '@/ui';
+import { Button, Field, useToast } from '@/ui';
 import styles from '../SettingsScreen.module.css';
+import { CycleLoader } from './CycleLoader';
 
 /**
  * Durée générale des blocs et report du bloc en cours (vacances, maladie), enregistrés à chaque changement.
  * Compte neuf (rien d'enregistré) : « Valider ces réglages » garde les valeurs proposées.
  */
 export function DurationPanel() {
+  return <CycleLoader height={160}>{(stored) => <DurationForm stored={stored} />}</CycleLoader>;
+}
+
+function DurationForm({ stored }: { stored: CycleState | null }) {
   const toast = useToast();
-  const query = useCycleState();
   const save = useSaveCycleState();
   const today = todayIso();
+  const state = stored ?? defaultCycleState(today);
 
-  if (query.isPending) return <Skeleton height={160} />;
-  if (query.isError) {
-    return <p className={styles.warning}>Le cycle n’a pas pu être chargé. Vérifie ta connexion puis rouvre ce réglage.</p>;
-  }
-  const state = query.data ?? defaultCycleState(today);
-
-  const saveState = (next: CycleState) => {
+  const saveState = (next: CycleState, onSuccess?: () => void) => {
     save.mutate(next, {
+      onSuccess,
       onError: () => {
         toast.show('Le cycle n’a pas pu être enregistré. Réessaie.', 'error');
       },
@@ -53,17 +53,14 @@ export function DurationPanel() {
         <p className={styles.text}>Durée trop courte pour le bloc en cours : certaines durées sont indisponibles.</p>
       )}
       <p className={styles.callout}>{nextCycleLine(state, today)}</p>
-      {query.data === null && (
+      {stored === null && (
         <Button
           variant="accent"
           fullWidth
           icon="check"
           loading={save.isPending}
           onClick={() => {
-            save.mutate(state, {
-              onSuccess: () => { toast.show('Cycles réglés : le cycle A commence aujourd’hui.', 'success'); },
-              onError: () => { toast.show('Le cycle n’a pas pu être enregistré. Réessaie.', 'error'); },
-            });
+            saveState(state, () => { toast.show('Cycles réglés : le cycle A commence aujourd’hui.', 'success'); });
           }}
         >
           Valider ces réglages

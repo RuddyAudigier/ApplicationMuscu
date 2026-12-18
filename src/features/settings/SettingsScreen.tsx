@@ -6,35 +6,38 @@ import { isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import { loadSheetsUrl } from '@/platform/googleSheets';
 import { loadReminderPrefs, remindersAvailable, saveReminderPrefs, type ReminderPrefs } from '@/platform/notifications';
+import { CsvImportPanel, SheetsLinkPanel } from '@/features/records';
 import { PageHeader, Sheet, useToast } from '@/ui';
 import { AccountCard } from './AccountCard';
 import { CyclePanel } from './panels/CyclePanel';
 import { DataPanel } from './panels/DataPanel';
 import { DeletePanel } from './panels/DeletePanel';
-import { DisplayPanel, SCALE_OPTIONS } from './panels/DisplayPanel';
+import { DisplayPanel } from './panels/DisplayPanel';
 import { DurationPanel } from './panels/DurationPanel';
-import { ImportPanel, SheetsPanel } from './panels/RecordsPanels';
 import { ReminderPanel } from './panels/ReminderPanel';
 import { SyncPanel } from './panels/SyncPanel';
-import { applyPreferences, loadPreferences, savePreferences, type DisplayPreferences } from './preferences';
+import { applyPreferences, loadPreferences, savePreferences, SCALE_OPTIONS, type DisplayPreferences } from './preferences';
 import { SettingsGroup, SettingsRow } from './SettingsRow';
 import styles from './SettingsScreen.module.css';
 
-/** Réglages ouverts dans un panneau ; `duration` peut être demandé par Programme (state de navigation). */
-type PanelId = 'cycle' | 'duration' | 'reminders' | 'sheets' | 'import' | 'sync' | 'display' | 'data' | 'delete';
-
-const PANEL_TITLES: Record<Exclude<PanelId, 'sheets' | 'import'>, string> = {
+/** Titre de chaque panneau ; la clé est aussi l'identifiant accepté depuis la navigation (`state.panel`). */
+const PANEL_TITLES = {
   cycle: 'Cycle en cours',
   duration: 'Durée et report',
   reminders: 'Rappels',
+  sheets: 'Google Sheets',
+  import: 'Importer un fichier',
   sync: 'Synchronisation',
   display: 'Affichage',
   data: 'Données',
   delete: 'Supprimer mon compte',
-};
+} as const;
+
+/** Réglages ouverts dans un panneau ; `duration` peut être demandé par Programme (state de navigation). */
+type PanelId = keyof typeof PANEL_TITLES;
 
 function isPanel(value: unknown): value is PanelId {
-  return typeof value === 'string' && (value in PANEL_TITLES || value === 'sheets' || value === 'import');
+  return typeof value === 'string' && value in PANEL_TITLES;
 }
 
 /** Résumés des lignes Entraînement : cycle réel d'aujourd'hui, durée et report ; rien tant que l'état n'est pas lu. */
@@ -71,8 +74,8 @@ export function SettingsScreen() {
   const [panel, setPanel] = useState<PanelId | null>(isPanel(requested) ? requested : null);
   const [display, setDisplay] = useState<DisplayPreferences>(() => loadPreferences());
   const [reminders, setReminders] = useState<ReminderPrefs>(() => loadReminderPrefs());
-  // Relu à chaque fermeture de panneau : le panneau Google Sheets a pu enregistrer l'adresse.
-  const [sheetsLinked, setSheetsLinked] = useState(() => loadSheetsUrl() !== '');
+  // Relu à chaque rendu : le panneau Google Sheets a pu enregistrer l'adresse.
+  const sheetsLinked = loadSheetsUrl() !== '';
   const cycle = useCycleSummary();
   const sync = useSyncSummary();
 
@@ -83,7 +86,6 @@ export function SettingsScreen() {
   };
   const close = () => {
     setPanel(null);
-    setSheetsLinked(loadSheetsUrl() !== '');
   };
 
   const updateDisplay = (next: DisplayPreferences) => {
@@ -97,16 +99,18 @@ export function SettingsScreen() {
   };
 
   const scale = SCALE_OPTIONS.find((o) => o.value === display.fontScale)?.label ?? 'Normal';
-  const panels: Record<keyof typeof PANEL_TITLES, ReactNode> = {
-    cycle: <CyclePanel />,
-    duration: <DurationPanel />,
-    reminders: <ReminderPanel prefs={reminders} onChange={updateReminders} />,
-    sync: <SyncPanel />,
-    display: <DisplayPanel prefs={display} onChange={updateDisplay} />,
-    data: <DataPanel />,
-    delete: <DeletePanel />,
+  // Contenu monté seulement à l'ouverture : chaque panneau ne charge ses données qu'au besoin.
+  const panels: Record<PanelId, () => ReactNode> = {
+    cycle: () => <CyclePanel />,
+    duration: () => <DurationPanel />,
+    reminders: () => <ReminderPanel prefs={reminders} onChange={updateReminders} />,
+    sheets: () => <SheetsLinkPanel onDone={close} />,
+    import: () => <CsvImportPanel />,
+    sync: () => <SyncPanel />,
+    display: () => <DisplayPanel prefs={display} onChange={updateDisplay} />,
+    data: () => <DataPanel />,
+    delete: () => <DeletePanel />,
   };
-  const generic = panel !== null && panel !== 'sheets' && panel !== 'import' ? panel : null;
 
   return (
     <div className={styles.screen}>
@@ -174,11 +178,9 @@ export function SettingsScreen() {
         </p>
       </footer>
 
-      <Sheet open={generic !== null} onClose={close} title={generic ? PANEL_TITLES[generic] : ''}>
-        {generic && panels[generic]}
+      <Sheet open={panel !== null} onClose={close} title={panel ? PANEL_TITLES[panel] : ''}>
+        {panel && panels[panel]()}
       </Sheet>
-      <SheetsPanel open={panel === 'sheets'} onClose={close} />
-      <ImportPanel open={panel === 'import'} onClose={close} />
     </div>
   );
 }

@@ -1,42 +1,25 @@
-import { useState, type SyntheticEvent } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { AuthFailure } from '@/data/ports';
 import { useBackend } from '@/data/queries';
-import { DEMO_ACCOUNT } from '@/data/mock/auth.repo';
-import { Button, cx, Field, PasswordField } from '@/ui';
+import { Button, cx, PasswordField } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
-import { emailError, messageOf } from './validation';
+import { DemoHint, EmailField } from './fields';
+import { useAuthForm } from './useAuthForm';
+import { emailError } from './validation';
 import styles from './Auth.module.css';
 
 /** Connexion par e-mail et mot de passe ; la redirection suit la session (`PublicOnly`). */
 export function LoginScreen() {
-  const { auth, kind } = useBackend();
+  const { auth } = useBackend();
   const navigate = useNavigate();
-  /** Compte pas encore confirmé : proposer la saisie du code. */
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const form = useAuthForm();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const emailInvalid = emailError(email);
   const passwordMissing = password === '' ? 'Mot de passe requis' : undefined;
-
-  const submit = async (e: SyntheticEvent): Promise<void> => {
-    e.preventDefault();
-    setTried(true);
-    setError(null);
-    setUnconfirmed(false);
-    if (emailInvalid || passwordMissing) return;
-    setBusy(true);
-    try {
-      await auth.signIn(email.trim(), password);
-    } catch (err) {
-      setError(messageOf(err));
-      setUnconfirmed(err instanceof AuthFailure && err.reason === 'unconfirmed');
-      setBusy(false);
-    }
-  };
+  /** Compte pas encore confirmé : proposer la saisie du code. */
+  const unconfirmed = form.failure instanceof AuthFailure && form.failure.code === 'unconfirmed';
 
   return (
     <AuthLayout
@@ -51,35 +34,24 @@ export function LoginScreen() {
         </p>
       }
     >
-      <form className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
-        {kind === 'mock' && (
-          <p className={styles.demo}>
-            Mode démo : <strong>{DEMO_ACCOUNT.email}</strong> / <strong>{DEMO_ACCOUNT.password}</strong>
-          </p>
-        )}
-        <Field
-          label="E-mail"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          value={email}
-          error={tried ? emailInvalid : undefined}
-          onChange={(e) => {
-            setEmail(e.target.value);
-          }}
-        />
+      <form
+        className={styles.form}
+        noValidate
+        onSubmit={(e) => void form.submit(!!emailInvalid || !!passwordMissing, () => auth.signIn(email.trim(), password))(e)}
+      >
+        <DemoHint show="account" />
+        <EmailField value={email} onChange={setEmail} error={form.shown(emailInvalid)} />
         <PasswordField
           label="Mot de passe"
           autoComplete="current-password"
           value={password}
-          error={tried ? passwordMissing : undefined}
+          error={form.shown(passwordMissing)}
           onChange={(e) => {
             setPassword(e.target.value);
           }}
         />
         <Link to="/mot-de-passe-oublie" className={cx(styles.link, styles.forgot)}>Mot de passe oublié ?</Link>
-        <FormError message={error} />
+        <FormError message={form.error} />
         {unconfirmed && (
           <Button
             variant="secondary"
@@ -90,7 +62,7 @@ export function LoginScreen() {
             Saisir mon code
           </Button>
         )}
-        <Button type="submit" variant="accent" size="lg" fullWidth icon="arrow" loading={busy}>
+        <Button type="submit" variant="accent" size="lg" fullWidth icon="arrow" loading={form.busy}>
           Se connecter
         </Button>
       </form>

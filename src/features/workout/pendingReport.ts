@@ -22,7 +22,7 @@ export function pushReport(sync: ReturnType<typeof useJournalSync>, next: Report
 export const isJournalSettled = (q: { isSuccess: boolean; isError: boolean; fetchStatus: string }): boolean =>
   q.isSuccess || q.isError || q.fetchStatus === 'paused';
 
-const PENDING_KEY = 'mymuscle_pending_reports_v1';
+export const PENDING_KEY = 'mymuscle_pending_reports_v1';
 
 function loadPendingReports(): Report[] {
   try {

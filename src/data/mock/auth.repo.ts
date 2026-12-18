@@ -15,8 +15,6 @@ const initial = (): State => ({
   current: DEMO_ACCOUNT.email,
 });
 
-const WRONG_CODE = 'Code incorrect ou expiré. Vérifie-le ou demande un nouveau code.';
-
 /** Comptes de la démo locale (localStorage) : mêmes écrans et mêmes erreurs que Supabase, code fixe sans e-mail. */
 export function createMockAuth(storage: Storage): AuthRepo {
   const listeners = new Set<(user: AuthUser | null) => void>();
@@ -40,6 +38,14 @@ export function createMockAuth(storage: Storage): AuthRepo {
     });
   };
   const key = (email: string): string => email.trim().toLowerCase();
+  /** Code de démo vérifié : l'adresse est confirmée et le compte connecté (inscription ou mot de passe oublié). */
+  const verify = (email: string, code: string): Promise<void> => {
+    const state = read();
+    const account = state.accounts[key(email)];
+    if (!account || code !== DEMO_CODE) return Promise.reject(new AuthFailure('bad_code'));
+    write({ accounts: { ...state.accounts, [key(email)]: { ...account, pending: false } }, current: key(email) });
+    return Promise.resolve();
+  };
 
   return {
     snapshot: () => userOf(read()),
@@ -53,43 +59,31 @@ export function createMockAuth(storage: Storage): AuthRepo {
     signIn(email, password) {
       const state = read();
       const account = state.accounts[key(email)];
-      if (account?.password !== password) return Promise.reject(new AuthFailure('E-mail ou mot de passe incorrect.'));
+      if (account?.password !== password) return Promise.reject(new AuthFailure('invalid_credentials'));
       if (account.pending) {
-        return Promise.reject(new AuthFailure('Confirme d’abord ton adresse avec le code reçu par e-mail.', 'unconfirmed'));
+        return Promise.reject(new AuthFailure('unconfirmed'));
       }
       write({ ...state, current: key(email) });
       return Promise.resolve();
     },
     signUp(name, email, password) {
       const state = read();
-      if (state.accounts[key(email)]) return Promise.reject(new AuthFailure('Un compte existe déjà avec cet e-mail.'));
+      if (state.accounts[key(email)]) return Promise.reject(new AuthFailure('exists'));
       const account = { id: `user-${String(Date.now())}`, name, password, pending: true };
       write({ ...state, accounts: { ...state.accounts, [key(email)]: account } });
       return Promise.resolve({ needsConfirmation: true });
     },
-    confirmSignUp(email, code) {
-      const state = read();
-      const account = state.accounts[key(email)];
-      if (!account || code !== DEMO_CODE) return Promise.reject(new AuthFailure(WRONG_CODE));
-      write({ accounts: { ...state.accounts, [key(email)]: { ...account, pending: false } }, current: key(email) });
-      return Promise.resolve();
-    },
+    confirmSignUp: (email, code) => verify(email, code),
     resendSignUpCode: () => Promise.resolve(),
     signOut() {
       write({ ...read(), current: null });
       return Promise.resolve();
     },
     sendPasswordReset: () => Promise.resolve(),
-    resetPassword(email, code, password) {
-      const state = read();
-      const account = state.accounts[key(email)];
-      if (!account || code !== DEMO_CODE) return Promise.reject(new AuthFailure(WRONG_CODE));
-      write({ accounts: { ...state.accounts, [key(email)]: { ...account, password, pending: false } }, current: key(email) });
-      return Promise.resolve();
-    },
+    verifyRecoveryCode: (email, code) => verify(email, code),
     deleteAccount() {
       const state = read();
-      if (!state.current) return Promise.reject(new AuthFailure('Session expirée : reconnecte-toi.'));
+      if (!state.current) return Promise.reject(new AuthFailure('session'));
       const accounts = Object.fromEntries(Object.entries(state.accounts).filter(([email]) => email !== state.current));
       write({ accounts, current: null });
       return Promise.resolve();
@@ -97,7 +91,7 @@ export function createMockAuth(storage: Storage): AuthRepo {
     updatePassword(password) {
       const state = read();
       const account = state.current ? state.accounts[state.current] : undefined;
-      if (!account || !state.current) return Promise.reject(new AuthFailure('Session expirée : reconnecte-toi.'));
+      if (!account || !state.current) return Promise.reject(new AuthFailure('session'));
       write({ ...state, accounts: { ...state.accounts, [state.current]: { ...account, password } } });
       return Promise.resolve();
     },

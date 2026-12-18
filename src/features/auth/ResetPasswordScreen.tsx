@@ -1,43 +1,26 @@
-import { useState, type SyntheticEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { useBackend } from '@/data/queries';
-import { Button, PasswordField, useToast } from '@/ui';
+import { Button, useToast } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
-import { PasswordStrength } from './PasswordStrength';
-import { useSession } from './session';
-import { Splash } from './Splash';
-import { messageOf, passwordError } from './validation';
+import { NewPasswordField } from './fields';
+import { useAuthForm } from './useAuthForm';
+import { passwordError } from './validation';
 import styles from './Auth.module.css';
 
-/** Changement de mot de passe d'un compte connecté (depuis les réglages) ; hors connexion, retour à la connexion. */
+/** Changement de mot de passe d'un compte connecté (depuis les réglages ; route gardée par `RequireAuth`). */
 export function ResetPasswordScreen() {
   const { auth } = useBackend();
-  const { status } = useSession();
   const navigate = useNavigate();
   const toast = useToast();
+  const form = useAuthForm();
   const [password, setPassword] = useState('');
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const invalid = passwordError(password);
 
-  if (status === 'loading') return <Splash />;
-  if (status === 'signedOut') return <Navigate to="/connexion" replace />;
-
-  const submit = async (e: SyntheticEvent): Promise<void> => {
-    e.preventDefault();
-    setTried(true);
-    setError(null);
-    if (invalid) return;
-    setBusy(true);
-    try {
-      await auth.updatePassword(password);
-      toast.show('Mot de passe modifié.', 'success');
-      void navigate('/', { replace: true });
-    } catch (err) {
-      setError(messageOf(err));
-      setBusy(false);
-    }
+  const save = async (): Promise<void> => {
+    await auth.updatePassword(password);
+    toast.show('Mot de passe modifié.', 'success');
+    void navigate('/', { replace: true });
   };
 
   return (
@@ -51,20 +34,10 @@ export function ResetPasswordScreen() {
         </p>
       }
     >
-      <form className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
-        <PasswordField
-          label="Nouveau mot de passe"
-          autoComplete="new-password"
-          hint="8 caractères minimum, avec au moins une lettre et un chiffre."
-          value={password}
-          error={tried ? invalid : undefined}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-        />
-        <PasswordStrength password={password} />
-        <FormError message={error} />
-        <Button type="submit" variant="accent" size="lg" fullWidth icon="check" loading={busy}>
+      <form className={styles.form} noValidate onSubmit={(e) => void form.submit(!!invalid, save)(e)}>
+        <NewPasswordField label="Nouveau mot de passe" value={password} onChange={setPassword} error={form.shown(invalid)} />
+        <FormError message={form.error} />
+        <Button type="submit" variant="accent" size="lg" fullWidth icon="check" loading={form.busy}>
           Enregistrer
         </Button>
       </form>
