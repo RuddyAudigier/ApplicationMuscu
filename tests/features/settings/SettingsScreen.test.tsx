@@ -225,7 +225,7 @@ describe('SettingsScreen', () => {
     expect(screen.getByText(/2 éléments archivés à vérifier \(refusés ou incertains\)/)).toBeInTheDocument();
     expect(screen.getByText(/1 sauvegarde illisible/)).toBeInTheDocument();
     expect(screen.getByText(/La file d’attente est illisible/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Supprimer|Vider/ })).toBeNull();
+    expect(within(screen.getByRole('dialog', { name: 'Synchronisation' })).queryByRole('button', { name: /Supprimer|Vider/ })).toBeNull();
     expect(localStorage.getItem(MOCK_QUEUE_KEYS.failed)).not.toBeNull();
     expect(localStorage.getItem(MOCK_QUEUE_KEYS.corrupt)).not.toBeNull();
   });

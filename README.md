@@ -168,6 +168,10 @@ Chaque athlète a son compte (Supabase Auth, e-mail + mot de passe) et ne voit q
 - **Pas de lien dans les e-mails** : l’APK n’a pas d’adresse web joignable depuis un e-mail. Tout passe par des codes, l’app n’a donc besoin d’aucun hébergement web.
 - **Réglages > Compte** : prénom, e-mail, guide, **Se déconnecter**. La déconnexion efface du téléphone la séance en cours, le dernier compte rendu, la file d’envoi et l’adresse Google Sheets du compte ; elle avertit si des séries ne sont pas encore envoyées.
 - **Guide** (`/docs`) : ce README en version visuelle, lisible sans compte (lien « Guide » des pages de connexion).
+- **Inscription** : case obligatoire d’acceptation de la politique de confidentialité (lisible dans un panneau, et sur `/confidentialite`) ; la date d’acceptation est enregistrée sur le compte.
+- **Bien démarrer** (accueil d’un compte neuf) : carte de 4 étapes qui se cochent d’elles-mêmes (cycles A/B, exercices, séances A et B, semaine type) ; « Masquer » la retire sur l’appareil.
+- **Réglages > Données > Exporter mes données** : fichier JSON avec tout le compte (exercices, séances, séries, notes, cycle, semaine type, journal et sommeil).
+- **Réglages > Supprimer mon compte** : efface définitivement le compte et toutes ses données, après avoir tapé « SUPPRIMER » (fonction SQL `delete_my_account`, migration 6).
 - **Mode démo** : connecté d’office avec `demo@mymuscle.app` / `demo1234` ; inscription et connexion fonctionnent en local.
 - **Isolation** : chaque table a une colonne `user_id` (remplie par `auth.uid()`) et une politique RLS `own_rows`. Les lignes uniques (conseils, cycle, planning, journal) sont une par compte (`on conflict (user_id)`).
 
@@ -176,7 +180,8 @@ Chaque athlète a son compte (Supabase Auth, e-mail + mot de passe) et ne voit q
 1. Supabase > **Authentication** : fournisseur Email activé, **Confirm email** activé, longueur du code (**Email OTP Length**) à 6.
 2. **Authentication > Email Templates** : dans « Confirm signup » et « Reset password », remplacer le lien par le code `{{ .Token }}` (modèles prêts dans [`docs/emails/`](docs/emails/)).
 3. Créer son compte, puis exécuter `scripts/sql/2026-12-18_multi_utilisateurs.sql` **après y avoir mis son e-mail** : les données existantes sont rattachées à ce compte.
-4. Republier l’app (web et APK) : l’ancienne version sans connexion ne voit plus rien.
+4. Exécuter `scripts/sql/2026-12-18_suppression_compte.sql` (bouton « Supprimer mon compte »).
+5. Republier l’app (web et APK) : l’ancienne version sans connexion ne voit plus rien.
 
 ---
 
@@ -290,6 +295,7 @@ Copier `.env.example` en `.env.local` et renseigner :
 | `VITE_SUPABASE_URL` | URL du projet Supabase (`https://<projet>.supabase.co`) |
 | `VITE_SUPABASE_ANON_KEY` | Clé publique « anon » du projet |
 | `VITE_DATA_BACKEND` | `mock`, `local` ou `test` pour le mode démo ; vide pour Supabase |
+| `VITE_CONTACT_EMAIL` | Facultatif : e-mail de contact affiché dans la politique de confidentialité |
 
 Ne jamais committer `.env.local`.
 
@@ -333,6 +339,7 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, échauffement de chaque séance (`warmups.routines`) ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 | 5 | `scripts/sql/2026-12-18_multi_utilisateurs.sql` | Comptes : colonne `user_id` sur toutes les tables (données existantes rattachées au compte dont l’e-mail est saisi dans le script), RLS `own_rows` par compte, lignes uniques par `user_id`. **Créer son compte avant**, et y mettre son e-mail. |
+| 6 | `scripts/sql/2026-12-18_suppression_compte.sql` | Fonction `delete_my_account()` : « Supprimer mon compte » efface toutes les lignes du compte connecté puis le compte. |
 
 `scripts/sql/reset_complet.sql` repart de zéro et inclut les migrations 1 à 4 ; jouer ensuite la 5.
 

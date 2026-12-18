@@ -87,6 +87,13 @@ export function createMockAuth(storage: Storage): AuthRepo {
       write({ accounts: { ...state.accounts, [key(email)]: { ...account, password, pending: false } }, current: key(email) });
       return Promise.resolve();
     },
+    deleteAccount() {
+      const state = read();
+      if (!state.current) return Promise.reject(new AuthFailure('Session expirée : reconnecte-toi.'));
+      const accounts = Object.fromEntries(Object.entries(state.accounts).filter(([email]) => email !== state.current));
+      write({ accounts, current: null });
+      return Promise.resolve();
+    },
     updatePassword(password) {
       const state = read();
       const account = state.current ? state.accounts[state.current] : undefined;

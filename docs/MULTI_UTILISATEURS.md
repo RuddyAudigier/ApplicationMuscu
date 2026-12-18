@@ -47,14 +47,13 @@ Coller **tout** le fichier à la place du contenu existant. `{{ .Token }}` est l
 
 ## 4. À faire ensuite côté produit
 
-- [ ] **Catalogue de départ** : un compte neuf est vide. Proposer à la première connexion une liste d'exercices de base (avec variantes) à importer en un toucher.
-- [ ] **Premier lancement guidé** : créer ses séances A et B, régler la durée des blocs et la semaine type.
-- [ ] **Supprimer mon compte** (obligation RGPD) : fonction SQL qui efface toutes les lignes du compte puis l'utilisateur. Aujourd'hui, supprimer un compte qui a des données échoue volontairement (pas de cascade).
-- [ ] **Exporter mes données** (CSV / JSON) depuis Réglages.
-- [ ] **Confidentialité** : politique de confidentialité et mentions légales. Le sommeil et l'énergie sont des données de bien-être : consentement explicite à l'inscription.
+- [x] **Premier lancement guidé** : carte « Bien démarrer » sur l'accueil (cycles, exercices, séances A et B, semaine type).
+- [x] **Supprimer mon compte** (RGPD) : Réglages, confirmation en tapant « SUPPRIMER ». **Jouer `scripts/sql/2026-12-18_suppression_compte.sql`** dans SQL Editor, sinon le bouton répond « fonction pas encore installée ».
+- [x] **Exporter mes données** : Réglages > Données, fichier JSON.
+- [x] **Confidentialité** : page `/confidentialite`, case obligatoire à l'inscription (date enregistrée sur le compte).
+- [ ] Facultatif : `VITE_CONTACT_EMAIL` (e-mail de contact affiché dans la politique) dans `.env.local` avant de construire l'APK.
 - [ ] **Intégrité entre comptes** : la RLS vérifie le propriétaire de chaque ligne, mais pas qu'une série référence un exercice du même compte. Ajouter des contraintes (clés étrangères composites `(id, user_id)`) ou des déclencheurs.
 - [ ] **Installation neuve** : `reset_complet.sql` reste mono-utilisateur (il injecte un historique personnel). Écrire un schéma d'installation multi-comptes sans données.
-- [ ] **Inscriptions en bêta** : liste d'invités, ou désactiver l'inscription libre (**Allow new users to sign up**) et créer les comptes à la main.
 - [ ] Connexion **Google** (OAuth), optionnelle.
 - [ ] Tests de bout en bout : inscription, connexion, déconnexion, isolement entre deux comptes.
 - [ ] Plus tard : rôle **coach** (lecture des comptes rendus de ses athlètes, avec leur accord).

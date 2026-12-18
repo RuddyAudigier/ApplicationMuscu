@@ -6,7 +6,10 @@ import { LENGTH_OPTIONS, nextCycleLine } from '@/features/program';
 import { Button, Field, Skeleton, useToast } from '@/ui';
 import styles from '../SettingsScreen.module.css';
 
-/** Durée générale des blocs et report du bloc en cours (vacances, maladie), enregistrés à chaque changement. */
+/**
+ * Durée générale des blocs et report du bloc en cours (vacances, maladie), enregistrés à chaque changement.
+ * Compte neuf (rien d'enregistré) : « Valider ces réglages » garde les valeurs proposées.
+ */
 export function DurationPanel() {
   const toast = useToast();
   const query = useCycleState();
@@ -50,6 +53,22 @@ export function DurationPanel() {
         <p className={styles.text}>Durée trop courte pour le bloc en cours : certaines durées sont indisponibles.</p>
       )}
       <p className={styles.callout}>{nextCycleLine(state, today)}</p>
+      {query.data === null && (
+        <Button
+          variant="accent"
+          fullWidth
+          icon="check"
+          loading={save.isPending}
+          onClick={() => {
+            save.mutate(state, {
+              onSuccess: () => { toast.show('Cycles réglés : le cycle A commence aujourd’hui.', 'success'); },
+              onError: () => { toast.show('Le cycle n’a pas pu être enregistré. Réessaie.', 'error'); },
+            });
+          }}
+        >
+          Valider ces réglages
+        </Button>
+      )}
       <p className={styles.text}>Une semaine manquée ? Reporte la bascule : seul le bloc en cours est allongé.</p>
       <div className={styles.pair}>
         <Button variant="secondary" disabled={save.isPending} onClick={() => { saveState(postponeCycle(state, today)); }}>

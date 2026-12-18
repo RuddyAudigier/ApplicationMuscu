@@ -7,7 +7,7 @@ import {
   ResetPasswordScreen,
   SignupScreen,
 } from '@/features/auth';
-import { DocsScreen } from '@/features/docs';
+import { DocsScreen, PrivacyScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
 import { ProgramScreen, SessionViewScreen } from '@/features/program';
@@ -26,6 +26,7 @@ export const routes: RouteObject[] = [
   { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
   { path: '/nouveau-mot-de-passe', element: <ResetPasswordScreen /> },
   { path: '/docs', element: <DocsScreen /> },
+  { path: '/confidentialite', element: <PrivacyScreen /> },
   {
     element: (
       <RequireAuth>

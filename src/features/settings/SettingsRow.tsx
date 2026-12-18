@@ -18,8 +18,8 @@ export interface SettingsRowProps {
   title: string;
   /** Valeur actuelle, lisible sans ouvrir le réglage. */
   value?: string;
-  /** `warn` : quelque chose demande une action (lots en attente…) ; `on` : réglage actif. */
-  tone?: 'warn' | 'on';
+  /** `warn` : quelque chose demande une action (lots en attente…) ; `on` : réglage actif ; `danger` : action destructive. */
+  tone?: 'warn' | 'on' | 'danger';
   onClick: () => void;
 }
 

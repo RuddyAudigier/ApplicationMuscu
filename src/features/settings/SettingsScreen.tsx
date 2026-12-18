@@ -10,6 +10,7 @@ import { PageHeader, Sheet, useToast } from '@/ui';
 import { AccountCard } from './AccountCard';
 import { CyclePanel } from './panels/CyclePanel';
 import { DataPanel } from './panels/DataPanel';
+import { DeletePanel } from './panels/DeletePanel';
 import { DisplayPanel, SCALE_OPTIONS } from './panels/DisplayPanel';
 import { DurationPanel } from './panels/DurationPanel';
 import { ImportPanel, SheetsPanel } from './panels/RecordsPanels';
@@ -20,7 +21,7 @@ import { SettingsGroup, SettingsRow } from './SettingsRow';
 import styles from './SettingsScreen.module.css';
 
 /** Réglages ouverts dans un panneau ; `duration` peut être demandé par Programme (state de navigation). */
-type PanelId = 'cycle' | 'duration' | 'reminders' | 'sheets' | 'import' | 'sync' | 'display' | 'data';
+type PanelId = 'cycle' | 'duration' | 'reminders' | 'sheets' | 'import' | 'sync' | 'display' | 'data' | 'delete';
 
 const PANEL_TITLES: Record<Exclude<PanelId, 'sheets' | 'import'>, string> = {
   cycle: 'Cycle en cours',
@@ -29,6 +30,7 @@ const PANEL_TITLES: Record<Exclude<PanelId, 'sheets' | 'import'>, string> = {
   sync: 'Synchronisation',
   display: 'Affichage',
   data: 'Données',
+  delete: 'Supprimer mon compte',
 };
 
 function isPanel(value: unknown): value is PanelId {
@@ -102,6 +104,7 @@ export function SettingsScreen() {
     sync: <SyncPanel />,
     display: <DisplayPanel prefs={display} onChange={updateDisplay} />,
     data: <DataPanel />,
+    delete: <DeletePanel />,
   };
   const generic = panel !== null && panel !== 'sheets' && panel !== 'import' ? panel : null;
 
@@ -153,12 +156,14 @@ export function SettingsScreen() {
 
       <SettingsGroup title="Aide et données">
         <SettingsRow icon="book" title="Guide de l’application" value="Méthode, séances, records" onClick={() => { void navigate('/docs'); }} />
+        <SettingsRow icon="lock" title="Confidentialité" value="Ce que l’app garde, tes droits" onClick={() => { void navigate('/confidentialite'); }} />
         <SettingsRow
           icon="database"
           title="Données"
-          value={kind === 'mock' ? 'Démo, sur cet appareil' : 'Synchronisées (Supabase)'}
+          value={kind === 'mock' ? 'Démo, sur cet appareil · exporter' : 'Synchronisées · exporter'}
           onClick={() => { setPanel('data'); }}
         />
+        <SettingsRow icon="trash" title="Supprimer mon compte" value="Définitif, efface toutes tes données" tone="danger" onClick={() => { setPanel('delete'); }} />
       </SettingsGroup>
 
       <footer className={styles.about}>

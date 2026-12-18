@@ -31,7 +31,10 @@ export interface AuthRepo {
   current(): Promise<AuthUser | null>;
   onChange(listener: (user: AuthUser | null) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
-  /** `needsConfirmation` : compte créé, à valider avec le code reçu par e-mail (`confirmSignUp`). */
+  /**
+   * `needsConfirmation` : compte créé, à valider avec le code reçu par e-mail (`confirmSignUp`).
+   * Appelé seulement après acceptation de la politique de confidentialité : la date est enregistrée sur le compte.
+   */
   signUp(name: string, email: string, password: string): Promise<{ needsConfirmation: boolean }>;
   /** Valide l'inscription avec le code reçu ; le compte est ensuite connecté. */
   confirmSignUp(email: string, code: string): Promise<void>;
@@ -43,6 +46,8 @@ export interface AuthRepo {
   resetPassword(email: string, code: string, password: string): Promise<void>;
   /** Compte connecté : nouveau mot de passe. */
   updatePassword(password: string): Promise<void>;
+  /** Efface définitivement toutes les données du compte connecté puis le compte lui-même. */
+  deleteAccount(): Promise<void>;
 }
 export interface DataBackend {
   kind: 'mock' | 'supabase';

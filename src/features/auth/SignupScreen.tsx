@@ -2,10 +2,11 @@ import { useState, type SyntheticEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { DEMO_CODE } from '@/data/mock/auth.repo';
 import { useBackend } from '@/data/queries';
-import { Button, Field, PasswordField } from '@/ui';
+import { Button, Field, PasswordField, Sheet } from '@/ui';
 import { AuthLayout, FormError } from './AuthLayout';
 import { CodeField, codeError, ResendCode } from './CodeField';
 import { PasswordStrength } from './PasswordStrength';
+import { PrivacyContent } from './PrivacyContent';
 import { emailError, messageOf, passwordError } from './validation';
 import styles from './Auth.module.css';
 
@@ -25,6 +26,8 @@ export function SignupScreen() {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(typeof verify === 'string' ? verify : null);
   /** Arrivé depuis la connexion : aucun code ne vient de partir, le renvoi est disponible tout de suite. */
   const [justSent, setJustSent] = useState(typeof verify !== 'string');
@@ -36,7 +39,7 @@ export function SignupScreen() {
     e.preventDefault();
     setTried(true);
     setError(null);
-    if (nameError || emailInvalid || passwordInvalid) return;
+    if (nameError || emailInvalid || passwordInvalid || !consent) return;
     setBusy(true);
     try {
       const { needsConfirmation } = await auth.signUp(name.trim(), email.trim(), password);
@@ -100,11 +103,37 @@ export function SignupScreen() {
           }}
         />
         <PasswordStrength password={password} />
+        <div className={styles.consent}>
+          <label className={styles.consentLabel}>
+            <input
+              type="checkbox"
+              className={styles.checkbox}
+              checked={consent}
+              aria-invalid={tried && !consent ? true : undefined}
+              aria-describedby={tried && !consent ? 'consent-error' : undefined}
+              onChange={(e) => {
+                setConsent(e.target.checked);
+              }}
+            />
+            <span>
+              J’accepte la politique de confidentialité, y compris l’enregistrement de mes données de sommeil et d’énergie.
+            </span>
+          </label>
+          <button type="button" className={styles.consentLink} onClick={() => { setPrivacyOpen(true); }}>
+            Lire la politique de confidentialité
+          </button>
+          {tried && !consent && (
+            <p id="consent-error" className={styles.consentError}>Accepte la politique pour créer ton compte.</p>
+          )}
+        </div>
         <FormError message={error} />
         <Button type="submit" variant="accent" size="lg" fullWidth icon="arrow" loading={busy}>
           Créer mon compte
         </Button>
       </form>
+      <Sheet open={privacyOpen} onClose={() => { setPrivacyOpen(false); }} title="Confidentialité">
+        <PrivacyContent />
+      </Sheet>
     </AuthLayout>
   );
 }

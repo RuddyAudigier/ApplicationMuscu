@@ -24,6 +24,7 @@ import {
 import { buttonClasses, cx, ErrorNotice, Icon, IconButton, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
 import { monthGrid, nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
+import { GettingStarted } from './GettingStarted';
 import { ScheduledSessions } from './ScheduledSessions';
 
 const MONTHS = [
@@ -336,6 +337,8 @@ export function HomeScreen() {
           </Link>
         }
       />
+
+      <GettingStarted />
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (

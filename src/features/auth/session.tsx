@@ -13,6 +13,8 @@ interface Session {
   user: AuthUser | null;
   /** Déconnexion : efface aussi le cache et les données locales du compte. */
   signOut: () => Promise<void>;
+  /** Suppression définitive du compte ; nettoie l'appareil comme une déconnexion. */
+  deleteAccount: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -30,6 +32,7 @@ export function useSession(): Session {
     status: known === undefined ? 'loading' : known ? 'signedIn' : 'signedOut',
     user: known ?? null,
     signOut: () => auth.signOut(),
+    deleteAccount: () => auth.deleteAccount(),
   };
 }
 
@@ -75,7 +78,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearUserData();
     client.clear();
   }, [auth, client]);
-  const value = useMemo(() => ({ ...state, signOut }), [state, signOut]);
+  const deleteAccount = useCallback(async () => {
+    await auth.deleteAccount();
+    clearUserData();
+    client.clear();
+  }, [auth, client]);
+
+  const value = useMemo(() => ({ ...state, signOut, deleteAccount }), [state, signOut, deleteAccount]);
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

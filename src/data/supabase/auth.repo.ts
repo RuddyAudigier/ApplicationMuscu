@@ -64,7 +64,7 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
       const { data, error } = await client.auth.signUp({
         email,
         password,
-        options: { data: { name } },
+        options: { data: { name, privacy_accepted_at: new Date().toISOString() } },
       });
       if (error) throw failure(error);
       return { needsConfirmation: data.session === null };
@@ -94,6 +94,19 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
     async updatePassword(password) {
       const { error } = await client.auth.updateUser({ password });
       if (error) throw failure(error);
+    },
+    async deleteAccount() {
+      // Fonction SQL `delete_my_account` (scripts/sql/2026-12-18_suppression_compte.sql).
+      const { error } = await client.rpc('delete_my_account');
+      if (error) {
+        if (error.code === 'PGRST202') {
+          throw new AuthFailure('Suppression indisponible : la fonction delete_my_account n’est pas encore installée dans Supabase.');
+        }
+        if (/fetch|network/i.test(error.message)) throw new AuthFailure('Pas de connexion internet. Vérifie ton réseau puis réessaie.');
+        throw new AuthFailure(`Suppression impossible pour le moment (${error.message}).`);
+      }
+      // Le compte n'existe plus côté serveur : seule la session locale reste à effacer.
+      await client.auth.signOut({ scope: 'local' });
     },
   };
 }

@@ -404,3 +404,49 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Consentement à l'inscription : case citron, lien vers la politique. */
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.consentLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.consentLink {
+  align-self: flex-start;
+  margin-left: calc(22px + var(--space-3));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consentError {
+  margin: 0 0 0 calc(22px + var(--space-3));
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}

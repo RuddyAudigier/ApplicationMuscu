@@ -366,3 +366,29 @@
   font-weight: var(--weight-bold);
   letter-spacing: 0.04em;
 }
+
+/* ---------- Danger ---------- */
+
+.rowIcon[data-tone='danger'] {
+  background: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  color: var(--color-danger);
+}
+
+.rowButton:has([data-tone='danger']) .rowTitle {
+  color: var(--color-danger);
+}
+
+.danger {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.danger strong {
+  color: var(--color-text);
+}
