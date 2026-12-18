@@ -13,6 +13,7 @@ import { CsvImportSheet } from './CsvImportSheet';
 import { E1rmChart } from './E1rmChart';
 import { ExercisePicker } from './ExercisePicker';
 import { RecordEditSheet } from './RecordEditSheet';
+import { SheetsExportSheet } from './SheetsExportSheet';
 import { kg, weekStartIso } from './format';
 import styles from './Records.module.css';
 
@@ -52,6 +53,7 @@ export function RecordsScreen() {
   const perfsQuery = usePerformances();
   const [view, setView] = useState<View>('table');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sheetsOpen, setSheetsOpen] = useState(false);
   /** Record touché dans le tableau : feuille modifier / supprimer. */
   const [editing, setEditing] = useState<Performance | null>(null);
 
@@ -106,6 +108,16 @@ export function RecordsScreen() {
           Importer un fichier
         </Button>
         <span className={styles.importHint}>Excel ou CSV : exercice, reps, poids, date</span>
+        <Button
+          variant="ghost"
+          icon="table"
+          disabled={loading || failed}
+          onClick={() => {
+            setSheetsOpen(true);
+          }}
+        >
+          Envoyer vers Google Sheets
+        </Button>
       </div>
 
       {loading && <Skeleton height={320} />}
@@ -195,6 +207,15 @@ export function RecordsScreen() {
           }}
         />
       )}
+
+      <SheetsExportSheet
+        open={sheetsOpen}
+        onClose={() => {
+          setSheetsOpen(false);
+        }}
+        exercises={exercises}
+        perfs={perfs}
+      />
 
       <CsvImportSheet
         open={menuOpen}

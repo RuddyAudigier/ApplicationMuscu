@@ -14,11 +14,12 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 4. [Installation et lancement](#installation-et-lancement)
 5. [Base de données Supabase](#base-de-données-supabase)
 6. [Hors-ligne](#hors-ligne)
-7. [Android (Capacitor)](#android-capacitor)
-8. [Architecture et qualité](#architecture-et-qualité)
-9. [Sécurité — actions à faire](#sécurité--actions-à-faire)
-10. [Fonctionnalités de l’ancienne version non reprises](#fonctionnalités-de-lancienne-version-non-reprises)
-11. [Dépannage](#dépannage)
+7. [Export vers Google Sheets](#export-vers-google-sheets)
+8. [Android (Capacitor)](#android-capacitor)
+9. [Architecture et qualité](#architecture-et-qualité)
+10. [Sécurité — actions à faire](#sécurité--actions-à-faire)
+11. [Fonctionnalités de l’ancienne version non reprises](#fonctionnalités-de-lancienne-version-non-reprises)
+12. [Dépannage](#dépannage)
 
 ---
 
@@ -127,6 +128,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Courbe** de progression de l’e1RM (formule d’Epley).
 - **Importer un fichier** : bouton visible sur l’écran, avec rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
 - **Ajouter un PR hors séance** : exercice, variante, reps, kg, RPE, date (Aujourd’hui, Hier, Autre). L’écran annonce avant l’enregistrement si c’est un PR.
+- **Envoyer vers Google Sheets** : remplit toujours le même Google Sheet, sans créer de fichier. Voir [Export vers Google Sheets](#export-vers-google-sheets).
 
 ### Exercices et fiche exercice
 
@@ -326,6 +328,79 @@ Si la RLS est activée sur `cycle_state`, ajouter des politiques de lecture, d�
 - Dans Réglages : **Synchroniser** relance l’envoi, **Renvoyer les éléments archivés** remet les archives dans la file.
 - Les autres modifications (séances, exercices, cycles, remarques) demandent du réseau : hors-ligne, elles sont refusées avec un message explicite.
 - Le **journal** (état, énergie, ressentis, chauffe d’une séance ; nuits, siestes, remarques par variante) terminé hors-ligne reste sur l’appareil : un message l’indique, puis il est renvoyé tout seul dès que l’app retrouve le réseau (ouverture de l’accueil ou du compte rendu, démarrage de la séance suivante).
+
+---
+
+## Export vers Google Sheets
+
+Le bouton **Records > Envoyer vers Google Sheets** envoie tous les records dans **ton propre** Google Sheet, toujours le même. L’application ne parle pas à Google directement : elle envoie les records à un petit script Google Apps Script, installé une fois dans le Sheet, qui remplit les onglets.
+
+| Fichier | Rôle |
+| --- | --- |
+| `docs/google-sheets/records.gs` | Script à coller dans `Code.gs` : reçoit les records et remplit le Sheet (`doPost`). |
+| `src/domain/sheetExport.ts` | Prépare l’envoi : records par exercice puis variante, mêmes règles que le tableau des records. |
+| `src/platform/googleSheets.ts` | Enregistre l’adresse du script sur l’appareil et fait l’envoi. |
+
+### Format du Sheet
+
+- **Un onglet par exercice**, nommé comme l’exercice dans l’application.
+- Dans un onglet, **des blocs de 4 colonnes**, un par variante :
+  - ligne 1, première colonne du bloc : nom de la variante (`Touch and Go`, `Pausé 0:2`, …) ;
+  - ligne 2, colonnes suivantes : `RM`, `Poids`, `Date` ;
+  - lignes 3 et suivantes : le nombre de reps dans la colonne `RM`.
+- Un onglet **`Template - Tableau des PRs`** (mêmes blocs, noms de variante vides) sert de modèle pour les nouveaux exercices.
+- Les noms sont comparés **sans tenir compte** des majuscules, accents, espaces et ponctuation : « TOUCH AND GO » correspond à « Touch and Go ».
+- Convention des variantes : `Pausé H:B` = secondes de pause en haut : en bas ; `Tempo E.B.C.H` = excentrique . pause en bas . concentrique . pause en haut.
+
+### Ce que fait un envoi
+
+- **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
+- Seuls les records du tableau sont envoyés (cases « à conquérir » et records battus exclus).
+- Exercice sans onglet : copie du template, renommée. Variante sans bloc : premier bloc sans nom, sinon nouveau bloc à droite (mise en forme copiée du premier).
+- Couleurs, mises en forme et autres onglets ne sont jamais modifiés.
+- Le message de fin indique le nombre de records mis à jour et ce qui a été créé.
+
+### Installation (une fois, sur ordinateur)
+
+L’éditeur Apps Script ne s’ouvre pas dans l’application Google Sheets du téléphone.
+
+1. Ouvrir le Google Sheet, puis **Extensions > Apps Script**.
+2. Dans `Code.gs`, **tout effacer** (y compris `function myFunction() {}`), coller le contenu de `docs/google-sheets/records.gs`, puis Ctrl+S.
+3. Si le projet n’a pas été ouvert depuis le Sheet (créé depuis script.google.com) : renseigner l’ID du Sheet, la partie de son adresse entre `/d/` et `/edit` :
+   ```js
+   var SHEET_ID = '1AbC…xYz';
+   ```
+4. **Déployer > Nouveau déploiement**, roue dentée > **Application Web** :
+   - Exécuter en tant que : **Moi** ;
+   - Qui a accès : **Tout le monde**.
+5. Autoriser l’accès. Si Google avertit : **Paramètres avancés > Accéder au projet (non sécurisé)** (c’est ton propre script).
+6. Copier l’**URL de l’application Web** (elle finit par `/exec`).
+7. Dans l’application : **Records > Envoyer vers Google Sheets**, coller l’URL, **Envoyer mes records**. L’URL reste enregistrée sur l’appareil (clé `google_sheets_url_v1`) : à recoller sur chaque nouvel appareil.
+
+### Sheet existant
+
+Si le Sheet existait avant l’application, renommer ses onglets et ses noms de variante comme dans l’application (majuscules et accents indifférents), sinon l’envoi crée des doublons. Les données ne bougent pas.
+
+### Mettre à jour le script
+
+Après une modification de `Code.gs` : **Déployer > Gérer les déploiements > crayon > Version : Nouvelle version > Déployer**. L’URL ne change pas. Sans cette étape, l’ancienne version continue de tourner.
+
+### Plusieurs utilisateurs
+
+Chaque utilisateur installe le script dans **son** Sheet et colle **sa** propre URL dans l’application : rien n’est partagé entre comptes, aucune clé Google n’est stockée dans l’application.
+
+### Sécurité
+
+L’URL `/exec` donne le droit d’écrire dans le Sheet à quiconque la connaît : ne pas la partager ni la committer. Pour la révoquer : **Gérer les déploiements > Archiver**, puis créer un nouveau déploiement.
+
+### Dépannage
+
+- **« Envoi impossible »** : l’URL ne finit pas par `/exec`, le déploiement n’autorise pas « Tout le monde », ou pas de réseau.
+- **Exécution terminée mais rien ne change** (lancement manuel) : le code a été collé dans `function myFunction() { … }`, ou la fonction choisie dans la liste n’est pas la bonne.
+- **« Tentative d’exécution de la fonction myFunction… supprimée »** : choisir la bonne fonction dans la liste à côté de « Débogage ».
+- **« Projet non relié au Sheet »** : renseigner `SHEET_ID`.
+- **Onglets en double** : les noms du Sheet et de l’application diffèrent ; renommer l’onglet ou le bloc, puis supprimer le doublon.
+- **Envoi testé dans l’éditeur avec « Exécuter » sur `doPost`** : erreur normale (`e` est vide) ; `doPost` ne se lance que par l’application.
 
 ---
 
