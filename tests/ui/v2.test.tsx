@@ -100,3 +100,20 @@ describe('BottomNav v2', () => {
     expect(screen.getByRole('link', { name: 'Accueil' })).not.toHaveAttribute('aria-current');
   });
 });
+
+describe('BottomNav : reprise et retour', () => {
+  it('reprend le dernier écran d’un autre onglet et ramène l’onglet actif à sa racine', () => {
+    const items: NavItem[] = [
+      { to: '/', label: 'Accueil', icon: 'home' },
+      { to: '/program', label: 'Programme', icon: 'dumbbell', resume: '/program/s1' },
+      { to: '/coach', label: 'Coach', icon: 'team', resume: '/coach/athletes/a1' },
+    ];
+    const router = createMemoryRouter([{ path: '*', element: <BottomNav items={items} /> }], {
+      initialEntries: ['/coach/athletes/a1/program'],
+    });
+    render(<RouterProvider router={router} />);
+    expect(screen.getByRole('link', { name: 'Programme' })).toHaveAttribute('href', '/program/s1');
+    expect(screen.getByRole('link', { name: 'Coach' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Coach' })).toHaveAttribute('href', '/coach');
+  });
+});

@@ -12,6 +12,20 @@
   border-radius: var(--radius-full);
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    opacity var(--duration-fast) ease;
+}
+
+/* Clavier ouvert : la pilule glisse sous le bord pour laisser voir le champ. */
+.hidden {
+  transform: translateY(calc(100% + var(--bottom-nav-gap) + var(--safe-bottom)));
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform var(--duration-base) var(--ease-out),
+    opacity var(--duration-fast) ease,
+    visibility 0s linear var(--duration-base);
 }
 
 .list {
@@ -37,9 +51,16 @@
   border-radius: var(--radius-full);
   color: var(--color-text-muted);
   text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--duration-base) var(--ease-out),
-    color var(--duration-fast) ease;
+    color var(--duration-fast) ease,
+    transform var(--duration-fast) var(--ease-out);
+}
+
+/* Retour tactile : l'onglet s'enfonce légèrement sous le doigt. */
+.link:active {
+  transform: scale(0.92);
 }
 
 .link:hover:not(.active) {

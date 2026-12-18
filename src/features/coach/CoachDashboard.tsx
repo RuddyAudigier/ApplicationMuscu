@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useMarkSeen, useSetCoachRole,
 } from '@/data/queries';
@@ -256,8 +256,6 @@ function BecomeCoach() {
 
 /** `/coach` : tableau de bord du coach (athlètes, séances à commenter, invitations). */
 export function CoachDashboard() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const role = useCoachRole();
   const links = useCoachLinks();
   const asCoach = links.data?.asCoach ?? [];
@@ -266,13 +264,7 @@ export function CoachDashboard() {
 
   return (
     <div className={styles.screen}>
-      <PageHeader
-        title="Espace coach"
-        onBack={() => {
-          if (location.key === 'default') void navigate('/');
-          else void navigate(-1);
-        }}
-      />
+      <PageHeader title="Coach" />
 
       {(role.isPending || links.isPending) && <Skeleton height={160} />}
       {(role.isError || links.isError) && (

@@ -1,5 +1,5 @@
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
-export { BottomNav, type BottomNavProps, type NavItem } from './BottomNav';
+export { BottomNav, inTab, type BottomNavProps, type NavItem } from './BottomNav';
 export { Button, buttonClasses, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { cx } from './cx';

@@ -45,8 +45,10 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Navigation
 
-- Barre du bas : Accueil, Programme, Records, Exercices, Sommeil (icône nuage).
-- **Glisser à gauche ou à droite** sur ces cinq écrans passe à l’onglet voisin. Le geste est ignoré s’il part d’un champ, d’une zone qui défile horizontalement ou d’une feuille ouverte.
+- Barre du bas : Accueil, Programme, Records, Exercices, Sommeil (icône nuage), et **Coach** pour un compte coach.
+- Chaque onglet **reprend où on l’avait laissé** (ex. la séance ouverte dans Programme, l’athlète ouvert dans Coach). Toucher l’onglet déjà actif revient à sa racine, puis remonte en haut de page.
+- La barre **s’efface quand le clavier est ouvert** (téléphone ou tablette) pour ne pas masquer le champ, et revient à sa fermeture.
+- **Glisser à gauche ou à droite** sur les écrans racines des onglets passe à l’onglet voisin. Le geste est ignoré s’il part d’un champ, d’une zone qui défile horizontalement ou d’une feuille ouverte.
 - Le changement d’onglet (barre ou glisser) joue une courte transition horizontale ; pas de transition sur les autres écrans, ni si « réduire les animations » est activé.
 
 ### Accueil
@@ -161,10 +163,10 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes reportées : [`docs/FONCTIONNALITES_FUTURES.md`](docs/FONCTIONNALITES_FUTURES.md). Nécessite la migration 7.
 
-- **Devenir coach** : Réglages > Coach > « Je suis coach ». Même compte que pour s’entraîner ; l’espace coach s’ouvre par une carte de l’Accueil (`/coach`).
+- **Devenir coach** : Réglages > Coach > « Je suis coach ». Même compte que pour s’entraîner ; un 6e onglet **Coach** apparaît alors dans la barre du bas (`/coach`).
 - **Inviter** un athlète avec l’e-mail de son compte : 8 invitations en attente au maximum, expiration à 14 jours, annulation possible.
 - **Athlète** : carte « Invitation d’un coach » sur l’Accueil → écran qui détaille ce que le coach verra (tout, sommeil compris) et pourra faire (modifier le programme), case de consentement, **Accepter** ou **Refuser**. Un seul coach à la fois.
-- **Tableau de bord** : séances à commenter (14 derniers jours, plus anciennes d’abord, bouton **Vu**), cartes athlètes (cycle, dernière séance, PR du bloc, séances manquées, fin de bloc / bilan prêt).
+- **Tableau de bord** : chiffres clés (à commenter, athlètes, manquées), séances à commenter (14 derniers jours, plus anciennes d’abord, coche « vue »), cartes athlètes (cycle, dernière séance, PR du bloc, séances manquées, fin de bloc / bilan prêt).
 - **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
 - **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
 - **Démo** : « Ajouter l’athlète de démo » (Léa, données fictives) dans l’espace coach, « Démo : recevoir une invitation » dans Réglages > Coach.

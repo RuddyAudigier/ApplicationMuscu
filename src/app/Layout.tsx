@@ -1,10 +1,10 @@
-import { useCallback, useLayoutEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router';
-import { useOfflineQueueSync } from '../data/queries';
+import { useCoachLinks, useCoachRole, useOfflineQueueSync } from '../data/queries';
 import { useReminderSync } from '../features/settings';
 import { useAndroidBackButton } from '../platform/backButton';
 import { useReminderTap } from '../platform/notifications';
-import { BottomNav, type NavItem, useSwipe } from '../ui';
+import { BottomNav, inTab, type NavItem, useSwipe } from '../ui';
 import { closeTopSheet } from '../ui/Sheet';
 import styles from './Layout.module.css';
 
@@ -16,6 +16,19 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
 ];
 
+/** Onglet ajouté pour un compte coach (rôle activé ou athlète suivi) ; absent pour un simple athlète. */
+const COACH_ITEM: NavItem = { to: '/coach', label: 'Coach', icon: 'team' };
+
+/** Écrans qu'un onglet ne doit pas rouvrir plus tard (formulaire de saisie). */
+const NO_RESUME = ['/records/add'];
+
+function useNavItems(): NavItem[] {
+  const role = useCoachRole();
+  const links = useCoachLinks();
+  const coach = role.data === true || (links.data?.asCoach.some((l) => l.status === 'active') ?? false);
+  return useMemo(() => (coach ? [...NAV_ITEMS, COACH_ITEM] : NAV_ITEMS), [coach]);
+}
+
 /** Écrans plein écran (séance, compte rendu) : pas de navigation. */
 const NAV_HIDDEN = ['/workout', '/report'];
 
@@ -25,7 +38,8 @@ const NAV_CLEARANCE =
 
 /** Gabarit commun aux écrans : barre de navigation, rappels, file hors ligne, retour Android et glisser entre onglets. */
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const items = useNavItems();
   const navigate = useNavigate();
   // Chaque navigation repart en haut de page.
   useLayoutEffect(() => {
@@ -47,14 +61,22 @@ export function Layout() {
   // (séance persistée, l'accueil propose « Reprendre »).
   useAndroidBackButton(goBack, closeTopSheet);
   const showNav = !NAV_HIDDEN.includes(pathname);
+  // Mémoire par onglet : dernier écran visité, rouvert au prochain tap sur l'onglet.
+  const [resume, setResume] = useState<Record<string, string>>({});
+  const owner = items.find((item) => item.to !== '/' && inTab(pathname, item.to));
+  const here = pathname + search;
+  if (owner && !NO_RESUME.includes(pathname) && resume[owner.to] !== here) {
+    setResume({ ...resume, [owner.to]: here });
+  }
+  const navItems = useMemo(() => items.map((item) => ({ ...item, resume: resume[item.to] })), [items, resume]);
   // Glisser entre les onglets (gauche → suivant, droite → précédent) ; ailleurs, sans effet.
-  const tab = NAV_ITEMS.findIndex((item) =>
+  const tab = items.findIndex((item) =>
     item.to === '/records'
       ? pathname !== '/records/add' && (matchPath('/records', pathname) !== null || matchPath('/records/:exerciseId', pathname) !== null)
       : matchPath({ path: item.to, end: true }, pathname) !== null,
   );
   const goTab = (delta: number) => {
-    const target = NAV_ITEMS[tab + delta];
+    const target = items[tab + delta];
     if (target) void navigate(target.to);
   };
   useSwipe({
@@ -75,7 +97,7 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
-      {showNav && <BottomNav items={NAV_ITEMS} />}
+      {showNav && <BottomNav items={navItems} />}
     </>
   );
 }
