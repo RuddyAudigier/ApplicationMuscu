@@ -1,4 +1,5 @@
-import type { CoachLinks } from '../domain/coach';
+import type { WeeklyCheckin } from '../domain/checkin';
+import type { CoachLinks, SessionFeedback } from '../domain/coach';
 import type { Journal } from '../domain/journal';
 import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, PerformancePatch, GeneralAdvice, Id } from '../domain/model';
 
@@ -19,6 +20,8 @@ export interface CyclesRepo { get(): Promise<CycleState | null>; save(s: CycleSt
 export interface WeekPlanRepo { get(): Promise<WeekPlan | null>; save(p: WeekPlan): Promise<void> }
 /** Journal (singleton) : comptes rendus, notes de bloc, échauffements ; `null` tant qu'il n'a jamais été enregistré. */
 export interface JournalRepo { get(): Promise<Journal | null>; save(j: Journal): Promise<void> }
+/** Bilans de la semaine envoyés au coach (un par semaine, réenvoi = mise à jour). */
+export interface CheckinsRepo { list(): Promise<WeeklyCheckin[]>; save(c: WeeklyCheckin): Promise<void> }
 /** Compte connecté : `name` = prénom saisi à l'inscription (vide si inconnu). */
 export interface AuthUser { id: Id; email: string; name: string }
 /**
@@ -71,7 +74,7 @@ export interface AuthRepo extends SessionPort, SignUpPort, PasswordPort, Account
 export interface TrainingData {
   exercises: ExercisesRepo; sessions: SessionsRepo; performances: PerformancesRepo;
   coachNotes: CoachNotesRepo; advice: AdviceRepo; cycles: CyclesRepo; weekPlan: WeekPlanRepo;
-  journal: JournalRepo;
+  journal: JournalRepo; checkins: CheckinsRepo;
 }
 
 /**
@@ -98,6 +101,12 @@ export interface CoachRepo {
   /** Clés des séances de l'athlète marquées « vues » par le coach (`date|séance`). */
   seen(athleteId: Id): Promise<string[]>;
   markSeen(athleteId: Id, keys: string[]): Promise<void>;
+  /** Coach : retours écrits envoyés à un athlète, un par séance. */
+  feedback(athleteId: Id): Promise<SessionFeedback[]>;
+  /** Coach : envoie (ou corrige) le retour d'une séance ; la séance est marquée vue. */
+  sendFeedback(athleteId: Id, sessionKey: string, text: string): Promise<void>;
+  /** Athlète : retours reçus de son coach (gardés après la fin du lien). */
+  myFeedback(): Promise<SessionFeedback[]>;
   /** Données d'un athlète suivi : lecture, et écriture du programme seulement (séances, exercices). */
   athlete(athleteId: Id): TrainingData;
   /** Démo locale seulement : raccourcis pour montrer la partie coach sans second appareil. */

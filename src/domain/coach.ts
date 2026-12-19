@@ -73,7 +73,23 @@ export function normalizeEmail(raw: string): string | null {
 /** Clé d'une séance de l'athlète : jour + nom de séance (une séance = un nom un jour donné). */
 export const sessionKey = (date: IsoDate, sessionName: string): string => `${date}|${sessionName}`;
 
-export interface DoneSession { date: IsoDate; sessionName: string; key: string; series: number }
+export interface DoneSession {
+  date: IsoDate;
+  sessionName: string;
+  key: string;
+  series: number;
+  /** Exercices de la séance, dans l'ordre où ils ont été faits. */
+  exercises: string[];
+}
+
+/** Retour écrit du coach sur une séance entière (pas par exercice). */
+export interface SessionFeedback {
+  /** Séance de l'athlète (`date|séance`). */
+  sessionKey: string;
+  text: string;
+  coachName: string;
+  updatedAt: IsoDateTime;
+}
 
 /** Séances faites (jour + nom), de la plus récente à la plus ancienne ; les PR saisis à la main n'en sont pas. */
 export function doneSessions(perfs: Performance[]): DoneSession[] {
@@ -84,8 +100,12 @@ export function doneSessions(perfs: Performance[]): DoneSession[] {
     if (date === null || !p.sessionName.trim()) continue;
     const key = sessionKey(date, p.sessionName);
     const found = byKey.get(key);
-    if (found) found.series += 1;
-    else byKey.set(key, { date, sessionName: p.sessionName, key, series: 1 });
+    if (found) {
+      found.series += 1;
+      if (!found.exercises.includes(p.exerciseName)) found.exercises.push(p.exerciseName);
+    } else {
+      byKey.set(key, { date, sessionName: p.sessionName, key, series: 1, exercises: [p.exerciseName] });
+    }
   }
   return [...byKey.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.sessionName.localeCompare(b.sessionName)));
 }

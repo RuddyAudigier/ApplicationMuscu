@@ -16,16 +16,21 @@ function ReviewRow({ athleteId, session }: { athleteId: string; session: DoneSes
   const mark = useMarkSeen(athleteId);
   return (
     <li className={styles.review}>
-      <Link to={reportPath(athleteId, session)} className={styles.rowLink}>
+      <Link
+        to={reportPath(athleteId, session)}
+        className={styles.rowLink}
+        aria-label={`Séance ${session.sessionName} du ${isoToShortFr(session.date)} : lire et faire le retour`}
+      >
+        <span className={styles.reviewKicker}>Séance · {isoToShortFr(session.date)} · {agoLabel(session.date, todayIso())}</span>
         <span className={styles.rowTitle}>{session.sessionName}</span>
-        <span className={styles.muted}>
-          {isoToShortFr(session.date)} · {agoLabel(session.date, todayIso())} · {plural(session.series, 'série', 'séries')}
+        <span className={styles.reviewExercises}>
+          {plural(session.exercises.length, 'exercice', 'exercices')} · {plural(session.series, 'série', 'séries')} : {session.exercises.join(', ')}
         </span>
       </Link>
       <IconButton
         icon="check"
         variant="surface"
-        label={`Marquer ${session.sessionName} du ${isoToShortFr(session.date)} comme vue`}
+        label={`Vu, rien à dire : séance ${session.sessionName} du ${isoToShortFr(session.date)}`}
         disabled={mark.isPending}
         onClick={() => { mark.mutate([session.key], { onError: () => { toast.show(NOT_SAVED, 'error'); } }); }}
       />
@@ -71,6 +76,7 @@ export function ReviewList({ athleteId, name, reviews, limit }: {
           </Button>
         )}
       </div>
+      <p className={styles.help}>Touche une séance pour la lire en entier et écrire ton retour. ✓ = vu, rien à dire.</p>
       <ul className={styles.list}>
         {shown.map((s) => <ReviewRow key={s.key} athleteId={athleteId} session={s} />)}
       </ul>

@@ -14,6 +14,7 @@ import { createSessionsRepo } from './sessions.repo';
 import { createWeekPlanRepo, STORAGE_KEY as WEEK_PLAN_KEY } from './weekPlan.repo';
 import { createJournalRepo, STORAGE_KEY as JOURNAL_KEY } from './journal.repo';
 import { scopeDb } from './scope';
+import { createCheckinsRepo } from './checkins.repo';
 
 /** Replis locaux Supabase propres au compte connecté (effacés quand le compte change). */
 export const SUPABASE_LOCAL_KEYS: readonly string[] = [CYCLES_KEY, CYCLES_CORRUPT_KEY, JOURNAL_KEY, WEEK_PLAN_KEY];
@@ -44,6 +45,7 @@ function trainingData(db: Db, storage: Storage): TrainingData {
     cycles: createCyclesRepo(db, cycleFallback),
     weekPlan: createWeekPlanRepo(db, storage),
     journal: createJournalRepo(db, storage),
+    checkins: createCheckinsRepo(db),
   };
 }
 

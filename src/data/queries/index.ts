@@ -22,9 +22,11 @@ export { useAdvice, useSaveAdvice } from './advice';
 export { useCycleState, useSaveCycleState } from './cycles';
 export { useSaveWeekPlan, useWeekPlan } from './weekPlan';
 export { useJournal, useSaveJournal } from './journal';
+export { useCheckins, useSaveCheckin } from './checkins';
 export { useResetBackend } from './reset';
 export {
   coachKeys, useAthleteNotes, useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useEndCoachLink, useInviteAthlete,
-  useMarkSeen, useRespondInvite, useSaveAthleteNotes, useSeenSessions, useSetCoachRole,
+  useAthleteFeedback, useMarkSeen, useMyFeedback, useRespondInvite, useSaveAthleteNotes, useSeenSessions, useSendFeedback,
+  useSetCoachRole,
 } from './coach';
 export { useAppPath, useCoachRoot, useViewer, ViewerProvider, type CoachViewer } from '../viewer';

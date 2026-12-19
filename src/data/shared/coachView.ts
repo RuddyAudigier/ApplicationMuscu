@@ -23,5 +23,6 @@ export function coachView(data: TrainingData): TrainingData {
     cycles: { get: () => data.cycles.get(), save: readOnly('le cycle') },
     weekPlan: { get: () => data.weekPlan.get(), save: readOnly('la semaine type') },
     journal: { get: () => data.journal.get(), save: readOnly('le journal') },
+    checkins: { list: () => data.checkins.list(), save: readOnly('les bilans') },
   };
 }

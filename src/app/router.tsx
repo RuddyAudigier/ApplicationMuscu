@@ -8,6 +8,7 @@ import {
   SignupScreen,
 } from '@/features/auth';
 import { AthleteHome, AthleteSpace, CoachDashboard, InvitationScreen } from '@/features/coach';
+import { CheckinScreen } from '@/features/checkin';
 import { DocsScreen, PrivacyScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
       { path: '/workout', element: <WorkoutScreen /> },
       { path: '/report', element: <ReportScreen /> },
       { path: '/bilan', element: <ReviewScreen /> },
+      { path: '/bilan-semaine', element: <CheckinScreen /> },
       { path: '/sommeil', element: <SleepScreen /> },
       { path: '/sommeil/bilan', element: <SleepReviewScreen /> },
       { path: '/records/add', element: <AddRecordScreen /> },
@@ -59,6 +61,7 @@ export const routes: RouteObject[] = [
           { index: true, element: <AthleteHome /> },
           { path: 'report', element: <ReportScreen /> },
           { path: 'bilan', element: <ReviewScreen /> },
+          { path: 'bilan-semaine', element: <CheckinScreen /> },
           { path: 'sommeil', element: <SleepScreen /> },
           { path: 'sommeil/bilan', element: <SleepReviewScreen /> },
           { path: 'records/:exerciseId?', element: <RecordsScreen /> },

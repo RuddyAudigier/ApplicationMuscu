@@ -30,6 +30,8 @@ const mockDbSchema = z.object({
   weekPlan: weekPlanSchema.nullish(),
   /** Absent des bases créées avant le journal : lu comme `null`, sans réinitialiser. */
   journal: journalSchema.nullish(),
+  /** Bilans de la semaine (réponses relues par le mapper partagé). */
+  checkins: z.array(z.object({ week: z.string(), submittedAt: z.string(), answers: z.unknown() })).nullish(),
 });
 
 export type MockDb = z.infer<typeof mockDbSchema>;

@@ -1,4 +1,4 @@
-import { isInviteAlive, MAX_PENDING_INVITES, normalizeEmail, type CoachLink } from '../../domain/coach';
+import { isInviteAlive, MAX_PENDING_INVITES, normalizeEmail, type CoachLink, type SessionFeedback } from '../../domain/coach';
 import type { Id } from '../../domain/model';
 import { CoachFailure, type AuthRepo, type CoachRepo, type TrainingData } from '../ports';
 import { coachView } from '../shared/coachView';
@@ -6,7 +6,7 @@ import { mockAccount } from './auth.repo';
 import { createMockContext, task, type MockOptions } from './db';
 import { todayIso } from '../../domain/dates';
 import { DEMO_COACH, prefixedStorage } from './demoAthlete';
-import { buildRosterSeed, DEMO_PENDING, DEMO_ROSTER, rosterSeen } from './demoRoster';
+import { buildRosterSeed, DEMO_PENDING, DEMO_ROSTER, rosterFeedback, rosterSeen } from './demoRoster';
 import { createMockTraining } from './training';
 
 const KEY = 'mock_coach_v1';
@@ -19,9 +19,11 @@ interface State {
   notes: Record<string, string>;
   /** `coachId|athleteId` → clés des séances vues. */
   seen: Record<string, string[]>;
+  /** `coachId|athleteId` → retours écrits, un par séance. */
+  feedback: Record<string, SessionFeedback[]>;
 }
 
-const empty = (): State => ({ coaches: [], links: [], notes: {}, seen: {} });
+const empty = (): State => ({ coaches: [], links: [], notes: {}, seen: {}, feedback: {} });
 
 /**
  * Partie coach de la démo locale : mêmes règles que Supabase (8 invitations, 14 jours, un seul coach,
@@ -137,6 +139,21 @@ export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: Mock
       const key = pair(me().id, athleteId);
       update((s) => ({ ...s, seen: { ...s.seen, [key]: [...new Set([...(s.seen[key] ?? []), ...keys])] } }));
     }),
+    feedback: (athleteId) => task(() => read().feedback[pair(me().id, athleteId)] ?? []),
+    sendFeedback: (athleteId, sessionKey, text) => task(() => {
+      const user = me();
+      const key = pair(user.id, athleteId);
+      const entry: SessionFeedback = { sessionKey, text: text.trim(), coachName: user.name || user.email, updatedAt: now().toISOString() };
+      update((s) => ({
+        ...s,
+        feedback: { ...s.feedback, [key]: [...(s.feedback[key] ?? []).filter((f) => f.sessionKey !== sessionKey), entry] },
+        seen: { ...s.seen, [key]: [...new Set([...(s.seen[key] ?? []), sessionKey])] },
+      }));
+    }),
+    myFeedback: () => task(() => {
+      const id = me().id;
+      return Object.entries(read().feedback).filter(([k]) => k.endsWith(`|${id}`)).flatMap(([, list]) => list);
+    }),
     athlete(athleteId) {
       let data = athletes.get(athleteId);
       if (!data) {
@@ -177,14 +194,18 @@ export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: Mock
           }));
           const notes = { ...s.notes };
           const seen = { ...s.seen };
+          const feedback = { ...s.feedback };
           for (const r of DEMO_ROSTER) {
             const key = pair(user.id, r.id);
             if (r.notes) notes[key] = r.notes;
             else Reflect.deleteProperty(notes, key);
             seen[key] = rosterSeen(r, today);
+            feedback[key] = rosterFeedback(r, today).map((f) => ({
+              sessionKey: f.sessionKey, text: f.text, coachName: user.name || user.email, updatedAt: ago(f.daysAgo),
+            }));
           }
           return {
-            ...s, coaches: [...new Set([...s.coaches, user.id])], links: [...kept, ...active, ...pending], notes, seen,
+            ...s, coaches: [...new Set([...s.coaches, user.id])], links: [...kept, ...active, ...pending], notes, seen, feedback,
           };
         });
       }),

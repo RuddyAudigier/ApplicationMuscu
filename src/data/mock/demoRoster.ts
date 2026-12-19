@@ -54,24 +54,24 @@ type Program = Record<'A' | 'B', SessionDef[]>;
 const PROGRAMS = {
   ppl: {
     A: [
-      { name: 'Push A', lifts: [BENCH, OHP, DIPS, LATERAL] },
-      { name: 'Pull A', lifts: [DEADLIFT, PULLUP, ROW, CURL] },
+      { name: 'Pectoraux · épaules A', lifts: [BENCH, OHP, DIPS, LATERAL] },
+      { name: 'Dos · biceps A', lifts: [DEADLIFT, PULLUP, ROW, CURL] },
       { name: 'Jambes A', lifts: [SQUAT, LEGCURL, LUNGE, CALF] },
     ],
     B: [
-      { name: 'Push B', lifts: [INCLINE, OHP, TRICEPS, LATERAL] },
-      { name: 'Pull B', lifts: [RDL, PULLDOWN, ROW, CURL] },
+      { name: 'Pectoraux · épaules B', lifts: [INCLINE, OHP, TRICEPS, LATERAL] },
+      { name: 'Dos · biceps B', lifts: [RDL, PULLDOWN, ROW, CURL] },
       { name: 'Jambes B', lifts: [FRONT, LEGPRESS, HIPTHRUST, CALF] },
     ],
   },
   upperLower: {
     A: [
-      { name: 'Haut A', lifts: [BENCH, ROW, OHP, PULLUP, CURL] },
-      { name: 'Bas A', lifts: [SQUAT, RDL, LEGCURL, CALF] },
+      { name: 'Haut du corps A', lifts: [BENCH, ROW, OHP, PULLUP, CURL] },
+      { name: 'Bas du corps A', lifts: [SQUAT, RDL, LEGCURL, CALF] },
     ],
     B: [
-      { name: 'Haut B', lifts: [INCLINE, PULLDOWN, DIPS, LATERAL, TRICEPS] },
-      { name: 'Bas B', lifts: [DEADLIFT, LEGPRESS, HIPTHRUST, CALF] },
+      { name: 'Haut du corps B', lifts: [INCLINE, PULLDOWN, DIPS, LATERAL, TRICEPS] },
+      { name: 'Bas du corps B', lifts: [DEADLIFT, LEGPRESS, HIPTHRUST, CALF] },
     ],
   },
   fullBody: {
@@ -86,16 +86,16 @@ const PROGRAMS = {
   },
   force: {
     A: [
-      { name: 'Squat lourd', lifts: [SQUAT, LEGPRESS, LEGCURL] },
-      { name: 'Bench lourd', lifts: [BENCH, ROW, TRICEPS] },
-      { name: 'Deadlift lourd', lifts: [DEADLIFT, PULLUP, HIPTHRUST] },
-      { name: 'Bench volume', lifts: [INCLINE, OHP, PULLDOWN, CURL] },
+      { name: 'Jambes · force', lifts: [SQUAT, LEGPRESS, LEGCURL] },
+      { name: 'Pectoraux · force', lifts: [BENCH, ROW, TRICEPS] },
+      { name: 'Dos · force', lifts: [DEADLIFT, PULLUP, HIPTHRUST] },
+      { name: 'Haut du corps · volume', lifts: [INCLINE, OHP, PULLDOWN, CURL] },
     ],
     B: [
-      { name: 'Squat volume', lifts: [FRONT, LUNGE, CALF] },
-      { name: 'Bench technique', lifts: [BENCH, DIPS, ROW] },
-      { name: 'Deadlift technique', lifts: [RDL, PULLDOWN, HIPTHRUST] },
-      { name: 'Haut accessoires', lifts: [OHP, LATERAL, CURL, TRICEPS] },
+      { name: 'Jambes · volume', lifts: [FRONT, LUNGE, CALF] },
+      { name: 'Pectoraux · technique', lifts: [BENCH, DIPS, ROW] },
+      { name: 'Dos · technique', lifts: [RDL, PULLDOWN, HIPTHRUST] },
+      { name: 'Bras et épaules', lifts: [OHP, LATERAL, CURL, TRICEPS] },
     ],
   },
 } satisfies Record<string, Program>;
@@ -140,13 +140,17 @@ export interface RosterProfile {
   notes?: string;
   /** Lien accepté il y a N jours. */
   linkedDaysAgo: number;
+  /** A déjà envoyé le bilan de la semaine en cours. */
+  checkinSent?: boolean;
+  /** Notes de semaine typiques (1–10). */
+  mood?: number;
 }
 
 const POSITIVE = ['', '', '', 'Bonnes sensations.', 'Charge qui monte bien.', 'Technique propre.', 'Un peu court en fin de série.'];
 
 export const DEMO_ROSTER: RosterProfile[] = [
   {
-    id: 'demo-athlete', name: 'Léa Martin', email: 'lea.martin@mymuscle.app', program: 'ppl', days: [0, 1, 3, 5],
+    id: 'demo-athlete', checkinSent: true, name: 'Léa Martin', email: 'lea.martin@mymuscle.app', program: 'ppl', days: [0, 1, 3, 5],
     current: 'B', blockLength: 21, blockDay: 19, weeks: 6, adherence: 0.95, strength: 0.7, energy: 7,
     feelings: POSITIVE, lastFeeling: 'Légère gêne au genou droit en bas du mouvement.', lastEnergy: 5,
     lastFeelingMuscles: ['Quadriceps'],
@@ -154,7 +158,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
     linkedDaysAgo: 60,
   },
   {
-    id: 'demo-hugo', name: 'Hugo Bernard', email: 'hugo.bernard@mymuscle.app', program: 'upperLower', days: [0, 1, 3, 4],
+    id: 'demo-hugo', checkinSent: true, name: 'Hugo Bernard', email: 'hugo.bernard@mymuscle.app', program: 'upperLower', days: [0, 1, 3, 4],
     current: 'A', blockLength: 28, blockDay: 9, weeks: 6, adherence: 0.92, strength: 1.25, energy: 8,
     feelings: POSITIVE, sleep: { bed: 23, wake: 6.75 }, seenAfterDays: 2, linkedDaysAgo: 90,
     notes: 'Très régulier. Veut passer 140 au squat avant l’été.',
@@ -166,7 +170,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
     linkedDaysAgo: 45,
   },
   {
-    id: 'demo-thomas', name: 'Thomas Dubois', email: 'thomas.dubois@mymuscle.app', program: 'ppl', days: [0, 2, 4],
+    id: 'demo-thomas', checkinSent: true, name: 'Thomas Dubois', email: 'thomas.dubois@mymuscle.app', program: 'ppl', days: [0, 2, 4],
     current: 'B', blockLength: 21, blockDay: 8, weeks: 6, adherence: 0.85, strength: 1, energy: 5,
     feelings: ['Fatigué.', 'Dur aujourd’hui.', '', 'Épaule qui tire un peu.'],
     lastFeeling: 'Douleur à l’épaule gauche, j’ai arrêté la dernière série.', lastEnergy: 3,
@@ -175,13 +179,13 @@ export const DEMO_ROSTER: RosterProfile[] = [
     linkedDaysAgo: 120,
   },
   {
-    id: 'demo-camille', name: 'Camille Roux', email: 'camille.roux@mymuscle.app', program: 'force', days: [0, 1, 3, 5],
+    id: 'demo-camille', checkinSent: true, name: 'Camille Roux', email: 'camille.roux@mymuscle.app', program: 'force', days: [0, 1, 3, 5],
     current: 'A', blockLength: 28, blockDay: 26, weeks: 6, adherence: 0.97, strength: 0.85, energy: 8,
     feelings: [...POSITIVE, 'RPE plus bas que prévu.', 'Gros PR, très contente.'], sleep: { bed: 22.75, wake: 6.5 },
     seenAfterDays: 12, notes: 'Prépa championnat régional (avril). Catégorie -63 kg.', linkedDaysAgo: 200,
   },
   {
-    id: 'demo-nathan', name: 'Nathan Moreau', email: 'nathan.moreau@mymuscle.app', program: 'fullBody', days: [0, 2, 4],
+    id: 'demo-nathan', checkinSent: true, name: 'Nathan Moreau', email: 'nathan.moreau@mymuscle.app', program: 'fullBody', days: [0, 2, 4],
     current: 'A', blockLength: 21, blockDay: 11, weeks: 2, adherence: 1, strength: 0.55, energy: 8,
     feelings: ['Je découvre, j’adore.', 'Courbatures des jours précédents.', '', 'Pas sûr de ma technique au squat.'],
     sleep: { bed: 23.75, wake: 7.5 }, seenAfterDays: 99, linkedDaysAgo: 12,
@@ -199,7 +203,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
     seenAfterDays: 2, notes: 'Stagne depuis 2 blocs : revoir le volume et le sommeil.', linkedDaysAgo: 150,
   },
   {
-    id: 'demo-manon', name: 'Manon Garnier', email: 'manon.garnier@mymuscle.app', program: 'ppl', days: [1, 3, 5],
+    id: 'demo-manon', checkinSent: true, name: 'Manon Garnier', email: 'manon.garnier@mymuscle.app', program: 'ppl', days: [1, 3, 5],
     current: 'A', blockLength: 14, blockDay: 3, weeks: 6, adherence: 0.9, trainedToday: true, strength: 0.6, energy: 7,
     feelings: POSITIVE, sleep: { bed: 23, wake: 7.5 }, seenAfterDays: 1, linkedDaysAgo: 30,
   },
@@ -210,6 +214,75 @@ export const DEMO_ROSTER: RosterProfile[] = [
     seenAfterDays: 5, notes: 'Déplacements pro fréquents : pas de semaine type.', linkedDaysAgo: 70,
   },
 ];
+
+const CHECKIN_POOL = {
+  why: ['Bonne régularité, j’ai fait toutes mes séances.', 'Semaine chargée au boulot, dur de trouver le temps.',
+    'Bonnes sensations sur les charges lourdes.', 'Fatigue accumulée, sommeil moyen.', 'Moral au top, les charges montent.'],
+  obstacle: ['Aller à la salle après une grosse journée.', 'Ne pas sauter la séance jambes.', '', 'Gérer le stress des examens.'],
+  victory: ['PR au squat !', 'J’ai tenu mes 3 séances malgré le boulot.', 'Meilleure technique au soulevé de terre.',
+    'Plus d’énergie le matin.', 'Première traction stricte.'],
+  goals: ['1. Faire mes 4 séances\n2. Dormir 7 h minimum\n3. Boire 2 L d’eau par jour',
+    '1. Garder la technique au squat\n2. Manger plus de protéines\n3. Me coucher avant minuit',
+    '1. Tenir le planning\n2. Noter tous mes ressentis\n3. Faire les étirements après la séance'],
+  helps: ['Les retours sur la technique.', 'Avoir un programme clair chaque semaine.', 'Les vocaux après les séances.',
+    'Savoir que quelqu’un suit mes séances.'],
+  adjust: ['Un peu plus de travail des bras.', 'Rien pour l’instant, ça me va.', 'Adapter le volume les semaines de nuit.',
+    'Plus de conseils nutrition.'],
+  improve: ['Rien à redire, merci !', 'Des retours un peu plus rapides le week-end.', 'Plus de vidéos de démonstration.', 'Continue comme ça.'],
+  question: ['', '', 'Comment bien respirer au squat ?', 'Créatine : utile ou pas ?'],
+  visio: ['', 'Parler de la compétition.', '', 'Revoir mon planning de janvier.'],
+};
+
+export interface RosterCheckin { week: IsoDate; submittedAt: string; answers: Record<string, unknown> }
+
+/** Bilans de la semaine envoyés par un athlète : les 3 semaines passées (si actif) et celle en cours selon le profil. */
+export function rosterCheckins(p: RosterProfile, today: IsoDate): RosterCheckin[] {
+  const random = rng(`${p.id}|${today}|bilans`);
+  const pick = (xs: readonly string[]): string => xs[Math.floor(random() * xs.length)] ?? '';
+  const monday = mondayOf(today);
+  const weeks = [-3, -2, -1, 0].map((w) => addDays(monday, 7 * w))
+    .filter((w) => daysBetween(w, today) < p.weeks * 7)
+    .filter((w) => p.inactiveDays === undefined || daysBetween(addDays(w, 6), today) >= p.inactiveDays)
+    .filter((w) => w !== monday || p.checkinSent);
+  return weeks.map((week) => {
+    const base = p.mood ?? Math.round(p.energy);
+    const score = Math.max(2, Math.min(10, base + Math.round((random() - 0.5) * 3)));
+    const sentOn = week === monday ? addDays(today, -Math.floor(random() * 2)) : addDays(week, 6);
+    return {
+      week,
+      submittedAt: `${sentOn}T${String(19 + Math.floor(random() * 3))}:${String(10 + Math.floor(random() * 40))}:00.000Z`,
+      answers: {
+        score, why: pick(CHECKIN_POOL.why), obstacle: pick(CHECKIN_POOL.obstacle),
+        nutrition: random() < 0.7, victory: pick(CHECKIN_POOL.victory),
+        needs: [...new Set([pick(['Plus de structure', 'Plus de motivation', 'Plus de repos', 'Plus de confiance']),
+          pick(['Plus de clarté', 'Plus de soutien', 'Plus de flexibilité'])])],
+        needsOther: '', goals: pick(CHECKIN_POOL.goals), visio: pick(CHECKIN_POOL.visio), question: pick(CHECKIN_POOL.question),
+        helps: pick(CHECKIN_POOL.helps), adjust: pick(CHECKIN_POOL.adjust), improve: pick(CHECKIN_POOL.improve),
+        share: pick(['yes', 'yes_name', 'no']), finalWord: pick(['Merci coach !', 'À la semaine prochaine.', '', 'On lâche rien 💪']),
+      },
+    };
+  });
+}
+
+const FEEDBACK_POOL = [
+  'Belle séance, charges solides. On garde la même progression la semaine prochaine.',
+  'Bien joué sur le premier exercice. Attention au tempo sur la dernière série, prends 2 secondes à la descente.',
+  'Séance propre. Ton énergie était basse : dors un peu plus avant la prochaine séance lourde.',
+  'Top ! Le PR est mérité. On ajoute 2,5 kg la semaine prochaine si le RPE reste à 8.',
+  'Bonne régularité. Les accessoires étaient un peu courts, garde 90 s de repos.',
+];
+
+/** Retours déjà envoyés par le coach : sur environ une séance vue sur deux. */
+export function rosterFeedback(p: RosterProfile, today: IsoDate): { sessionKey: string; text: string; daysAgo: number }[] {
+  const random = rng(`${p.id}|${today}|retours`);
+  return schedule(p, today)
+    .filter((s) => daysBetween(s.date, today) > p.seenAfterDays && random() < 0.5)
+    .map((s) => ({
+      sessionKey: sessionKey(s.date, s.session.name),
+      text: FEEDBACK_POOL[Math.floor(random() * FEEDBACK_POOL.length)] ?? '',
+      daysAgo: Math.max(0, daysBetween(s.date, today) - 1),
+    }));
+}
 
 /** Invitations envoyées par le coach démo, encore sans réponse. */
 export const DEMO_PENDING = [
@@ -286,9 +359,14 @@ function schedule(p: RosterProfile, today: IsoDate): Planned[] {
 
 /** Clés des séances que le coach a déjà vues (les plus anciennes, selon le profil). */
 export function rosterSeen(p: RosterProfile, today: IsoDate): string[] {
-  return schedule(p, today)
-    .filter((s) => daysBetween(s.date, today) > p.seenAfterDays)
-    .map((s) => sessionKey(s.date, s.session.name));
+  const monday = mondayOf(today);
+  return [
+    ...schedule(p, today)
+      .filter((s) => daysBetween(s.date, today) > p.seenAfterDays)
+      .map((s) => sessionKey(s.date, s.session.name)),
+    // Bilans des semaines passées : déjà lus ; celui de la semaine en cours : nouveau.
+    ...rosterCheckins(p, today).filter((c) => c.week !== monday).map((c) => `bilan|${c.week}`),
+  ];
 }
 
 const hour = (h: number): string => {
@@ -394,6 +472,7 @@ export function buildRosterSeed(p: RosterProfile) {
       generalAdvice: null,
       cycleState: { current: p.current, startedOn, lengthDays: p.blockLength, extraDays: 0 },
       weekPlan: p.noPlan ? null : { days: { A: planDays('A'), B: planDays('B') }, overrides: [] },
+      checkins: rosterCheckins(p, today),
       journal: journalSchema.parse({
         logs, blockNotes: {}, warmups: { catalog: [], bySession: {}, routines: {} },
         setups: {}, coachNotes: {}, supersets: {}, sleep, naps: {},

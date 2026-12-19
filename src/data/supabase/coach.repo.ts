@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import type { CoachLink, CoachLinks } from '../../domain/coach';
+import type { CoachLink, CoachLinks, SessionFeedback } from '../../domain/coach';
 import type { Id } from '../../domain/model';
 import { isNetworkMessage } from '../authErrors';
 import { CoachFailure, NetworkError, type CoachErrorCode, type CoachRepo, type TrainingData } from '../ports';
@@ -46,6 +46,20 @@ export function parseLinks(data: unknown): CoachLinks {
     asCoach: (parsed.data.as_coach ?? []).map(toLink),
     asAthlete: (parsed.data.as_athlete ?? []).map(toLink),
   };
+}
+
+const feedbackRow = z.object({
+  session_key: z.string(), text: z.string(), coach_name: z.string().nullish(), updated_at: z.string(),
+});
+
+/** Retours lus depuis `coach_feedback` ; une ligne illisible est ignorée. */
+function parseFeedback(data: unknown): SessionFeedback[] {
+  return (Array.isArray(data) ? data : []).flatMap((r) => {
+    const row = feedbackRow.safeParse(r);
+    return row.success
+      ? [{ sessionKey: row.data.session_key, text: row.data.text, coachName: row.data.coach_name ?? '', updatedAt: row.data.updated_at }]
+      : [];
+  });
 }
 
 const CODES: CoachErrorCode[] = ['self', 'too_many', 'already_linked', 'already_coached', 'consent', 'not_found'];
@@ -133,6 +147,42 @@ export function createCoachRepo(client: SupabaseClient, db: Db, athleteData: (at
         keys.map((k) => ({ coach_id: coachId, athlete_id: athleteId, session_key: k })),
         { onConflict: 'coach_id,athlete_id,session_key' },
       ), 'Marquage « vu »');
+    },
+    async feedback(athleteId) {
+      const ctx = 'Lecture des retours';
+      const { data, error } = await run(
+        db.from('coach_feedback').select('session_key, text, coach_name, updated_at').eq('athlete_id', athleteId), ctx);
+      if (error) {
+        if (isSchemaGap(error)) return [];
+        throw coachFailure(error);
+      }
+      return parseFeedback(data);
+    },
+    async sendFeedback(athleteId, sessionKey, text) {
+      const { data: me } = await client.auth.getUser();
+      if (!me.user) throw new NetworkError('Session expirée.');
+      const meta = me.user.user_metadata as { name?: unknown };
+      const coachName = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : (me.user.email ?? '');
+      const now = new Date().toISOString();
+      await must(db.from('coach_feedback').upsert([{
+        coach_id: me.user.id, athlete_id: athleteId, session_key: sessionKey, text: text.trim(), coach_name: coachName, updated_at: now,
+      }], { onConflict: 'coach_id,athlete_id,session_key' }), 'Envoi du retour');
+      await must(db.from('coach_seen').upsert(
+        [{ coach_id: me.user.id, athlete_id: athleteId, session_key: sessionKey }],
+        { onConflict: 'coach_id,athlete_id,session_key' },
+      ), 'Marquage « vu »');
+    },
+    async myFeedback() {
+      const { data: me } = await client.auth.getUser();
+      if (!me.user) return [];
+      const ctx = 'Lecture des retours du coach';
+      const { data, error } = await run(
+        db.from('coach_feedback').select('session_key, text, coach_name, updated_at').eq('athlete_id', me.user.id), ctx);
+      if (error) {
+        if (isSchemaGap(error)) return [];
+        throw coachFailure(error);
+      }
+      return parseFeedback(data);
     },
     athlete(athleteId) {
       let data = cache.get(athleteId);

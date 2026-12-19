@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
-import type { CoachLinks } from '../../domain/coach';
+import type { CoachLinks, SessionFeedback } from '../../domain/coach';
 import type { Id } from '../../domain/model';
 import { useBackend } from '../context';
 import type { CoachRepo } from '../ports';
@@ -11,6 +11,8 @@ export const coachKeys = {
   links: ['coach', 'links'],
   notes: (athleteId: Id) => ['coach', 'notes', athleteId],
   seen: (athleteId: Id) => ['coach', 'seen', athleteId],
+  feedback: (athleteId: Id) => ['coach', 'feedback', athleteId],
+  myFeedback: ['coach', 'myFeedback'],
 } as const;
 
 /** Partie coach et cache du compte connecté, même depuis l'espace d'un athlète. */
@@ -82,6 +84,8 @@ export function useSeenSessions(athleteId: Id): UseQueryResult<Set<string>> {
   return useQuery({
     queryKey: coachKeys.seen(athleteId),
     queryFn: async () => new Set(await coach.seen(athleteId)),
+    // Hors espace coach (athlète inconnu) : rien à lire.
+    enabled: athleteId !== '',
   }, client);
 }
 
@@ -99,4 +103,32 @@ export function useMarkSeen(athleteId: Id): UseMutationResult<void, Error, strin
 /** Raccourcis de la démo locale (absents avec Supabase). */
 export function useCoachDemo(): CoachRepo['demo'] {
   return useCoach().coach.demo;
+}
+
+/** Coach : retours écrits envoyés à un athlète (un par séance). */
+export function useAthleteFeedback(athleteId: Id): UseQueryResult<SessionFeedback[]> {
+  const { coach, client } = useCoach();
+  return useQuery({ queryKey: coachKeys.feedback(athleteId), queryFn: () => coach.feedback(athleteId) }, client);
+}
+
+/** Coach : envoie le retour d'une séance entière ; elle passe en « vue ». */
+export function useSendFeedback(athleteId: Id): UseMutationResult<void, Error, { sessionKey: string; text: string }> {
+  const { coach, client } = useCoach();
+  return useMutation({
+    ...onlineOnly,
+    mutationFn: requireOnline(({ sessionKey, text }: { sessionKey: string; text: string }) =>
+      coach.sendFeedback(athleteId, sessionKey, text)),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: coachKeys.feedback(athleteId) }),
+        client.invalidateQueries({ queryKey: coachKeys.seen(athleteId) }),
+      ]);
+    },
+  }, client);
+}
+
+/** Athlète : retours reçus de son coach. */
+export function useMyFeedback(): UseQueryResult<SessionFeedback[]> {
+  const { coach, client } = useCoach();
+  return useQuery({ queryKey: coachKeys.myFeedback, queryFn: () => coach.myFeedback() }, client);
 }

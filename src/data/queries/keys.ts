@@ -7,4 +7,5 @@ export const queryKeys = {
   cycleState: ['cycleState'],
   weekPlan: ['weekPlan'],
   journal: ['journal'],
+  checkins: ['checkins'],
 } as const;

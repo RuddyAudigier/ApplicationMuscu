@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useAthleteNotes, useCycleState, useEndCoachLink, usePerformances, useSaveAthleteNotes } from '@/data/queries';
+import { weekLabel } from '@/domain/checkin';
 import { agoLabel, displayName } from '@/domain/coach';
 import { defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import { dayLabel } from '@/domain/planning';
+import { CheckinHistory } from '@/features/checkin';
 import { MonthCalendar } from '@/features/home';
 import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
 import { athleteBase, forgetAthlete, useActiveLink } from './AthleteScope';
@@ -12,11 +14,11 @@ import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
 
-const NAV: { to: string; label: string; icon: IconName }[] = [
-  { to: '/program', label: 'Programme', icon: 'list' },
-  { to: '/bilan', label: 'Bilan du bloc', icon: 'trend' },
-  { to: '/records', label: 'Records', icon: 'table' },
-  { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
+const NAV: { to: string; label: string; detail: string; icon: IconName }[] = [
+  { to: '/program', label: 'Programme', detail: 'Ses séances et exercices, modifiables', icon: 'list' },
+  { to: '/bilan', label: 'Bilan du bloc', detail: 'Progression du bloc en cours', icon: 'trend' },
+  { to: '/records', label: 'Records', detail: 'Meilleures séries par exercice', icon: 'table' },
+  { to: '/sommeil', label: 'Sommeil', detail: 'Nuits et siestes', icon: 'cloud' },
 ];
 
 /** Notes privées du coach, enregistrées à la sortie du champ ; jamais visibles de l'athlète. */
@@ -54,7 +56,7 @@ export function AthleteHome() {
   const toast = useToast();
   const today = todayIso();
   const { link } = useActiveLink(athleteId);
-  const { summary, failed, retry } = useAthleteSummary(athleteId);
+  const { summary, checkins, newCheckins, failed, retry } = useAthleteSummary(athleteId);
   const perfs = usePerformances();
   const cycle = useCycleState();
   const end = useEndCoachLink();
@@ -87,21 +89,35 @@ export function AthleteHome() {
         </>
       )}
 
+      <section className={styles.section} aria-labelledby="athlete-checkins">
+        <SectionTitle id="athlete-checkins">Bilans de la semaine</SectionTitle>
+        {newCheckins[0] && (
+          <Link to={`${base}/bilan-semaine?semaine=${newCheckins[0].week}`} className={styles.checkinRow}>
+            <Icon name="book" size={18} />
+            <span className={styles.rowLink}>
+              <span className={styles.rowTitle}>Nouveau bilan à lire</span>
+              <span className={styles.muted}>Semaine du {weekLabel(newCheckins[0].week)} · note {newCheckins[0].score}/10</span>
+            </span>
+            <Icon name="chevron" size={18} />
+          </Link>
+        )}
+        {checkins.length === 0 ? (
+          <p className={styles.help}>Aucun bilan envoyé pour l’instant. {name} le remplit dans l’app à partir du vendredi.</p>
+        ) : (
+          <CheckinHistory
+            checkins={checkins.filter((c) => c.week !== newCheckins[0]?.week).slice(0, 4)}
+            href={(w) => `${base}/bilan-semaine?semaine=${w}`}
+            isNew={(w) => newCheckins.some((c) => c.week === w)}
+          />
+        )}
+      </section>
+
       {summary && (
         <section className={styles.section} aria-labelledby="athlete-review">
-          <SectionTitle id="athlete-review">À commenter</SectionTitle>
+          <SectionTitle id="athlete-review">Séances à commenter</SectionTitle>
           <ReviewList athleteId={athleteId} name={name} reviews={summary.toReview} />
         </section>
       )}
-
-      <nav className={styles.nav} aria-label="Écrans de l’athlète">
-        {NAV.map((n) => (
-          <Link key={n.to} to={`${base}${n.to}`} className={styles.navLink}>
-            <Icon name={n.icon} size={18} />
-            {n.label}
-          </Link>
-        ))}
-      </nav>
 
       {summary && summary.missed.length > 0 && (
         <section className={styles.section} aria-labelledby="athlete-missed">
@@ -110,14 +126,29 @@ export function AthleteHome() {
             {summary.missed.map((o) => (
               <li key={o.day} className={styles.row}>
                 <span className={styles.rowMain}>
-                  <span className={styles.rowTitle}>{o.code} : {o.session.name}</span>
-                  <span className={styles.muted}>Prévue {dayLabel(o.date)}</span>
+                  <span className={styles.reviewKicker}>Séance prévue {dayLabel(o.date)} · cycle {o.code}</span>
+                  <span className={styles.rowTitle}>{o.session.name}</span>
                 </span>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <section className={styles.section} aria-labelledby="athlete-data">
+        <SectionTitle id="athlete-data">Son entraînement</SectionTitle>
+        <nav className={styles.nav} aria-label="Écrans de l’athlète">
+          {NAV.map((n) => (
+            <Link key={n.to} to={`${base}${n.to}`} className={styles.navLink}>
+              <Icon name={n.icon} size={18} />
+              <span className={styles.rowMain}>
+                <span>{n.label}</span>
+                <span className={styles.navDetail}>{n.detail}</span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       {cycleState && perfs.data && <MonthCalendar perfs={perfs.data} cycleState={cycleState} today={today} title="Calendrier" />}
 

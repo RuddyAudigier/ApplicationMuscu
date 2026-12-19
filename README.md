@@ -161,13 +161,16 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Coach
 
-Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes reportées : [`docs/FONCTIONNALITES_FUTURES.md`](docs/FONCTIONNALITES_FUTURES.md). Nécessite la migration 7.
+Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes reportées : [`docs/FONCTIONNALITES_FUTURES.md`](docs/FONCTIONNALITES_FUTURES.md). Nécessite la migration 7 (`scripts/sql/2026-12-19_coach.sql`), puis `scripts/sql/2026-12-20_bilans_retours.sql` pour les bilans et les retours écrits.
 
 - **Devenir coach** : Réglages > Coach > « Je suis coach ». Même compte que pour s’entraîner ; un 6e onglet **Coach** apparaît alors dans la barre du bas (`/coach`).
 - **Inviter** un athlète avec l’e-mail de son compte : 8 invitations en attente au maximum, expiration à 14 jours, annulation possible.
 - **Athlète** : carte « Invitation d’un coach » sur l’Accueil → écran qui détaille ce que le coach verra (tout, sommeil compris) et pourra faire (modifier le programme), case de consentement, **Accepter** ou **Refuser**. Un seul coach à la fois.
 - **Onglet Coach** : chiffres clés (à commenter, manquées, athlètes), puis **une carte par athlète**, celui qui attend un retour depuis le plus longtemps en tête : cycle et semaine, dernière séance, séances manquées, fin de bloc / bilan prêt, PR du bloc, **ses séances à commenter** (14 derniers jours, plus anciennes d’abord ; ouvrir, coche « vue », **Tout vu**), raccourcis Programme, Bilan, Sommeil.
-- **Compte rendu côté coach** : **Vue · séance suivante** marque la séance vue et ouvre la suivante à commenter du même athlète ; la dernière vue, retour à la liste.
+- **Compte rendu côté coach** : en bas, **Ton retour sur la séance** (un seul retour pour toute la séance, pas par exercice ; bouton « Écrire ton retour ↓ » en haut). **Envoyer · séance suivante** envoie le retour et ouvre la suivante à commenter du même athlète ; **Vu, rien à dire · suivante** la marque vue sans retour.
+- **Retour côté athlète** : carte « Nouveau retour de ton coach » sur l’Accueil, et le retour en tête du compte rendu de la séance. Il reste chez l’athlète après la fin du lien.
+- **Bilan de la semaine** (`/bilan-semaine`) : l’athlète le remplit à partir du vendredi (carte sur l’Accueil jusqu’au mardi) : note 1–10 et pourquoi, obstacle, carnet de nutrition, victoire, besoins, 3 objectifs, sujet de visio, question vidéo, ce qui aide, ce qu’il faut ajuster, comment le coach peut s’améliorer, partage, petit mot. La semaine en chiffres (séances, PR, énergie, sommeil) est jointe. Le coach le voit dès l’envoi : « bilans à lire » sur l’onglet Coach, « Bilan de la semaine reçu » sur la carte de l’athlète, historique sur sa fiche.
+- **Fiche d’un athlète** : Bilans de la semaine, Séances à commenter (nom de la séance, date, exercices), Séances manquées, Son entraînement (Programme, Bilan du bloc, Records, Sommeil).
 - **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
 - **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
 - **Démo** : « Charger l’équipe de démo » dans l’onglet Coach (10 athlètes fictifs, 3 à 4 séances par semaine sur 6 semaines, profils variés : fin de bloc, débutant, inactif, douleur, stagnation, sans semaine type ; 2 invitations en attente ; rechargement recalé sur aujourd’hui), « Démo : recevoir une invitation » dans Réglages > Coach.

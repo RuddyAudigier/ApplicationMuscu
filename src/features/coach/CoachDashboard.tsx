@@ -8,6 +8,7 @@ import {
   agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail,
   type AthleteSummary, type CoachLink,
 } from '@/domain/coach';
+import { weekLabel } from '@/domain/checkin';
 import { todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import {
@@ -93,7 +94,7 @@ function PendingRow({ link }: { link: CoachLink }) {
 /** Raccourcis vers les écrans de l'athlète les plus utiles au coach. */
 const QUICK: { to: string; label: string; icon: IconName }[] = [
   { to: '/program', label: 'Programme', icon: 'list' },
-  { to: '/bilan', label: 'Bilan', icon: 'trend' },
+  { to: '/bilan-semaine', label: 'Bilans', icon: 'book' },
   { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
 ];
 
@@ -101,15 +102,16 @@ const QUICK: { to: string; label: string; icon: IconName }[] = [
  * Carte d'un athlète : qui il est et où il en est (cycle, dernière séance), ce qui demande une action
  * (séances à commenter, manquées, bilan prêt), puis les raccourcis vers ses écrans.
  */
-function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: AthleteSummary) => void }) {
-  const { summary, failed, retry } = useAthleteSummary(link.athleteId);
+function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: Entry) => void }) {
+  const { summary, newCheckins, failed, retry } = useAthleteSummary(link.athleteId);
+  const checkin = newCheckins[0];
   const today = todayIso();
   const name = displayName(link.athleteName, link.invitedEmail);
   const base = athleteBase(link.athleteId);
   const headingId = useId();
   useEffect(() => {
-    if (summary) onSummary(link.athleteId, summary);
-  }, [summary, link.athleteId, onSummary]);
+    if (summary) onSummary(link.athleteId, { summary, newCheckins: newCheckins.length });
+  }, [summary, newCheckins.length, link.athleteId, onSummary]);
   if (failed) return <ErrorNotice message={`Données de ${name} indisponibles.`} onRetry={retry} />;
 
   return (
@@ -134,6 +136,17 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
         )}
         <Icon name="chevron" size={18} />
       </Link>
+
+      {checkin && (
+        <Link to={`${base}/bilan-semaine?semaine=${checkin.week}`} className={styles.checkinRow}>
+          <Icon name="book" size={18} />
+          <span className={styles.rowLink}>
+            <span className={styles.rowTitle}>Bilan de la semaine reçu</span>
+            <span className={styles.muted}>Semaine du {weekLabel(checkin.week)} · note {checkin.score}/10</span>
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+      )}
 
       {!summary ? (
         <Skeleton height={56} />
@@ -173,15 +186,22 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
   );
 }
 
-/** Rang d'un athlète : d'abord celui qui attend un retour depuis le plus longtemps, puis les séances manquées. */
-function priority(summary: AthleteSummary | undefined): [number, string, number] {
-  if (!summary) return [2, '', 0];
-  const oldest = summary.toReview[0]?.date;
+/** Résumé d'un athlète remonté à la vue d'ensemble. */
+interface Entry { summary: AthleteSummary; newCheckins: number }
+
+/**
+ * Rang d'un athlète : d'abord celui qui attend un retour depuis le plus longtemps, puis un bilan
+ * de la semaine à lire, puis les séances manquées.
+ */
+function priority(entry: Entry | undefined): [number, string, number] {
+  if (!entry) return [3, '', 0];
+  const oldest = entry.summary.toReview[0]?.date;
   if (oldest) return [0, oldest, 0];
-  return [1, '', -summary.missed.length];
+  if (entry.newCheckins > 0) return [1, '', 0];
+  return [2, '', -entry.summary.missed.length];
 }
 
-function compareAthletes(a: AthleteSummary | undefined, b: AthleteSummary | undefined): number {
+function compareAthletes(a: Entry | undefined, b: Entry | undefined): number {
   const [ra, da, ma] = priority(a);
   const [rb, db, mb] = priority(b);
   if (ra !== rb) return ra - rb;
@@ -191,22 +211,26 @@ function compareAthletes(a: AthleteSummary | undefined, b: AthleteSummary | unde
 
 /** Vue d'ensemble : chiffres clés, puis une carte par athlète, le plus en attente en tête. */
 function Overview({ links }: { links: ActiveLink[] }) {
-  const [byAthlete, setByAthlete] = useState<Record<string, AthleteSummary>>({});
-  const onSummary = useCallback((athleteId: string, summary: AthleteSummary) => {
-    setByAthlete((prev) => (prev[athleteId] === summary ? prev : { ...prev, [athleteId]: summary }));
+  const [byAthlete, setByAthlete] = useState<Record<string, Entry>>({});
+  const onSummary = useCallback((athleteId: string, entry: Entry) => {
+    setByAthlete((prev) => {
+      const old = prev[athleteId];
+      return old?.summary === entry.summary && old.newCheckins === entry.newCheckins ? prev : { ...prev, [athleteId]: entry };
+    });
   }, []);
   const sorted = useMemo(
     () => [...links].sort((a, b) => compareAthletes(byAthlete[a.athleteId], byAthlete[b.athleteId])),
     [links, byAthlete],
   );
-  const toReview = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.toReview.length ?? 0), 0);
-  const missed = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.missed.length ?? 0), 0);
+  const toReview = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.summary.toReview.length ?? 0), 0);
+  const checkins = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.newCheckins ?? 0), 0);
+  const missed = links.reduce((n, l) => n + (byAthlete[l.athleteId]?.summary.missed.length ?? 0), 0);
   return (
     <>
       <div className={styles.stats}>
-        <StatTile size="sm" tone="accent" value={toReview} label="à commenter" />
-        <StatTile size="sm" value={missed} label={missed > 1 ? 'manquées' : 'manquée'} />
-        <StatTile size="sm" value={links.length} label={links.length > 1 ? 'athlètes' : 'athlète'} />
+        <StatTile size="sm" tone="accent" value={toReview} label={toReview > 1 ? 'séances à commenter' : 'séance à commenter'} />
+        <StatTile size="sm" value={checkins} label={checkins > 1 ? 'bilans à lire' : 'bilan à lire'} />
+        <StatTile size="sm" value={missed} label={missed > 1 ? 'séances manquées' : 'séance manquée'} />
       </div>
       <section className={styles.section} aria-labelledby="coach-athletes">
         <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
