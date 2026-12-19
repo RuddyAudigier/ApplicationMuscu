@@ -83,9 +83,13 @@ export function createMockContext(storage: Storage, opts: MockOptions = {}): Moc
     return db;
   };
 
+  // Dernière lecture validée : la même chaîne n'est pas revalidée (copie rendue, l'appelant peut la modifier).
+  let cache: { raw: string; db: MockDb } | null = null;
+
   const read = (): MockDb => {
     const raw = storage.getItem(MOCK_DB_STORAGE_KEY);
     if (!raw) return seed();
+    if (cache?.raw === raw) return structuredClone(cache.db);
     let json: unknown;
     try {
       json = JSON.parse(raw);
@@ -94,7 +98,10 @@ export function createMockContext(storage: Storage, opts: MockOptions = {}): Moc
       return seed();
     }
     const parsed = mockDbSchema.safeParse(json);
-    if (parsed.success) return parsed.data;
+    if (parsed.success) {
+      cache = { raw, db: structuredClone(parsed.data) };
+      return parsed.data;
+    }
     console.warn("[mock] Base locale invalide ou d'une autre version : réinitialisée avec le seed.");
     return seed();
   };

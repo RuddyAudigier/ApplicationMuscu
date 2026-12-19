@@ -62,11 +62,13 @@ describe('coach (démo locale)', () => {
     expect(await b.coach.notes(athleteId)).toBe('');
   });
 
-  it('athlète démo : lisible par le coach, journal en lecture seule, données séparées', async () => {
+  it('équipe démo : lisible par le coach, journal en lecture seule, données séparées', async () => {
     const b = createMockBackend(new MemoryStorage());
-    await must(b.coach.demo).addAthlete();
-    const [link] = (await b.coach.links()).asCoach;
-    expect(link).toMatchObject({ status: 'active', athleteId: 'demo-athlete' });
+    await must(b.coach.demo).addAthletes();
+    const links = (await b.coach.links()).asCoach;
+    expect(links.filter((l) => l.status === 'active')).toHaveLength(10);
+    expect(links.filter((l) => l.status === 'pending')).toHaveLength(2);
+    expect((await b.coach.seen('demo-athlete')).length).toBeGreaterThan(0);
 
     const lea = b.coach.athlete('demo-athlete');
     const perfs = await lea.performances.list();

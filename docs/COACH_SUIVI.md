@@ -15,7 +15,7 @@ Ce qui est fait :
 - **Espace d'un athlète** `/coach/athletes/:id` : bandeau citron « Espace de … · coach », fiche (résumé, séances manquées, à commenter, calendrier, notes privées, fin du lien), et les écrans existants **en lecture seule** : compte rendu (PDF et image récap générables), bilan du bloc, records 1–30, sommeil et bilan sommeil. Programme **modifiable** (séances : créer, modifier, supprimer) ; échauffement, supersets, semaine type, cycle restent à l'athlète.
 - **Fin du lien** (des deux côtés) : accès coupé aussitôt (RLS), notes privées et marques « vu » du coach effacées ; les modifications de programme restent.
 - **RGPD** : politique de confidentialité mise à jour (bloc « Partage avec un coach »), consentement daté (`consent_at`), suppression de compte étendue aux liens, notes et marques.
-- **Démo** : Léa, athlète fictive avec sa propre base locale (3 semaines de séances, journal, sommeil) : bouton « Ajouter l'athlète de démo » dans l'espace coach ; « Démo : recevoir une invitation » dans Réglages > Coach.
+- **Démo** : équipe de 10 athlètes fictifs (`src/data/mock/demoRoster.ts`), chacun avec sa base locale (6 semaines, 3 à 4 séances par semaine, journal, sommeil, profils variés), 2 invitations en attente, notes et séances déjà vues : bouton « Charger l'équipe de démo » dans l'onglet Coach ; « Démo : recevoir une invitation » dans Réglages > Coach.
 
 Choix techniques :
 

@@ -4,10 +4,13 @@ import { CoachFailure, type AuthRepo, type CoachRepo, type TrainingData } from '
 import { coachView } from '../shared/coachView';
 import { mockAccount } from './auth.repo';
 import { createMockContext, task, type MockOptions } from './db';
-import { buildDemoAthleteSeed, DEMO_ATHLETE, DEMO_COACH, prefixedStorage } from './demoAthlete';
+import { todayIso } from '../../domain/dates';
+import { DEMO_COACH, prefixedStorage } from './demoAthlete';
+import { buildRosterSeed, DEMO_PENDING, DEMO_ROSTER, rosterSeen } from './demoRoster';
 import { createMockTraining } from './training';
 
 const KEY = 'mock_coach_v1';
+const rosterPrefix = (athleteId: Id): string => `mock_athlete:${athleteId}:`;
 
 interface State {
   coaches: Id[];
@@ -23,7 +26,7 @@ const empty = (): State => ({ coaches: [], links: [], notes: {}, seen: {} });
 /**
  * Partie coach de la démo locale : mêmes règles que Supabase (8 invitations, 14 jours, un seul coach,
  * consentement obligatoire). Tous les comptes démo partagent la même base : un athlète démo
- * réel (autre compte) est vu sur cette base ; Léa, athlète fictive, a la sienne.
+ * réel (autre compte) est vu sur cette base ; chaque athlète de l'équipe fictive a la sienne.
  */
 export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: MockOptions = {}): CoachRepo {
   const now = opts.now ?? (() => new Date());
@@ -137,9 +140,10 @@ export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: Mock
     athlete(athleteId) {
       let data = athletes.get(athleteId);
       if (!data) {
-        // Léa a sa propre base ; un autre compte démo partage la base commune.
-        const ctx = athleteId === DEMO_ATHLETE.id
-          ? createMockContext(prefixedStorage(storage, 'mock_athlete:'), { ...opts, seed: buildDemoAthleteSeed })
+        // Athlète de l'équipe démo : sa propre base ; un autre compte démo partage la base commune.
+        const profile = DEMO_ROSTER.find((r) => r.id === athleteId);
+        const ctx = profile
+          ? createMockContext(prefixedStorage(storage, rosterPrefix(athleteId)), { ...opts, seed: buildRosterSeed(profile) })
           : createMockContext(storage, opts);
         data = coachView(createMockTraining(ctx));
         athletes.set(athleteId, data);
@@ -147,16 +151,41 @@ export function createMockCoachRepo(storage: Storage, auth: AuthRepo, opts: Mock
       return data;
     },
     demo: {
-      addAthlete: () => task(() => {
+      addAthletes: () => task(() => {
         const user = me();
+        const at = now();
+        const today = todayIso(at);
+        const ago = (days: number): string => new Date(at.getTime() - days * 86_400_000).toISOString();
+        // Rechargée à chaque appui : données recalées sur aujourd'hui, programme d'origine.
+        for (const r of DEMO_ROSTER) {
+          prefixedStorage(storage, rosterPrefix(r.id)).clear();
+          athletes.delete(r.id);
+        }
+        const ids = new Set(DEMO_ROSTER.map((r) => r.id));
+        const emails = new Set(DEMO_PENDING.map((i) => i.email));
         update((s) => {
-          if (s.links.some((l) => l.coachId === user.id && l.athleteId === DEMO_ATHLETE.id && l.status === 'active')) return s;
-          const at = now().toISOString();
-          const link: CoachLink = {
-            id: genId(), status: 'active', coachId: user.id, coachName: user.name, coachEmail: user.email,
-            athleteId: DEMO_ATHLETE.id, athleteName: DEMO_ATHLETE.name, invitedEmail: DEMO_ATHLETE.email, createdAt: at, consentAt: at,
+          const kept = s.links.filter((l) => !(l.coachId === user.id
+            && ((l.athleteId !== null && ids.has(l.athleteId)) || (l.status === 'pending' && emails.has(l.invitedEmail)))));
+          const base = { coachId: user.id, coachName: user.name, coachEmail: user.email };
+          const active: CoachLink[] = DEMO_ROSTER.map((r) => ({
+            ...base, id: `link-${r.id}`, status: 'active', athleteId: r.id, athleteName: r.name, invitedEmail: r.email,
+            createdAt: ago(r.linkedDaysAgo + 1), consentAt: ago(r.linkedDaysAgo),
+          }));
+          const pending: CoachLink[] = DEMO_PENDING.map((i) => ({
+            ...base, id: `link-invite-${i.email}`, status: 'pending', athleteId: null, athleteName: '', invitedEmail: i.email,
+            createdAt: ago(i.daysAgo), consentAt: null,
+          }));
+          const notes = { ...s.notes };
+          const seen = { ...s.seen };
+          for (const r of DEMO_ROSTER) {
+            const key = pair(user.id, r.id);
+            if (r.notes) notes[key] = r.notes;
+            else Reflect.deleteProperty(notes, key);
+            seen[key] = rosterSeen(r, today);
+          }
+          return {
+            ...s, coaches: [...new Set([...s.coaches, user.id])], links: [...kept, ...active, ...pending], notes, seen,
           };
-          return { ...s, coaches: [...new Set([...s.coaches, user.id])], links: [...s.links, link] };
         });
       }),
       receiveInvite: () => task(() => {

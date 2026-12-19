@@ -102,8 +102,11 @@ export interface CoachRepo {
   athlete(athleteId: Id): TrainingData;
   /** Démo locale seulement : raccourcis pour montrer la partie coach sans second appareil. */
   demo?: {
-    /** Coach : ajoute une athlète fictive déjà liée, avec trois semaines de données. */
-    addAthlete(): Promise<void>;
+    /**
+     * Coach : charge (ou recharge, recalée sur aujourd'hui) l'équipe fictive : dix athlètes liés avec
+     * six semaines de données, deux invitations en attente, notes privées et séances déjà vues.
+     */
+    addAthletes(): Promise<void>;
     /** Athlète : reçoit une invitation d'un coach fictif. */
     receiveInvite(): Promise<void>;
   };

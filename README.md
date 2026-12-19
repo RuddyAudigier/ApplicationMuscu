@@ -170,7 +170,7 @@ Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes repo
 - **Compte rendu côté coach** : **Vue · séance suivante** marque la séance vue et ouvre la suivante à commenter du même athlète ; la dernière vue, retour à la liste.
 - **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
 - **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
-- **Démo** : « Ajouter l’athlète de démo » (Léa, données fictives) dans l’espace coach, « Démo : recevoir une invitation » dans Réglages > Coach.
+- **Démo** : « Charger l’équipe de démo » dans l’onglet Coach (10 athlètes fictifs, 3 à 4 séances par semaine sur 6 semaines, profils variés : fin de bloc, débutant, inactif, douleur, stagnation, sans semaine type ; 2 invitations en attente ; rechargement recalé sur aujourd’hui), « Démo : recevoir une invitation » dans Réglages > Coach.
 
 ---
 

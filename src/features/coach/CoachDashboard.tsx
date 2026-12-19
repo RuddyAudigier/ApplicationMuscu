@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import {
   useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useSetCoachRole,
@@ -12,7 +13,7 @@ import { plural } from '@/domain/text';
 import {
   Button, EmptyState, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName,
 } from '@/ui';
-import { athleteBase, AthleteProvider } from './AthleteScope';
+import { athleteBase, AthleteProvider, forgetAthlete } from './AthleteScope';
 import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
@@ -227,20 +228,30 @@ function Overview({ links }: { links: ActiveLink[] }) {
 function DemoTools() {
   const demo = useCoachDemo();
   const links = useCoachLinks();
+  const client = useQueryClient();
   const toast = useToast();
+  const [loading, setLoading] = useState(false);
   if (!demo) return null;
+  const load = async (): Promise<void> => {
+    setLoading(true);
+    try {
+      for (const l of links.data?.asCoach ?? []) if (l.athleteId) forgetAthlete(l.athleteId);
+      await demo.addAthletes();
+      await client.invalidateQueries({ queryKey: ['coach'] });
+      toast.show('Équipe de démo chargée : 10 athlètes.', 'success');
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <section className={styles.section} aria-labelledby="coach-demo">
       <SectionTitle id="coach-demo">Démo</SectionTitle>
-      <p className={styles.text}>En démo, aucun autre appareil : ajoute Léa, une athlète fictive avec trois semaines de données.</p>
-      <Button
-        variant="secondary"
-        icon="plus"
-        onClick={() => {
-          void demo.addAthlete().then(() => links.refetch()).then(() => { toast.show('Léa ajoutée.', 'success'); });
-        }}
-      >
-        Ajouter l’athlète de démo
+      <p className={styles.text}>
+        Dix athlètes fictifs, 3 à 4 séances par semaine sur six semaines, avec des profils variés (fin de bloc, débutant,
+        inactif, douleur, stagnation…). Recharger remet tout à aujourd’hui.
+      </p>
+      <Button variant="secondary" icon="team" loading={loading} onClick={() => void load()}>
+        Charger l’équipe de démo
       </Button>
     </section>
   );
@@ -291,7 +302,12 @@ export function CoachDashboard() {
         />
       )}
 
-      {role.isSuccess && links.isSuccess && !role.data && active.length === 0 && <BecomeCoach />}
+      {role.isSuccess && links.isSuccess && !role.data && active.length === 0 && (
+        <>
+          <BecomeCoach />
+          <DemoTools />
+        </>
+      )}
 
       {role.isSuccess && links.isSuccess && (role.data || active.length > 0) && (
         <>
