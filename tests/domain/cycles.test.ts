@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CycleState } from '@/domain/model';
-import { currentBlock, cycleStatus, defaultCycleState, postponeCycle, switchCycle, timeline } from '@/domain/cycles';
+import { currentBlock, cycleStatus, defaultCycleState, postponeCycle, timeline } from '@/domain/cycles';
 
 describe('currentBlock', () => {
   it('returns the stored block when today is inside it', () => {
@@ -62,16 +62,6 @@ describe('postponeCycle', () => {
     const ext = postponeCycle(A2, '2026-11-20');
     expect(ext).toEqual({ current: 'B', startedOn: '2026-11-16', lengthDays: 14, extraDays: 7 });
     expect(cycleStatus(ext, '2026-11-20')).toEqual({ current: 'B', week: 1, weeks: 3, daysLeft: 17, next: 'A' });
-  });
-});
-
-describe('switchCycle', () => {
-  it('starts the other cycle today for 2 weeks', () => {
-    expect(switchCycle(A2, '2026-11-05')).toEqual({ current: 'B', startedOn: '2026-11-05', lengthDays: 14, extraDays: 0 });
-  });
-
-  it('switches from the resolved current cycle when the state is stale', () => {
-    expect(switchCycle(A2, '2026-11-20')).toEqual({ current: 'A', startedOn: '2026-11-20', lengthDays: 14, extraDays: 0 });
   });
 });
 

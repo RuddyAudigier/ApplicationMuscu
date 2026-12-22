@@ -45,13 +45,14 @@ const sameIdentity = (a: Candidate, b: Candidate): boolean =>
  * Ajoute des perfs à l'index. `compact` (insertion chronologique uniquement) écarte, à reps égales
  * et même variante, les candidats plus légers de plus de ε que le nouveau : ils sont dominés par
  * lui et ne peuvent plus être ni référence ni dominant, le résultat de `findPreviousBest` est inchangé.
+ * `at` remplace l'horodatage des perfs (rang dans l'historique, voir `latestPrs`).
  */
-function addToIndex(index: Map<string, Map<number, Candidate[]>>, perfs: Performance[], compact: boolean): void {
+function addToIndex(index: Map<string, Map<number, Candidate[]>>, perfs: Performance[], compact: boolean, at?: number): void {
   for (const p of perfs) {
     const reps = toNumber(p.reps);
     const weight = toNumber(p.weight);
     const date = parseDateToIso(p.performanceDate);
-    const timestamp = performanceTimestamp(p);
+    const timestamp = at ?? performanceTimestamp(p);
     const exKeys = exerciseKeys(p.exerciseId, p);
     if (exKeys.length === 0 || date === null || timestamp === null) continue;
     if (reps === null || reps <= 0 || weight === null || weight < 0) continue;
@@ -250,24 +251,19 @@ export function latestPrs(perfs: Performance[], limit = 3, opts: { dataCapture?:
     .map((p) => ({ p, ts: performanceTimestamp(p), date: parseDateToIso(p.performanceDate) }))
     .filter((x): x is { p: Performance & { weight: number }; ts: number; date: IsoDate } =>
       x.ts !== null && x.date !== null && x.p.weight !== null && x.p.weight >= 0 && x.p.reps > 0)
-    .sort((a, b) => a.ts - b.ts);
+    .sort((a, b) => a.ts - b.ts || a.p.serieNumber - b.p.serieNumber || b.p.weight - a.p.weight || b.p.reps - a.p.reps);
   const index = new Map<string, Map<number, Candidate[]>>();
   const found: RecentPr[] = [];
-  // Les lignes de même horodatage ne se voient pas (comparaison stricte) : traitées par lot.
-  for (let i = 0; i < valid.length;) {
-    let j = i;
-    while (j < valid.length && valid[j]?.ts === valid[i]?.ts) j += 1;
-    const batch = valid.slice(i, j);
-    for (const { p, date } of batch) {
-      const c = classify({ reps: p.reps, weight: p.weight }, findPreviousBest(index as HistoryIndex, p.exerciseId, p));
-      const capture = opts.dataCapture === true && c.improvementStatus === 'data-capture' && !p.isBaseline;
-      const kind: PrKind | null = prKind(c) ?? (capture ? 'donnees' : null);
-      if (kind) {
-        found.push({ key: p.id, exerciseName: p.exerciseName, variantName: p.variantName, reps: p.reps, weight: p.weight, date, kind });
-      }
+  // Le rang sert d'horodatage : les séries d'une séance, envoyées ensemble, partagent le même
+  // `createdAt` et doivent pourtant se voir dans l'ordre (3 × 100 kg = un seul PR, comme au compte rendu).
+  valid.forEach(({ p, date }, rank) => {
+    const c = classify({ reps: p.reps, weight: p.weight }, findPreviousBest(index as HistoryIndex, p.exerciseId, p, { atTimestamp: rank }));
+    const capture = opts.dataCapture === true && c.improvementStatus === 'data-capture' && !p.isBaseline;
+    const kind: PrKind | null = prKind(c) ?? (capture ? 'donnees' : null);
+    if (kind) {
+      found.push({ key: p.id, exerciseName: p.exerciseName, variantName: p.variantName, reps: p.reps, weight: p.weight, date, kind });
     }
-    addToIndex(index, batch.map((x) => x.p), true);
-    i = j;
-  }
+    addToIndex(index, [p], true, rank);
+  });
   return found.reverse().slice(0, limit);
 }

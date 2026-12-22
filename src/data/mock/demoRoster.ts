@@ -1,7 +1,6 @@
-import { sessionKey } from '../../domain/coach';
-import { todayIso } from '../../domain/dates';
+import { sessionKey } from '../../domain/sessions';
+import { addDays, daysBetween, mondayOf, todayIso, weekdayOf } from '../../domain/dates';
 import type { Id, IsoDate, IsoDateTime } from '../../domain/model';
-import { addDays, mondayOf } from '../../domain/planning';
 import { DEFAULT_VARIANT } from '../../domain/variants';
 import { journalSchema } from '../shared/journal';
 import type { MockDb } from './db';
@@ -339,11 +338,6 @@ function rng(seed: string): () => number {
   };
 }
 
-const daysBetween = (from: IsoDate, to: IsoDate): number =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-
-const weekday = (date: IsoDate): number => (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
-
 const roundTo = (v: number, step: number): number => Math.round(v / step) * step;
 
 interface Planned { date: IsoDate; cycle: 'A' | 'B'; session: SessionDef }
@@ -378,14 +372,14 @@ function schedule(p: RosterProfile, today: IsoDate): Planned[] {
       if (random() > p.adherence && w > 0) continue;
       const cycle = cycleAt(date);
       const sessions = program[cycle];
-      const index = p.noPlan ? rotation[cycle]++ % sessions.length : p.days.indexOf(weekday(date)) % sessions.length;
+      const index = p.noPlan ? rotation[cycle]++ % sessions.length : p.days.indexOf(weekdayOf(date)) % sessions.length;
       const session = sessions[index];
       if (session) out.push({ date, cycle, session });
     }
   }
   if (p.trainedToday) {
     const cycle = cycleAt(today);
-    const index = Math.max(0, p.days.indexOf(weekday(today)));
+    const index = Math.max(0, p.days.indexOf(weekdayOf(today)));
     const session = program[cycle][index % program[cycle].length];
     if (session) out.push({ date: today, cycle, session });
   }

@@ -1,7 +1,7 @@
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { useExercises } from '@/data/queries';
 import type { Exercise } from '@/domain/model';
-import { Button, ErrorNotice, PageHeader, Skeleton } from '@/ui';
+import { Button, ErrorNotice, PageHeader, Skeleton, useGoBack } from '@/ui';
 import { CoachNotesField } from './CoachNotesField';
 import { CoachVariantNotesSection } from './SetupNotesSection';
 import styles from './CoachNotesBatchScreen.module.css';
@@ -12,8 +12,7 @@ import styles from './CoachNotesBatchScreen.module.css';
  * Chaque champ s'enregistre à sa sortie, comme sur la fiche exercice.
  */
 export function CoachNotesBatchScreen() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const goBack = useGoBack('/program');
   const [params] = useSearchParams();
   const exercisesQuery = useExercises();
   const ids = (params.get('ids') ?? '').split(',').filter((id) => id !== '');
@@ -26,11 +25,7 @@ export function CoachNotesBatchScreen() {
     <div className={styles.screen}>
       <PageHeader
         title="Coach"
-        onBack={() => {
-          // Arrivée directe (lien, rechargement) : pas d'historique où revenir.
-          if (location.key === 'default') void navigate('/program');
-          else void navigate(-1);
-        }}
+        onBack={goBack}
       />
       <p className={styles.subtitle}>Remarques du coach{title === '' ? '' : ` · ${title}`}</p>
       <p className={styles.hint}>Chaque remarque s’enregistre dès que tu passes au champ suivant.</p>
@@ -67,10 +62,7 @@ export function CoachNotesBatchScreen() {
           variant="accent"
           size="lg"
           fullWidth
-          onClick={() => {
-            if (location.key === 'default') void navigate('/program');
-            else void navigate(-1);
-          }}
+          onClick={goBack}
         >
           Terminé
         </Button>

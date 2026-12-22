@@ -1,3 +1,4 @@
+import { toLocalDate } from '@/domain/dates';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { useEffect, useRef } from 'react';
@@ -95,9 +96,10 @@ async function setup(): Promise<void> {
 
 /** Date locale du rappel à l'heure `time` ('HH:mm'). */
 function fireDate(date: string, time: string): Date {
-  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
+  const at = toLocalDate(date);
   const [hh = 0, mm = 0] = (TIME_RE.test(time) ? time : DEFAULT_TIME).split(':').map(Number);
-  return new Date(y, m - 1, d, hh, mm);
+  at.setHours(hh, mm);
+  return at;
 }
 
 let syncChain: Promise<void> = Promise.resolve();

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
-import { useAppPath, useCycleState, useJournal, usePerformances, useSessions, useViewer, useWeekPlan } from '@/data/queries';
+import { useAppPath, useCycleState, useJournal, usePerformances, useSessions, useViewer, useWeekPlan, retryFailed } from '@/data/queries';
 import { blockReview, compareBlocks, recentBlocks, type BlockComparison, type BlockRange, type BlockReview } from '@/domain/blockReview';
 import { defaultCycleState } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
@@ -8,7 +7,7 @@ import { emptyJournal, setBlockNote, type Journal } from '@/domain/journal';
 import { buildPdf, preloadPdf } from '@/platform/pdf';
 import { shareFile } from '@/platform/share';
 import { useJournalSync } from '@/features/workout';
-import { Button, ErrorNotice, Field, NoteLines, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import { Button, ErrorNotice, Field, NoteLines, PageHeader, SectionTitle, Skeleton, StatTile, useToast, useGoBack } from '@/ui';
 import styles from './ReviewScreen.module.css';
 import { blockLabel, deltaLabel, deltaTrend, energyValue, prLabel, prValue, reviewFileName, reviewPdfModel } from './format';
 
@@ -237,10 +236,8 @@ function Counts({ r }: { r: BlockReview }) {
 /** Bilan d'un bloc A ou B : chiffres, comparaison, ressenti et envoi au coach. */
 export function ReviewScreen() {
   const toast = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
   const viewer = useViewer();
-  const appPath = useAppPath();
+  const goBack = useGoBack(useAppPath()('/'));
   const today = todayIso();
   const cycleQuery = useCycleState();
   const sessionsQuery = useSessions();
@@ -327,19 +324,13 @@ export function ReviewScreen() {
     <div className={styles.screen}>
       <PageHeader
         title="Bilan du bloc"
-        onBack={() => {
-          // Arrivée directe (lien, rechargement) : pas d'historique où revenir.
-          if (location.key === 'default') void navigate(appPath('/'));
-          else void navigate(-1);
-        }}
+        onBack={goBack}
       />
 
       {failed.length > 0 && (
         <ErrorNotice
           message="Impossible de charger le bilan. Vérifie ta connexion puis réessaie."
-          onRetry={() => {
-            for (const q of failed) void q.refetch();
-          }}
+          onRetry={retryFailed(...failed)}
         />
       )}
 

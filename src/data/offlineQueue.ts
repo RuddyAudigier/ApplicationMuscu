@@ -258,6 +258,12 @@ async function flushOnce(repo: PerformancesRepo, storage: Storage, keys: QueueKe
   return { sent, remaining: rest?.length ?? 1, failed, corrupt: rest === null };
 }
 
+/** Un seul onglet envoie à la fois (verrou du navigateur, s'il existe) : jamais deux envois du même lot. */
+function exclusive(keys: QueueKeys, task: () => Promise<FlushResult>): Promise<FlushResult> {
+  const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks;
+  return locks ? locks.request(keys.queue, task) : task();
+}
+
 const running = new WeakMap<Storage, Map<string, Promise<FlushResult>>>();
 
 /**
@@ -275,7 +281,7 @@ export function flush(repo: PerformancesRepo, storage?: Storage, keys: QueueKeys
   running.set(store, byKey);
   const current = byKey.get(keys.queue);
   if (current) return current;
-  const p = flushOnce(repo, store, keys).finally(() => {
+  const p = exclusive(keys, () => flushOnce(repo, store, keys)).finally(() => {
     byKey.delete(keys.queue);
     notify();
   });
@@ -315,7 +321,7 @@ export function resendArchived(storage?: Storage, keys: QueueKeys = SUPABASE_QUE
 
 /* ---------- Hooks ---------- */
 
-/** Rejoue la file du backend courant au montage et à chaque retour en ligne ; recharge les performances si envoi. */
+/** Rejoue la file du backend courant au montage, au retour en ligne et au retour sur l'app ; recharge les performances si envoi. */
 export function useOfflineQueueSync(): void {
   const { performances, kind } = useBackend();
   const client = useQueryClient();
@@ -328,9 +334,14 @@ export function useOfflineQueueSync(): void {
       });
     };
     sync();
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') sync();
+    };
     window.addEventListener('online', sync);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       window.removeEventListener('online', sync);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [performances, kind, client]);
 }

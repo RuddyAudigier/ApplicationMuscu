@@ -2,11 +2,13 @@
 export { BackendProvider, useBackend } from '../context';
 export {
   failedCount, flush, MOCK_QUEUE_KEYS, OFFLINE_QUEUE_CORRUPT_KEY, OFFLINE_QUEUE_FAILED_KEY, pendingCount, queueKeysFor, resendArchived,
-  SUPABASE_QUEUE_KEYS, useOfflineQueueStatus, useOfflineQueueSync,
+  queueStatus, SUPABASE_QUEUE_KEYS, useOfflineQueueStatus, useOfflineQueueSync,
   type FlushResult, type OfflineQueueStatus, type QueueKeys,
 } from '../offlineQueue';
+export { SUPABASE_LOCAL_KEYS } from '../supabase/localKeys';
 export { archiveCount } from '../shared/storage';
 export { queryKeys } from './keys';
+export { retryFailed } from './retry';
 export { useCreateExercise, useDeleteExercise, useExercises, useUpdateExercise, type UpdateExerciseVars } from './exercises';
 export { useDeleteSession, useSaveSession, useSessions, type SaveSessionVars } from './sessions';
 export {

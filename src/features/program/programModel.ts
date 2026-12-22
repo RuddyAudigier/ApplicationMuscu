@@ -1,3 +1,4 @@
+import { daysBetween, toLocalDate } from '@/domain/dates';
 import { cycleStatus, daysForWeeks, lengthLabel, nextBlockStart, postponedDays, weeksForDays } from '@/domain/cycles';
 import type { CycleId, CycleState, Id, IsoDate, Performance, Session } from '@/domain/model';
 import { plural } from '@/domain/text';
@@ -22,12 +23,6 @@ export function isDuplicateName(sessions: Session[], name: string, cycle: CycleI
   return sessions.some((s) => s.id !== selfId && s.cycle === cycle && normalizeSearch(s.name) === key);
 }
 
-const DAY_MS = 86_400_000;
-const dayNumber = (iso: IsoDate): number => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
-  return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
-};
-
 /** Date de la dernière performance enregistrée sous le nom de la séance, `null` sinon. */
 export function lastDoneOn(perfs: Performance[], sessionName: string): IsoDate | null {
   let last: IsoDate | null = null;
@@ -42,7 +37,7 @@ export interface LastDone { isToday: boolean; label: string }
 /** « Aujourd’hui », « Hier », « il y a N j » ; `null` si jamais faite. */
 export function lastDoneLabel(date: IsoDate | null, today: IsoDate): LastDone | null {
   if (date === null) return null;
-  const days = dayNumber(today) - dayNumber(date);
+  const days = daysBetween(date, today);
   if (days <= 0) return { isToday: true, label: 'Aujourd’hui' };
   if (days === 1) return { isToday: false, label: 'Hier' };
   return { isToday: false, label: `il y a ${String(days)} j` };
@@ -57,16 +52,14 @@ export function tabCaption(state: CycleState, today: IsoDate, cycle: CycleId): s
 /** Durées proposées : 1 à 4 semaines par pas de 0,5 (en jours : 7, 11, 14, 18, 21, 25, 28). */
 export const LENGTH_OPTIONS = [1, 1.5, 2, 2.5, 3, 3.5, 4].map((w) => ({
   value: String(daysForWeeks(w)),
-  label: `${String(w).replace('.', ',')} semaine${w >= 2 ? 's' : ''}`,
+  label: lengthLabel(daysForWeeks(w)),
 }));
-
 
 /** « Prochain cycle B le jeudi 12 déc. » (+ « · reporté de N semaine(s) »). */
 export function nextCycleLine(state: CycleState, today: IsoDate): string {
   const status = cycleStatus(state, today);
-  const [y = 0, m = 1, d = 1] = nextBlockStart(state, today).split('-').map(Number);
   const date = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' })
-    .format(new Date(y, m - 1, d));
+    .format(toLocalDate(nextBlockStart(state, today)));
   const extra = postponedDays(state, today);
   const postponed = extra > 0 ? ` · reporté de ${plural(weeksForDays(extra), 'semaine')}` : '';
   return `Prochain cycle ${status.next} le ${date}${postponed}`;

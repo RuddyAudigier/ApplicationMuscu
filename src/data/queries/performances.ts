@@ -3,10 +3,10 @@ import { useMemo } from 'react';
 import type { Id, Performance, PerformanceInput, PerformancePatch } from '../../domain/model';
 import { buildHistoryIndex, type HistoryIndex } from '../../domain/records';
 import { useBackend } from '../context';
-import { enqueue, queueKeysFor } from '../offlineQueue';
-import { NetworkError } from '../ports';
+import { enqueue, flush, queueKeysFor } from '../offlineQueue';
+import { NetworkError, type PerformancesRepo } from '../ports';
 import { queryKeys } from './keys';
-import { requireOnline } from './online';
+import { onlineOnly, requireOnline } from './online';
 
 /** Toutes les performances (séries enregistrées), les plus récentes d'abord. */
 export function usePerformances(): UseQueryResult<Performance[]> {
@@ -40,7 +40,14 @@ export function useAddPerformances(): UseMutationResult<AddPerformancesResult, E
       }
     },
     onSuccess: async ({ queued }) => {
-      if (!queued) await client.invalidateQueries({ queryKey: queryKeys.performances });
+      if (queued) return;
+      // Le réseau répond : les lots restés en file partent aussi, sans attendre un retour en ligne.
+      void flush(performances, undefined, queueKeysFor(kind)).then(({ sent }) => {
+        if (sent > 0) void client.invalidateQueries({ queryKey: queryKeys.performances });
+      }, (e: unknown) => {
+        console.error('[offline] Synchronisation de la file impossible :', e);
+      });
+      await client.invalidateQueries({ queryKey: queryKeys.performances });
     },
   });
 }
@@ -56,30 +63,45 @@ export function useHistoryIndex(): HistoryIndex {
 
 type PerformanceUpdate = { id: Id; patch: PerformancePatch }[];
 
-/** Suppression de séries enregistrées (record faux) : en ligne seulement, puis relecture des performances. */
-export function useRemovePerformances(): UseMutationResult<Performance[], Error, Id[]> {
+/**
+ * Écriture en ligne seulement, puis relecture. Si la relecture échoue alors que l'écriture a réussi,
+ * le changement est appliqué au cache : l'écran n'annonce pas un échec qui n'a pas eu lieu.
+ */
+function useRewrite<V>(
+  write: (repo: PerformancesRepo, vars: V) => Promise<void>,
+  apply: (cached: Performance[], vars: V) => Performance[],
+): UseMutationResult<Performance[], Error, V> {
   const { performances } = useBackend();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: requireOnline(async (ids: Id[]) => {
-      await performances.remove(ids);
-      const fresh = await performances.list();
+    ...onlineOnly,
+    mutationFn: requireOnline(async (vars: V) => {
+      await write(performances, vars);
+      // Une lecture lancée avant l'écriture ne doit pas remettre les anciennes valeurs.
+      await client.cancelQueries({ queryKey: queryKeys.performances });
+      const fresh = await performances.list().catch((e: unknown) => {
+        const cached = client.getQueryData<Performance[]>(queryKeys.performances);
+        if (!cached) throw e;
+        return apply(cached, vars);
+      });
       client.setQueryData(queryKeys.performances, fresh);
       return fresh;
     }),
+    // Échec partiel possible (plusieurs lignes) : l'écran relit ce qui est réellement enregistré.
+    onError: () => { void client.invalidateQueries({ queryKey: queryKeys.performances }); },
   });
 }
 
-/** Correction de séries enregistrées (compte rendu, records) : en ligne seulement, puis relecture des performances. */
-export function useUpdatePerformances(): UseMutationResult<Performance[], Error, PerformanceUpdate> {
-  const { performances } = useBackend();
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: requireOnline(async (patches: PerformanceUpdate) => {
-      await performances.update(patches);
-      const fresh = await performances.list();
-      client.setQueryData(queryKeys.performances, fresh);
-      return fresh;
-    }),
-  });
-}
+/** Suppression de séries enregistrées (record faux). */
+export const useRemovePerformances = (): UseMutationResult<Performance[], Error, Id[]> =>
+  useRewrite<Id[]>((repo, ids) => repo.remove(ids), (cached, ids) => cached.filter((p) => !ids.includes(p.id)));
+
+/** Correction de séries enregistrées (compte rendu, records). */
+export const useUpdatePerformances = (): UseMutationResult<Performance[], Error, PerformanceUpdate> =>
+  useRewrite<PerformanceUpdate>(
+    (repo, patches) => repo.update(patches),
+    (cached, patches) => {
+      const byId = new Map(patches.map((p) => [p.id, p.patch]));
+      return cached.map((p) => ({ ...p, ...byId.get(p.id) }));
+    },
+  );

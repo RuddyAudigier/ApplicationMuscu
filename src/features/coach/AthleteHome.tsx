@@ -10,7 +10,7 @@ import { todayIso } from '@/domain/dates';
 import { shortDayLabel } from '@/domain/nutrition';
 import { CheckinHistory } from '@/features/checkin';
 import { MonthCalendar } from '@/features/home';
-import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, useDraft } from '@/ui';
 import { athleteBase, forgetAthlete, useActiveLink } from './AthleteScope';
 import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
@@ -49,14 +49,14 @@ function AthleteNav({ base, name, today }: { base: string; name: string; today: 
 function PrivateNotes({ athleteId }: { athleteId: string }) {
   const notes = useAthleteNotes(athleteId);
   if (notes.isPending) return <Skeleton height={90} />;
-  if (notes.isError) return <ErrorNotice message="Notes privées indisponibles." onRetry={() => void notes.refetch()} />;
-  return <NotesField key={notes.data} athleteId={athleteId} saved={notes.data} />;
+  if (notes.data === undefined) return <ErrorNotice message="Notes privées indisponibles." onRetry={() => void notes.refetch()} />;
+  return <NotesField athleteId={athleteId} saved={notes.data} />;
 }
 
 function NotesField({ athleteId, saved }: { athleteId: string; saved: string }) {
   const toast = useToast();
   const save = useSaveAthleteNotes(athleteId);
-  const [text, setText] = useState(saved);
+  const [text, setText] = useDraft(saved);
   return (
     <Field
       as="textarea"
@@ -87,7 +87,7 @@ export function AthleteHome() {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const base = athleteBase(athleteId);
   const name = link ? displayName(link.athleteName, link.invitedEmail) : '';
-  const cycleState = cycle.isSuccess ? (cycle.data ?? defaultCycleState(today)) : null;
+  const cycleState = cycle.data !== undefined ? (cycle.data ?? defaultCycleState(today)) : null;
 
   return (
     <div className={styles.screen}>
@@ -125,7 +125,9 @@ export function AthleteHome() {
             <Icon name="chevron" size={18} />
           </Link>
         )}
-        {checkins.length === 0 ? (
+        {!checkins ? (
+          !failed && <Skeleton height={56} />
+        ) : checkins.length === 0 ? (
           <p className={styles.help}>Aucun bilan envoyé pour l’instant. {name} le remplit dans l’app à partir du vendredi.</p>
         ) : (
           <CheckinHistory

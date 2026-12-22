@@ -1,9 +1,10 @@
+import { doneSessions } from './sessions';
 import { currentBlock, cycleStatus } from './cycles';
-import { parseDateToIso } from './dates';
+import { addDays, mondayOf } from './dates';
 import { plural } from './text';
 import type { CycleState, IsoDate, Performance, Session, WeekPlan } from './model';
 import { latestPrs } from './records';
-import { addDays, mondayOf, weekOccurrences } from './planning';
+import { weekOccurrences } from './planning';
 
 export interface Reminder {
   /** `yyyymmdd * 10 + rang du jour` (séances 0–8, bascule 9) : stable, donc réutilisable comme id de notification. */
@@ -51,7 +52,7 @@ export function planReminders(input: {
         date: o.date,
         title: `Cycle ${current} · ${o.session.name}`,
         body: `${plural(count, 'exercice', 'exercices')} · ${plural(series, 'série', 'séries')} · ${tail}`,
-        largeBody: `${o.session.exercises.map((e) => e.name).join(' · ')}\n${String(series)} séries prévues · ${tail}`,
+        largeBody: `${o.session.exercises.map((e) => e.name).join(' · ')}\n${plural(series, 'série prévue', 'séries prévues')} · ${tail}`,
       });
     }
   }
@@ -67,13 +68,9 @@ export function planReminders(input: {
       let body = `Bloc ${status.current} terminé`;
       if (blockStart <= today) {
         const last = switchDate < today ? switchDate : today;
-        const done = new Set<string>();
-        for (const p of perfs) {
-          const d = parseDateToIso(p.performanceDate);
-          if (d !== null && d >= blockStart && d <= last) done.add(`${d}|${p.sessionName}`);
-        }
+        const done = doneSessions(perfs).filter((d) => d.date >= blockStart && d.date <= last).length;
         const prs = latestPrs(perfs, Infinity, { dataCapture: true }).filter((pr) => pr.date >= blockStart && pr.date <= last).length;
-        body += ` · ${plural(done.size, 'séance', 'séances')} · ${String(prs)} PR`;
+        body += ` · ${plural(done, 'séance', 'séances')} · ${String(prs)} PR`;
       }
       out.push({
         id: idOf(switchDate, 9),

@@ -1,7 +1,8 @@
-import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
+import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import { isNetworkMessage } from '../authErrors';
 import { deleteNutritionFiles } from './nutrition.repo';
 import { NetworkError, AuthFailure, type AuthErrorCode, type AuthRepo, type AuthUser } from '../ports';
+import { storedUser, type StoredUser } from './storedUser';
 
 /** Codes d'erreur Supabase Auth (`error.code`) → cause commune. */
 const CODES: Record<string, AuthErrorCode> = {
@@ -27,7 +28,7 @@ function failure(error: AuthError): AuthFailure {
   return new AuthFailure('unknown', error.message);
 }
 
-function toUser(user: User): AuthUser {
+function toUser(user: StoredUser): AuthUser {
   const name: unknown = user.user_metadata.name;
   return { id: user.id, email: user.email ?? '', name: typeof name === 'string' ? name : '' };
 }
@@ -40,16 +41,21 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
   return {
     snapshot: () => undefined,
     async current() {
+      // Hors ligne avec un jeton expiré : supabase-js insisterait 30 s avant de répondre « pas de session ».
+      const known = navigator.onLine ? null : storedUser(client);
+      if (known) return toUser(known);
       const { data } = await client.auth.getSession();
-      return data.session ? toUser(data.session.user) : null;
+      const user = data.session?.user ?? storedUser(client);
+      return user ? toUser(user) : null;
     },
     onChange(listener) {
       const timers = new Set<ReturnType<typeof setTimeout>>();
-      const { data } = client.auth.onAuthStateChange((_event, session) => {
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        const user = session?.user ?? (event === 'SIGNED_OUT' ? null : storedUser(client));
         // Rappel synchrone de supabase-js : le travail de l'écran est différé hors du verrou d'auth.
         const timer = setTimeout(() => {
           timers.delete(timer);
-          listener(session ? toUser(session.user) : null);
+          listener(user ? toUser(user) : null);
         }, 0);
         timers.add(timer);
       });
@@ -106,10 +112,10 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
         }
       }
       // Fonction SQL `delete_my_account` (scripts/sql/2026-12-18_suppression_compte.sql).
-      const { error } = await client.rpc('delete_my_account');
+      const { error, status } = await client.rpc('delete_my_account');
       if (error) {
         if (error.code === 'PGRST202') throw new AuthFailure('not_installed', 'delete_my_account');
-        if (isNetworkMessage(error.message)) throw new AuthFailure('network');
+        if (status === 0 || isNetworkMessage(error.message)) throw new AuthFailure('network');
         throw new AuthFailure('unknown', error.message);
       }
       // Le compte n'existe plus côté serveur : seule la session locale reste à effacer.

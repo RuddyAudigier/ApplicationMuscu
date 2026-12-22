@@ -1,20 +1,19 @@
-import { useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   useAppPath, useCheckins, useCoachLinks, useJournal, useMarkSeen, usePerformances, useSaveCheckin, useSeenSessions, useTracking,
-  useViewer,
+  useViewer, retryFailed,
 } from '@/data/queries';
 import {
   CHECKIN_NEEDS, CHECKIN_TEXT, checkinKey, checkinWeek, emptyAnswers, missingAnswers, SHARE_LABELS, weekLabel, weekStats,
   type CheckinAnswers, type CheckinShare, type WeeklyCheckin,
 } from '@/domain/checkin';
 import { displayName, firstName } from '@/domain/coach';
-import { todayIso } from '@/domain/dates';
-import { Button, EmptyState, ErrorNotice, Field, PageHeader, Pill, Skeleton, useToast } from '@/ui';
+import { isIsoDate, todayIso } from '@/domain/dates';
+import { Button, EmptyState, ErrorNotice, Field, PageHeader, Pill, Skeleton, useToast, useGoBack } from '@/ui';
 import { CheckinAnswersView, CheckinHistory, WeekSummary } from './CheckinParts';
 import styles from './Checkin.module.css';
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const Req = () => <span className={styles.required} aria-hidden="true"> *</span>;
 
 /** Questionnaire de la semaine (repris de la fiche « Retour hebdomadaire » du coach). */
@@ -134,9 +133,8 @@ function CheckinForm({ week, initial, onSent }: { week: string; initial: Checkin
  * le bilan passe en « lu » à l'ouverture.
  */
 export function CheckinScreen() {
-  const navigate = useNavigate();
-  const location = useLocation();
   const appPath = useAppPath();
+  const back = useGoBack(appPath('/'));
   const viewer = useViewer();
   const [params, setParams] = useSearchParams();
   const today = todayIso();
@@ -147,29 +145,31 @@ export function CheckinScreen() {
   const tracking = useTracking();
   const seen = useSeenSessions(viewer?.athleteId ?? '');
   const markSeen = useMarkSeen(viewer?.athleteId ?? '');
-  const [editing, setEditing] = useState(false);
+  /** Semaine dont le bilan envoyé est rouvert : une autre semaine s'affiche en lecture. */
+  const [editing, setEditing] = useState<string | null>(null);
 
   const requested = params.get('semaine');
   const latest = checkins.data?.[0]?.week;
-  const week = requested && ISO.test(requested) ? requested : viewer ? (latest ?? checkinWeek(today)) : checkinWeek(today);
+  const week = requested && isIsoDate(requested) ? requested : viewer ? (latest ?? checkinWeek(today)) : checkinWeek(today);
   const sent = checkins.data?.find((c) => c.week === week) ?? null;
   const stats = useMemo(
-    () => (perfs.data && journal.isSuccess ? weekStats(week, perfs.data, journal.data ?? null) : null),
-    [week, perfs.data, journal.isSuccess, journal.data],
+    () => (perfs.data && journal.data !== undefined ? weekStats(week, perfs.data, journal.data) : null),
+    [week, perfs.data, journal.data],
   );
   const coach = links.data?.asAthlete.find((l) => l.status === 'active');
 
   // Coach : un bilan ouvert est lu.
   const key = checkinKey(week);
   const unread = viewer !== null && sent !== null && seen.data !== undefined && !seen.data.has(key);
+  const { mutate: mark } = markSeen;
+  /** Une seule tentative par semaine : un échec est retenté à la prochaine ouverture, pas en boucle. */
+  const tried = useRef<string | null>(null);
   useEffect(() => {
-    if (unread && !markSeen.isPending) markSeen.mutate([key]);
-  }, [unread, key, markSeen]);
+    if (!unread || tried.current === key) return;
+    tried.current = key;
+    mark([key]);
+  }, [unread, key, mark]);
 
-  const back = (): void => {
-    if (location.key !== 'default') void navigate(-1);
-    else void navigate(appPath('/'));
-  };
   const others = (checkins.data ?? []).filter((c) => c.week !== week);
   const failed = [checkins, perfs, journal].filter((q) => q.isError);
 
@@ -179,12 +179,12 @@ export function CheckinScreen() {
       {failed.length > 0 && (
         <ErrorNotice
           message="Impossible de charger le bilan. Vérifie ta connexion puis réessaie."
-          onRetry={() => { for (const q of failed) void q.refetch(); }}
+          onRetry={retryFailed(...failed)}
         />
       )}
-      {(checkins.isPending || !stats) && failed.length === 0 && <Skeleton height={200} />}
+      {(!checkins.data || !stats) && failed.length === 0 && <Skeleton height={200} />}
 
-      {checkins.isSuccess && stats && (
+      {checkins.data && stats && (
         <>
           <WeekSummary week={week} stats={stats} sleep={tracking.sleep} athlete={viewer ? firstName(viewer.athleteName) : undefined} />
 
@@ -192,10 +192,10 @@ export function CheckinScreen() {
             sent ? <CheckinAnswersView checkin={sent} nutritionHref={appPath(`/nutrition?semaine=${week}`)} /> : (
               <EmptyState icon="calendar" title="Pas de bilan cette semaine" message={`${viewer.athleteName} n’a pas envoyé de bilan pour la semaine du ${weekLabel(week)}.`} />
             )
-          ) : sent && !editing ? (
+          ) : sent && editing !== week ? (
             <>
               <CheckinAnswersView checkin={sent} />
-              <Button variant="secondary" icon="edit" onClick={() => { setEditing(true); }}>Modifier mon bilan</Button>
+              <Button variant="secondary" icon="edit" onClick={() => { setEditing(week); }}>Modifier mon bilan</Button>
             </>
           ) : (
             <>
@@ -209,7 +209,7 @@ export function CheckinScreen() {
                 week={week}
                 initial={sent ?? emptyAnswers()}
                 onSent={() => {
-                  setEditing(false);
+                  setEditing(null);
                   setParams({ semaine: week }, { replace: true });
                 }}
               />

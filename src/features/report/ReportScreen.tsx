@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useAppPath, useExercises, useJournal, usePerformances, useUpdatePerformances, useViewer } from '@/data/queries';
-import { doneSessions } from '@/domain/coach';
+import { useAppPath, useExercises, useJournal, usePerformances, useUpdatePerformances, useViewer, retryFailed } from '@/data/queries';
+import { isIsoDate } from '@/domain/dates';
+import { doneSessions } from '@/domain/sessions';
 import { ENERGY_MAX } from '@/domain/journal';
 import { formatDecimal } from '@/domain/numbers';
 import { reportFromHistory, reportSeriesRows, sessionsOn, withRefreshedSeries, type Report } from '@/domain/report';
@@ -25,7 +26,7 @@ import {
   Skeleton,
   SectionTitle,
   StatTile,
-  useToast,
+  useToast, useGoBack,
 } from '@/ui';
 import {
   EnergyMeter,
@@ -483,22 +484,18 @@ function ReportView({ initial, past = false, switcher = null, review = null, fee
   );
 }
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Compte rendu d'une séance passée : `/report?date=AAAA-MM-JJ` (+ `seance` si plusieurs ce jour-là). */
 function PastReport({ date }: { date: string }) {
-  const navigate = useNavigate();
   const viewer = useViewer();
   const appPath = useAppPath();
-  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const perfs = usePerformances();
   const exercises = useExercises();
   const journal = useJournal();
   const logs = journal.data?.logs;
   const sessions = useMemo(
-    () => (perfs.data && journal.isSuccess ? sessionsOn(date, perfs.data, logs ?? []) : []),
-    [date, perfs.data, journal.isSuccess, logs],
+    () => (perfs.data && journal.data !== undefined ? sessionsOn(date, perfs.data, logs ?? []) : []),
+    [date, perfs.data, journal.data, logs],
   );
   const wanted = params.get('seance');
   const session = sessions.find((s) => s.sessionName === wanted) ?? sessions[0] ?? null;
@@ -509,11 +506,9 @@ function PastReport({ date }: { date: string }) {
     [session, perfs.data, exercises.data, logs, journal.data?.setups],
   );
   const failed = [perfs, exercises, journal].filter((q) => q.isError);
-  const ready = perfs.isSuccess && exercises.isSuccess && journal.isSuccess;
-  const back = (): void => {
-    if (location.key === 'default') void navigate(appPath('/'));
-    else void navigate(-1);
-  };
+  // Données présentes, même si une relecture en arrière-plan échoue : la saisie en cours reste affichée.
+  const ready = perfs.data !== undefined && exercises.data !== undefined && journal.data !== undefined;
+  const back = useGoBack(appPath('/'));
 
   if (ready && report && session) {
     const switcher = sessions.length > 1 ? (
@@ -550,9 +545,7 @@ function PastReport({ date }: { date: string }) {
       {failed.length > 0 ? (
         <ErrorNotice
           message="Impossible de retrouver cette séance. Vérifie ta connexion puis réessaie."
-          onRetry={() => {
-            for (const q of failed) void q.refetch();
-          }}
+          onRetry={retryFailed(...failed)}
         />
       ) : !ready ? (
         <div aria-busy="true">
@@ -574,7 +567,7 @@ export function ReportScreen() {
   const [params] = useSearchParams();
   const viewer = useViewer();
   const date = params.get('date');
-  if (date !== null && ISO.test(date)) return <PastReport date={date} />;
+  if (date !== null && isIsoDate(date)) return <PastReport date={date} />;
   if (viewer) return <LatestAthleteReport />;
   return <LastReport />;
 }

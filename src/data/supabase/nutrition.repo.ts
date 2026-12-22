@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Id } from '../../domain/model';
+import { isNetworkMessage } from '../authErrors';
 import { BackendError, NetworkError, type NutritionRepo } from '../ports';
 import { type Db, fail, isSchemaGap, must, run } from './client';
 
@@ -23,7 +24,7 @@ interface StorageFailure { message: string }
 
 function storageError(error: StorageFailure, context: string): Error {
   if (/bucket not found/i.test(error.message)) return new BackendError(NOT_INSTALLED);
-  if (/failed to fetch|network|load failed/i.test(error.message)) {
+  if (isNetworkMessage(error.message)) {
     return new NetworkError(`${context} : réseau indisponible (${error.message}).`);
   }
   return new BackendError(`${context} : ${error.message}`);
@@ -64,6 +65,10 @@ export async function deleteNutritionFiles(client: SupabaseClient, userId: Id): 
   }
 }
 
+/** L'écriture a pu aboutir malgré l'erreur (réseau coupé, passerelle 502/504). */
+const isUncertain = (e: unknown): boolean =>
+  e instanceof NetworkError || (e instanceof BackendError && (e.status === 502 || e.status === 504));
+
 const rowSchema = z.object({ id: z.string(), day: z.string(), path: z.string(), created_at: z.string() });
 
 /** Captures nutrition : une ligne par image (`nutrition_captures`), le fichier dans l'espace privé. */
@@ -103,8 +108,9 @@ export function createNutritionRepo(db: Db, files: NutritionFiles, owner: () => 
           fail(error, ctx, status);
         }
       } catch (e) {
-        // Ligne refusée : l'image envoyée ne doit pas rester orpheline (l'erreur d'origine prime).
-        await files.remove([path]).catch(() => undefined);
+        // Ligne refusée : l'image ne doit pas rester orpheline (l'erreur d'origine prime). Réponse perdue :
+        // la ligne existe peut-être, l'image est gardée pour ne pas laisser une capture sans fichier.
+        if (!isUncertain(e)) await files.remove([path]).catch(() => undefined);
         throw e;
       }
     },

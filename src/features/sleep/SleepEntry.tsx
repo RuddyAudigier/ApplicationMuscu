@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { todayIso } from '@/domain/dates';
+import { isIsoDate, todayIso } from '@/domain/dates';
 import type { IsoDate } from '@/domain/model';
 import {
   deleteNap,
@@ -56,7 +56,7 @@ export function EntryForm({
   const l = LABELS[kind];
   const minutes = minutesOf(kind, value);
   const error = errorOf(kind, value);
-  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(value.date) && value.date <= today;
+  const dateOk = isIsoDate(value.date) && value.date <= today;
 
   const save = async (): Promise<void> => {
     setTried(true);

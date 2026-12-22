@@ -1,6 +1,5 @@
 import type { Id, IsoDate, IsoDateTime } from './model';
-import { addDays, weekdayOf } from './planning';
-import { isoToShortFr } from './dates';
+import { addDays, isoToShortFr, weekdayShort } from './dates';
 
 /*
  * Suivi nutrition : captures (appli de suivi, photo du repas) envoyées jour par jour, plusieurs par
@@ -28,7 +27,5 @@ export function captureDays(captures: NutritionCapture[], from: IsoDate, to: Iso
   return out;
 }
 
-const SHORT_DAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'] as const;
-
 /** « lun. 21/12 » */
-export const shortDayLabel = (iso: IsoDate): string => `${SHORT_DAYS[weekdayOf(iso)] ?? ''} ${isoToShortFr(iso)}`;
+export const shortDayLabel = (iso: IsoDate): string => `${weekdayShort(iso)} ${isoToShortFr(iso)}`;

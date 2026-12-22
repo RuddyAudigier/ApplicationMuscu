@@ -1,4 +1,4 @@
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, createMemoryRouter, useRouteError, type RouteObject } from 'react-router';
 import {
   ForgotPasswordScreen,
   LoginScreen,
@@ -20,56 +20,67 @@ import { ReviewScreen } from '@/features/review';
 import { SettingsScreen } from '@/features/settings';
 import { SleepReviewScreen, SleepScreen } from '@/features/sleep';
 import { WorkoutScreen } from '@/features/workout';
+import { ErrorScreen } from './ErrorScreen';
 import { Layout } from './Layout';
 
+function RouteError() {
+  return <ErrorScreen error={useRouteError()} />;
+}
+
 export const routes: RouteObject[] = [
-  // Pages publiques : compte et documentation.
-  { path: '/connexion', element: <PublicOnly><LoginScreen /></PublicOnly> },
-  { path: '/inscription', element: <PublicOnly><SignupScreen /></PublicOnly> },
-  { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
-  { path: '/nouveau-mot-de-passe', element: <RequireAuth><ResetPasswordScreen /></RequireAuth> },
-  { path: '/docs', element: <DocsScreen /> },
-  { path: '/confidentialite', element: <PrivacyScreen /> },
   {
-    element: (
-      <RequireAuth>
-        <Layout />
-      </RequireAuth>
-    ),
+    // Erreur de rendu d'un écran : écran de secours en français, jamais celui de React Router.
+    errorElement: <RouteError />,
     children: [
-      { path: '/', element: <HomeScreen /> },
-      { path: '/program', element: <ProgramScreen /> },
-      { path: '/program/:sessionId', element: <SessionViewScreen /> },
-      { path: '/workout', element: <WorkoutScreen /> },
-      { path: '/report', element: <ReportScreen /> },
-      { path: '/bilan', element: <ReviewScreen /> },
-      { path: '/bilan-semaine', element: <CheckinScreen /> },
-      { path: '/nutrition', element: <NutritionScreen /> },
-      { path: '/sommeil', element: <SleepScreen /> },
-      { path: '/sommeil/bilan', element: <SleepReviewScreen /> },
-      { path: '/records/add', element: <AddRecordScreen /> },
-      { path: '/records/:exerciseId?', element: <RecordsScreen /> },
-      { path: '/exercises', element: <ExercisesScreen /> },
-      { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
-      { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
-      { path: '/settings', element: <SettingsScreen /> },
-      { path: '/coach', element: <CoachDashboard /> },
-      { path: '/coach/invitation/:linkId', element: <InvitationScreen /> },
+      // Pages publiques : compte et documentation.
+      { path: '/connexion', element: <PublicOnly><LoginScreen /></PublicOnly> },
+      { path: '/inscription', element: <PublicOnly><SignupScreen /></PublicOnly> },
+      { path: '/mot-de-passe-oublie', element: <ForgotPasswordScreen /> },
+      { path: '/nouveau-mot-de-passe', element: <RequireAuth><ResetPasswordScreen /></RequireAuth> },
+      { path: '/docs', element: <DocsScreen /> },
+      { path: '/confidentialite', element: <PrivacyScreen /> },
       {
-        // Espace d'un athlète vu par son coach : écrans existants en lecture seule, programme modifiable.
-        path: '/coach/athletes/:athleteId',
-        element: <AthleteSpace />,
+        element: (
+          <RequireAuth>
+            <Layout />
+          </RequireAuth>
+        ),
         children: [
-          { index: true, element: <AthleteHome /> },
-          { path: 'report', element: <ReportScreen /> },
-          { path: 'bilan', element: <ReviewScreen /> },
-          { path: 'bilan-semaine', element: <CheckinScreen /> },
-          { path: 'nutrition', element: <NutritionScreen /> },
-          { path: 'sommeil', element: <SleepScreen /> },
-          { path: 'sommeil/bilan', element: <SleepReviewScreen /> },
-          { path: 'records/:exerciseId?', element: <RecordsScreen /> },
-          { path: 'program', element: <ProgramScreen /> },
-          { path: 'program/:sessionId', element: <SessionViewScreen /> },
+          { path: '/', element: <HomeScreen /> },
+          { path: '/program', element: <ProgramScreen /> },
+          { path: '/program/:sessionId', element: <SessionViewScreen /> },
+          { path: '/workout', element: <WorkoutScreen /> },
+          { path: '/report', element: <ReportScreen /> },
+          { path: '/bilan', element: <ReviewScreen /> },
+          { path: '/bilan-semaine', element: <CheckinScreen /> },
+          { path: '/nutrition', element: <NutritionScreen /> },
+          { path: '/sommeil', element: <SleepScreen /> },
+          { path: '/sommeil/bilan', element: <SleepReviewScreen /> },
+          { path: '/records/add', element: <AddRecordScreen /> },
+          { path: '/records/:exerciseId?', element: <RecordsScreen /> },
+          { path: '/exercises', element: <ExercisesScreen /> },
+          { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
+          { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
+          { path: '/settings', element: <SettingsScreen /> },
+          { path: '/coach', element: <CoachDashboard /> },
+          { path: '/coach/invitation/:linkId', element: <InvitationScreen /> },
+          {
+            // Espace d'un athlète vu par son coach : écrans existants en lecture seule, programme modifiable.
+            path: '/coach/athletes/:athleteId',
+            element: <AthleteSpace />,
+            children: [
+              { index: true, element: <AthleteHome /> },
+              { path: 'report', element: <ReportScreen /> },
+              { path: 'bilan', element: <ReviewScreen /> },
+              { path: 'bilan-semaine', element: <CheckinScreen /> },
+              { path: 'nutrition', element: <NutritionScreen /> },
+              { path: 'sommeil', element: <SleepScreen /> },
+              { path: 'sommeil/bilan', element: <SleepReviewScreen /> },
+              { path: 'records/:exerciseId?', element: <RecordsScreen /> },
+              { path: 'program', element: <ProgramScreen /> },
+              { path: 'program/:sessionId', element: <SessionViewScreen /> },
+            ],
+          },
         ],
       },
     ],

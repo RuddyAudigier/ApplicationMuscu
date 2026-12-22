@@ -1,11 +1,11 @@
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { useAppPath, useExercises, useJournal, useSessions, useViewer } from '@/data/queries';
+import { Link, useParams } from 'react-router';
+import { useAppPath, useExercises, useJournal, useSessions, useViewer, retryFailed } from '@/data/queries';
 import { setupFor, supersetsForSession, warmupsForSession, type WarmupStep } from '@/domain/journal';
 import { partnerOf } from '@/domain/supersets';
 import { variantLabel } from '@/domain/variants';
 import { coachNotesPath } from '@/features/exercises';
 import { variantKeyOf, variantsOf } from '@/features/workout';
-import { buttonClasses, cx, ErrorNotice, NoteLines, PageHeader, SectionTitle, Skeleton } from '@/ui';
+import { buttonClasses, cx, ErrorNotice, NoteLines, PageHeader, SectionTitle, Skeleton, useGoBack } from '@/ui';
 import { seriesLabel } from './programModel';
 import styles from './SessionViewScreen.module.css';
 
@@ -23,10 +23,9 @@ function byBlock(steps: WarmupStep[]): { block: string; steps: WarmupStep[] }[] 
 /** Séance du programme en lecture seule : exercices, séries, supersets, échauffement, réglages, remarques du coach. */
 export function SessionViewScreen() {
   const { sessionId = '' } = useParams();
-  const navigate = useNavigate();
-  const location = useLocation();
   const coach = useViewer() !== null;
   const appPath = useAppPath();
+  const goBack = useGoBack(appPath('/program'));
   const sessionsQuery = useSessions();
   const exercisesQuery = useExercises();
   const journalQuery = useJournal();
@@ -37,11 +36,7 @@ export function SessionViewScreen() {
     <PageHeader
       title="Séance"
       decorative={!!session}
-      onBack={() => {
-        // Arrivée directe (lien, rechargement) : pas d'historique où revenir.
-        if (location.key === 'default') void navigate(appPath('/program'));
-        else void navigate(-1);
-      }}
+      onBack={goBack}
     />
   );
 
@@ -66,9 +61,7 @@ export function SessionViewScreen() {
         {header}
         <ErrorNotice
           message="Impossible de charger la séance. Vérifie ta connexion puis réessaie."
-          onRetry={() => {
-            for (const q of failed) void q.refetch();
-          }}
+          onRetry={retryFailed(...failed)}
         />
       </div>
     );

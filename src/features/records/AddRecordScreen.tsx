@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { performanceTimestamp, todayIso } from '@/domain/dates';
+import { addDays, fullDate, isIsoDate, performanceTimestamp, todayIso } from '@/domain/dates';
 import type { Exercise, IsoDate, PerformanceInput, Variant } from '@/domain/model';
 import { parseReps, parseWeight } from '@/domain/numbers';
 import { defaultCycleState } from '@/domain/cycles';
@@ -10,7 +10,7 @@ import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/varian
 import { useAddPerformances, useCycleState, useExercises, useHistoryIndex, usePerformances, useSessions } from '@/data/queries';
 import { Badge, Button, ErrorNotice, Icon, PageHeader, Pill, Skeleton, useToast } from '@/ui';
 import { ExercisePicker } from './ExercisePicker';
-import { cx, longDateFr, nextDayIso, prMessage, yesterdayIso } from './format';
+import { cx, prMessage } from './format';
 import styles from './Records.module.css';
 
 type DateChoice = 'today' | 'yesterday' | 'other';
@@ -45,7 +45,7 @@ export function AddRecordScreen() {
   const [rpe, setRpe] = useState(9);
   const [choice, setChoice] = useState<DateChoice>('today');
   const today = todayIso();
-  const [otherDate, setOtherDate] = useState<IsoDate>(yesterdayIso(today));
+  const [otherDate, setOtherDate] = useState<IsoDate>(addDays(today, -1));
   const [submitted, setSubmitted] = useState(false);
   /** Instant d'ouverture : référence « maintenant » pour un PR daté d'aujourd'hui. */
   const [openedAt] = useState(() => Date.now());
@@ -53,8 +53,8 @@ export function AddRecordScreen() {
   const exercise = exercises.find((e) => e.id === exerciseId) ?? exercises[0] ?? null;
   const variant = initialVariant(exercise, variantName);
 
-  const date: IsoDate = choice === 'today' ? today : choice === 'yesterday' ? yesterdayIso(today) : otherDate;
-  const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
+  const date: IsoDate = choice === 'today' ? today : choice === 'yesterday' ? addDays(today, -1) : otherDate;
+  const dateValid = isIsoDate(date) && date <= today;
 
   const repsN = parseReps(reps);
   const weightN = parseWeight(weight);
@@ -88,7 +88,7 @@ export function AddRecordScreen() {
     // Aujourd'hui : l'ouverture de l'écran. Autre jour : toute la journée (minuit suivant, exclu),
     // pour qu'une série déjà faite ce jour-là ressaisie ne passe jamais pour un PR.
     const atTimestamp =
-      date === today ? openedAt : (performanceTimestamp({ performanceDate: nextDayIso(date), createdAt: null }) ?? openedAt);
+      date === today ? openedAt : (performanceTimestamp({ performanceDate: addDays(date, 1), createdAt: null }) ?? openedAt);
     const ref = findPreviousBest(history, exercise.id, perf, { atTimestamp });
     return { message: prMessage({ reps: repsN, weight: weightN }, ref), isPr: classify({ reps: repsN, weight: weightN }, ref).improvementStatus === 'improved' };
   }, [historyReady, exercise, variant, repsN, weightN, date, dateValid, history, today, openedAt]);
@@ -234,7 +234,7 @@ export function AddRecordScreen() {
             </label>
           )}
           <span className={styles.dateLine}>
-            {dateValid ? longDateFr(date) : dateError}
+            {dateValid ? fullDate(date) : dateError}
             {dateValid && session !== MANUAL_SESSION && (
               <>
                 {' · rattaché à '}

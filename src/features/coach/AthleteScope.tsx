@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useMemo, type ReactNode } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { BackendProvider, useBackend, useCoachLinks, ViewerProvider, type CoachViewer } from '@/data/queries';
-import { displayName, type CoachLink, type DoneSession } from '@/domain/coach';
+import { type DoneSession } from '@/domain/sessions';
+import { displayName, type CoachLink } from '@/domain/coach';
 import { useSession } from '@/features/auth';
 import { buttonClasses, EmptyState, ErrorNotice, Skeleton } from '@/ui';
 import styles from './Coach.module.css';
@@ -12,7 +13,8 @@ const clients = new Map<string, QueryClient>();
 function athleteClient(key: string): QueryClient {
   let client = clients.get(key);
   if (!client) {
-    client = new QueryClient();
+    // Passer d'une fiche à l'autre ne relit pas tout : les données restent fraîches une minute.
+    client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } });
     clients.set(key, client);
   }
   return client;
@@ -79,7 +81,8 @@ export function AthleteSpace() {
       </div>
     );
   }
-  if (links.isError) {
+  // Relecture en échec avec un lien déjà connu : l'espace reste ouvert, la saisie en cours aussi.
+  if (!links.data) {
     return (
       <div className={styles.screen}>
         <ErrorNotice message="Impossible de vérifier le lien avec cet athlète. Vérifie ta connexion." onRetry={() => void links.refetch()} />

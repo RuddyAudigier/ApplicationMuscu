@@ -1,8 +1,11 @@
+import { doneSessions, type DoneSession } from './sessions';
 import { currentBlock, cycleStatus } from './cycles';
-import { parseDateToIso } from './dates';
+import { addDays, daysBetween } from './dates';
 import type { CycleState, Id, IsoDate, IsoDateTime, Performance, Session, WeekPlan } from './model';
-import { addDays, hasSchedule, weekOccurrences, type Occurrence } from './planning';
+import { hasSchedule, weekOccurrences, type Occurrence } from './planning';
 import { latestPrs, type RecentPr } from './records';
+
+const DAY_MS = 86_400_000;
 
 /** Invitations en attente au maximum par coach (anti-abus). */
 export const MAX_PENDING_INVITES = 8;
@@ -40,7 +43,6 @@ export interface CoachLinks {
   asAthlete: CoachLink[];
 }
 
-const DAY_MS = 86_400_000;
 
 /** Invitation encore valable à `now` (14 jours). */
 export function isInviteAlive(link: Pick<CoachLink, 'status' | 'createdAt'>, now: Date): boolean {
@@ -73,18 +75,6 @@ export function normalizeEmail(raw: string): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
-/** Clé d'une séance de l'athlète : jour + nom de séance (une séance = un nom un jour donné). */
-export const sessionKey = (date: IsoDate, sessionName: string): string => `${date}|${sessionName}`;
-
-export interface DoneSession {
-  date: IsoDate;
-  sessionName: string;
-  key: string;
-  series: number;
-  /** Exercices de la séance, dans l'ordre où ils ont été faits. */
-  exercises: string[];
-}
-
 /** Retour écrit du coach sur une séance entière (pas par exercice). */
 export interface SessionFeedback {
   /** Séance de l'athlète (`date|séance`). */
@@ -92,25 +82,6 @@ export interface SessionFeedback {
   text: string;
   coachName: string;
   updatedAt: IsoDateTime;
-}
-
-/** Séances faites (jour + nom), de la plus récente à la plus ancienne ; les PR saisis à la main n'en sont pas. */
-export function doneSessions(perfs: Performance[]): DoneSession[] {
-  const byKey = new Map<string, DoneSession>();
-  for (const p of perfs) {
-    if (p.isBaseline) continue;
-    const date = parseDateToIso(p.performanceDate);
-    if (date === null || !p.sessionName.trim()) continue;
-    const key = sessionKey(date, p.sessionName);
-    const found = byKey.get(key);
-    if (found) {
-      found.series += 1;
-      if (!found.exercises.includes(p.exerciseName)) found.exercises.push(p.exerciseName);
-    } else {
-      byKey.set(key, { date, sessionName: p.sessionName, key, series: 1, exercises: [p.exerciseName] });
-    }
-  }
-  return [...byKey.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.sessionName.localeCompare(b.sessionName)));
 }
 
 /** Séances des `days` derniers jours pas encore marquées « vues », les plus anciennes d'abord. */
@@ -121,16 +92,9 @@ export function sessionsToReview(perfs: Performance[], seen: ReadonlySet<string>
     .reverse();
 }
 
-/** Jours écoulés depuis `date` (0 = aujourd'hui). */
-export function daysSince(date: IsoDate, today: IsoDate): number {
-  const [y1 = 0, m1 = 1, d1 = 1] = date.split('-').map(Number);
-  const [y2 = 0, m2 = 1, d2 = 1] = today.split('-').map(Number);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / DAY_MS);
-}
-
 /** « aujourd'hui », « hier », « il y a 3 j ». */
 export function agoLabel(date: IsoDate, today: IsoDate): string {
-  const n = daysSince(date, today);
+  const n = daysBetween(date, today);
   if (n <= 0) return 'aujourd’hui';
   if (n === 1) return 'hier';
   return `il y a ${String(n)} j`;

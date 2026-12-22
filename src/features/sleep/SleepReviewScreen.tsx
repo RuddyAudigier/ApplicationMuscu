@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useAdvice, useAppPath, useCycleState, useJournal, useViewer } from '@/data/queries';
+import { useSearchParams } from 'react-router';
+import { useAdvice, useAppPath, useCycleState, useJournal, useViewer, retryFailed } from '@/data/queries';
 import { defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import { nightBars, periodLabel, sleepPeriods, sleepStats, sleepSummaryText } from '@/domain/sleep';
 import { shareFile, shareText } from '@/platform/share';
 import { renderSleepImage } from '@/platform/sleepImage';
-import { Button, ErrorNotice, Field, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import { Button, ErrorNotice, Field, PageHeader, SectionTitle, Skeleton, StatTile, useToast, useGoBack } from '@/ui';
 import { sleepFileName, sleepImageModel, statLines, statTiles } from './format';
 import { SleepChart } from './SleepChart';
 import styles from './Sleep.module.css';
@@ -14,11 +14,9 @@ import styles from './Sleep.module.css';
 /** Bilan sommeil d'une semaine (lundi → dimanche) : envoi au coach en image ou en texte. */
 export function SleepReviewScreen() {
   const toast = useToast();
-  const navigate = useNavigate();
-  const location = useLocation();
   // Espace coach : mêmes partages, libellés neutres (le coach n'envoie pas à lui-même).
   const viewer = useViewer();
-  const appPath = useAppPath();
+  const goBack = useGoBack(useAppPath()('/sommeil'));
   const dialogTitle = viewer ? 'Partager le bilan sommeil' : 'Envoyer au coach';
   const [params] = useSearchParams();
   const today = todayIso();
@@ -46,7 +44,7 @@ export function SleepReviewScreen() {
   const prevStats = previous ? sleepStats(sleep, naps, previous.start, previous.end, today) : null;
   const lastDay = period ? (period.end < today ? period.end : today) : today;
   const bars = period ? nightBars(sleep, naps, period.start, lastDay) : [];
-  const failed = [journal].filter((q) => q.isError);
+  const failed = journal.isError;
 
   const sendImage = async (): Promise<void> => {
     if (!period || !stats) return;
@@ -96,22 +94,17 @@ export function SleepReviewScreen() {
     <div className={styles.screen}>
       <PageHeader
         title="Bilan sommeil"
-        onBack={() => {
-          if (location.key === 'default') void navigate(appPath('/sommeil'));
-          else void navigate(-1);
-        }}
+        onBack={goBack}
       />
 
-      {failed.length > 0 && (
+      {failed && (
         <ErrorNotice
           message="Impossible de charger le bilan sommeil. Vérifie ta connexion puis réessaie."
-          onRetry={() => {
-            for (const q of failed) void q.refetch();
-          }}
+          onRetry={retryFailed(journal)}
         />
       )}
 
-      {failed.length === 0 && (!period || !journal.isSuccess) && (
+      {!failed && (!period || !journal.isSuccess) && (
         <div aria-busy="true" className={styles.section}>
           <span className="visually-hidden">Chargement du bilan sommeil…</span>
           <Skeleton height={44} />

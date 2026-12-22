@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useBackend } from '@/data/queries';
-import { PageHeader, Sheet } from '@/ui';
+import { PageHeader, Sheet, useGoBack } from '@/ui';
 import { AccountCard } from './AccountCard';
 import { CoachSections } from './CoachSection';
 import { isPanel, panelItem, SETTINGS_GROUPS, SETTINGS_ITEMS, type PanelId, type SettingsContext } from './settingsItems';
@@ -37,11 +37,7 @@ export function SettingsScreen() {
     close,
   };
 
-  /* Ouvert directement (lien, rechargement) : pas d’historique interne, retour à l’accueil. */
-  const goBack = () => {
-    if (location.key === 'default') void navigate('/');
-    else void navigate(-1);
-  };
+  const goBack = useGoBack('/');
   const open = panel ? panelItem(panel) : null;
 
   return (

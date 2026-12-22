@@ -100,7 +100,7 @@ describe('router placeholders', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       renderRoute(path);
-      expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+      expect(screen.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeInTheDocument();
     },
   );
 });

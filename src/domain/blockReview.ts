@@ -1,8 +1,9 @@
-import { currentBlock } from './cycles';
-import { parseDateToIso } from './dates';
+import { doneSessions } from './sessions';
+import { blockEnd, currentBlock, otherCycle } from './cycles';
+import { addDays, mondayOf, parseDateToIso } from './dates';
 import type { Journal } from './journal';
 import type { CycleId, CycleState, IsoDate, Performance, Session, WeekPlan } from './model';
-import { addDays, mondayOf, weekOccurrences } from './planning';
+import { weekOccurrences } from './planning';
 import { latestPrs, type RecentPr } from './records';
 
 /** Bloc de cycle : `end` inclus. */
@@ -11,19 +12,17 @@ export interface BlockRange { cycle: CycleId; start: IsoDate; end: IsoDate }
 /** Moyenne arrondie au dixième. */
 const mean = (values: number[]): number => Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 
-const other = (c: CycleId): CycleId => (c === 'A' ? 'B' : 'A');
-
 /**
  * Bloc en cours puis blocs précédents, `count` au total. Les blocs passés sont reconstitués en
  * reculant de la durée générale en alternant le cycle : l'historique des reports n'est pas stocké (approximation).
  */
 export function recentBlocks(state: CycleState, today: IsoDate, count = 6): BlockRange[] {
   const cur = currentBlock(state, today);
-  const out: BlockRange[] = [{ cycle: cur.current, start: cur.startedOn, end: addDays(cur.startedOn, cur.lengthDays + cur.extraDays - 1) }];
+  const out: BlockRange[] = [{ cycle: cur.current, start: cur.startedOn, end: blockEnd(state, today) }];
   let cycle = cur.current;
   let start = cur.startedOn;
   while (out.length < count) {
-    cycle = other(cycle);
+    cycle = otherCycle(cycle);
     start = addDays(start, -cur.lengthDays);
     out.push({ cycle, start, end: addDays(start, cur.lengthDays - 1) });
   }
@@ -81,7 +80,7 @@ export function blockReview(input: {
   }
   if (planned === 0) {
     // Pas de planning : séances faites = couples (jour, séance) distincts.
-    done = new Set(dated.map((x) => `${x.date}|${x.p.sessionName}`)).size;
+    done = doneSessions(dated.map((x) => x.p)).length;
     planned = done;
   }
 

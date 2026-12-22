@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { isNetworkMessage } from '../authErrors';
 import { BackendError, NetworkError } from '../ports';
 
 /** Erreur renvoyée par PostgREST / supabase-js. */
@@ -34,7 +35,10 @@ export function asDb(client: SupabaseClient): Db {
 /** Client Supabase typé pour les dépôts de l'application. */
 export function createSupabaseClient(url: string, anonKey: string): SupabaseClient {
   // Sans types de schéma générés : on fige la forme par défaut de `SupabaseClient`.
-  const client: unknown = createClient(url, anonKey);
+  const client: unknown = createClient(url, anonKey, {
+    // Codes à 6 chiffres seulement : un lien contenant des jetons ne doit jamais ouvrir de session.
+    auth: { detectSessionInUrl: false },
+  });
   return client as SupabaseClient;
 }
 
@@ -79,7 +83,7 @@ export async function run(query: PromiseLike<PgResult>, context: string, opts: R
     res = await query;
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    if (e instanceof TypeError || /fetch|network/i.test(message)) {
+    if (e instanceof TypeError || isNetworkMessage(message)) {
       throw new NetworkError(`${context} : réseau indisponible (${message}).`);
     }
     throw e;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { performanceTimestamp } from '@/domain/dates';
 import type { Performance } from '@/domain/model';
 import { buildHistoryIndex, classify, findPreviousBest, latestPrs } from '@/domain/records';
 
@@ -34,8 +35,23 @@ describe('latestPrs', () => {
   });
 });
 
-/** Référence : règle du domaine appliquée ligne par ligne (O(n²), petits jeux seulement). */
-function naivePrs(perfs: Performance[]) {
+describe('latestPrs : séries envoyées ensemble (même createdAt)', () => {
+  const createdAt = '2026-11-03T18:00:00';
+  const set = (serieNumber: number, reps: number, weight: number) =>
+    perf({ serieNumber, reps, weight, performanceDate: '2026-11-03', createdAt });
+  it('trois séries identiques = un seul PR ; une série meilleure que la précédente en est un autre', () => {
+    const old = perf({ reps: 5, weight: 95 });
+    expect(latestPrs([old, set(3, 5, 100), set(1, 5, 100), set(2, 5, 100)])).toHaveLength(1);
+    expect(latestPrs([old, set(1, 5, 100), set(2, 5, 105), set(3, 5, 97.5)]).map((p) => p.weight)).toEqual([105, 100]);
+  });
+});
+
+/** Référence : règle du domaine appliquée ligne par ligne (O(n²), petits jeux seulement), séries ordonnées dans le jour. */
+function naivePrs(raw: Performance[]) {
+  const at = (p: Performance): number => performanceTimestamp(p) ?? 0;
+  const perfs = [...raw]
+    .sort((a, b) => at(a) - at(b) || a.serieNumber - b.serieNumber || (b.weight ?? 0) - (a.weight ?? 0) || b.reps - a.reps)
+    .map((p, k) => ({ ...p, createdAt: new Date(at(p) + k).toISOString() }));
   const index = buildHistoryIndex(perfs);
   return perfs.flatMap((p) => {
     if (p.weight === null || p.reps <= 0) return [];

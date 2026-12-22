@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { doneSessions } from '@/domain/coach';
+import { doneSessions } from '@/domain/sessions';
+import { addDays, mondayOf } from '@/domain/dates';
 import { currentBlock } from '@/domain/cycles';
 import type { CycleState, Performance, Session, WeekPlan } from '@/domain/model';
-import { addDays, hasSchedule, mondayOf, weekOccurrences } from '@/domain/planning';
+import { hasSchedule, weekOccurrences } from '@/domain/planning';
 import { latestPrs } from '@/domain/records';
 import { StatTile } from '@/ui';
 import styles from './HomeScreen.module.css';

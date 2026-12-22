@@ -1,5 +1,4 @@
-import { SUPABASE_QUEUE_KEYS } from '@/data/queries';
-import { SUPABASE_LOCAL_KEYS } from '@/data/supabase';
+import { SUPABASE_LOCAL_KEYS, SUPABASE_QUEUE_KEYS } from '@/data/queries';
 import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY } from '@/features/workout';
 import { SHEETS_URL_KEY } from '@/platform/googleSheets';
 

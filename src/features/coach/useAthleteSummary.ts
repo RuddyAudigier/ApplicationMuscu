@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useCheckins, useCycleState, usePerformances, useSeenSessions, useSessions, useWeekPlan } from '@/data/queries';
+import { retryFailed, useCheckins, useCycleState, usePerformances, useSeenSessions, useSessions, useWeekPlan } from '@/data/queries';
 import { checkinKey, type WeeklyCheckin } from '@/domain/checkin';
 import { athleteSummary, type AthleteSummary } from '@/domain/coach';
 import { defaultCycleState } from '@/domain/cycles';
@@ -8,8 +8,9 @@ import { todayIso } from '@/domain/dates';
 /** Résumé d'un athlète (à appeler dans son `AthleteProvider`) : cycle, dernière séance, PR, manquées, à commenter. */
 export function useAthleteSummary(athleteId: string): {
   summary: AthleteSummary | null;
-  /** Bilans de la semaine envoyés (du plus récent au plus ancien) et ceux pas encore lus par le coach. */
-  checkins: WeeklyCheckin[];
+  /** Bilans envoyés, du plus récent au plus ancien ; `undefined` tant qu'ils ne sont pas lus. */
+  checkins: WeeklyCheckin[] | undefined;
+  /** Ceux pas encore lus par le coach. */
   newCheckins: WeeklyCheckin[];
   failed: boolean;
   retry: () => void;
@@ -22,7 +23,7 @@ export function useAthleteSummary(athleteId: string): {
   const sessions = useSessions();
   const seen = useSeenSessions(athleteId);
   const summary = useMemo(
-    () => perfs.data && cycle.isSuccess && !plan.isPending && sessions.data && seen.data
+    () => perfs.data && cycle.data !== undefined && !plan.isPending && sessions.data && seen.data
       ? athleteSummary({
           perfs: perfs.data,
           cycleState: cycle.data ?? defaultCycleState(today),
@@ -32,20 +33,18 @@ export function useAthleteSummary(athleteId: string): {
           today,
         })
       : null,
-    [perfs.data, cycle.isSuccess, cycle.data, plan.isPending, plan.data, sessions.data, seen.data, today],
+    [perfs.data, cycle.data, plan.isPending, plan.data, sessions.data, seen.data, today],
   );
-  const queries = [perfs, cycle, sessions, seen];
+  const queries = [perfs, cycle, plan, sessions, seen, checkins];
   const newCheckins = useMemo(
     () => (checkins.data && seen.data ? checkins.data.filter((c) => !seen.data.has(checkinKey(c.week))) : []),
     [checkins.data, seen.data],
   );
   return {
     summary,
-    checkins: checkins.data ?? [],
+    checkins: checkins.data,
     newCheckins,
-    failed: queries.some((q) => q.isError),
-    retry: () => {
-      for (const q of queries) if (q.isError) void q.refetch();
-    },
+    failed: queries.some((q) => q.isError && q.data === undefined),
+    retry: retryFailed(...queries),
   };
 }

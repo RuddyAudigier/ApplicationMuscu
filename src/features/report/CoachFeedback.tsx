@@ -1,12 +1,13 @@
-import { useEffect, useId, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useEffect, useId } from 'react';
+import { useNavigate } from 'react-router';
 import {
   useAppPath, useAthleteFeedback, useMarkSeen, useMyFeedback, usePerformances, useSeenSessions, useSendFeedback, useViewer,
 } from '@/data/queries';
-import { sessionKey, sessionsToReview, type SessionFeedback } from '@/domain/coach';
+import { sessionKey } from '@/domain/sessions';
+import { sessionsToReview, type SessionFeedback } from '@/domain/coach';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
-import { Button, Field, Icon, useToast } from '@/ui';
+import { Button, Field, Icon, useDraft, useGoBack, useToast } from '@/ui';
 import { markFeedbackRead } from './feedbackRead';
 import styles from './ReportScreen.module.css';
 
@@ -20,10 +21,10 @@ export function CoachFeedbackPanel({ date, sessionName }: { date: string; sessio
   const viewer = useViewer();
   const athleteId = viewer?.athleteId ?? '';
   const feedback = useAthleteFeedback(athleteId);
-  if (!viewer || !feedback.isSuccess) return null;
+  if (!viewer || !feedback.data) return null;
   const key = sessionKey(date, sessionName);
   const existing = feedback.data.find((f) => f.sessionKey === key) ?? null;
-  return <FeedbackEditor key={existing?.updatedAt ?? 'new'} date={date} sessionName={sessionName} existing={existing} />;
+  return <FeedbackEditor key={key} date={date} sessionName={sessionName} existing={existing} />;
 }
 
 function FeedbackEditor({ date, sessionName, existing }: { date: string; sessionName: string; existing: SessionFeedback | null }) {
@@ -34,11 +35,11 @@ function FeedbackEditor({ date, sessionName, existing }: { date: string; session
   const send = useSendFeedback(athleteId);
   const mark = useMarkSeen(athleteId);
   const navigate = useNavigate();
-  const location = useLocation();
   const appPath = useAppPath();
+  const goBack = useGoBack(appPath('/'));
   const toast = useToast();
   const titleId = useId();
-  const [text, setText] = useState(existing?.text ?? '');
+  const [text, setText] = useDraft(existing?.text ?? '');
   if (!viewer || !perfs.data || !seen.data) return null;
 
   const key = sessionKey(date, sessionName);
@@ -52,8 +53,7 @@ function FeedbackEditor({ date, sessionName, existing }: { date: string; session
       return;
     }
     toast.show(`Tout est commenté pour ${viewer.athleteName}.`, 'success');
-    if (location.key !== 'default') void navigate(-1);
-    else void navigate(appPath('/'));
+    goBack();
   };
   const busy = send.isPending || mark.isPending;
 

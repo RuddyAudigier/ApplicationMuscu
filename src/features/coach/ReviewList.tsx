@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMarkSeen } from '@/data/queries';
-import { agoLabel, type DoneSession } from '@/domain/coach';
+import { type DoneSession } from '@/domain/sessions';
+import { agoLabel } from '@/domain/coach';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { shortDayLabel } from '@/domain/nutrition';
 import { plural } from '@/domain/text';

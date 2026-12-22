@@ -1,42 +1,8 @@
-import type { IsoDate } from '@/domain/model';
 import { classify } from '@/domain/records';
 import type { Reference } from '@/domain/model';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { isoToShortFr } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import { formatWeight } from '@/domain/numbers';
-
-/** Lundi de la semaine de `today` (semaine ISO, fuseau local). */
-export function weekStartIso(today: IsoDate): IsoDate {
-  const [y, m, d] = today.split('-').map(Number);
-  const date = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
-  const offset = (date.getDay() + 6) % 7;
-  date.setDate(date.getDate() - offset);
-  return todayIso(date);
-}
-
-/** Veille de `today`. */
-export function yesterdayIso(today: IsoDate): IsoDate {
-  const [y, m, d] = today.split('-').map(Number);
-  return todayIso(new Date(y ?? 1970, (m ?? 1) - 1, (d ?? 1) - 1));
-}
-
-/** Lendemain de `day`. */
-export function nextDayIso(day: IsoDate): IsoDate {
-  const [y, m, d] = day.split('-').map(Number);
-  return todayIso(new Date(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + 1));
-}
-
-/** « Dimanche 22 novembre 2026 ». */
-export function longDateFr(iso: IsoDate): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  const label = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).toLocaleDateString('fr-FR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
 
 /** Réexport du `cx` partagé (src/ui) pour les imports existants. */
 export { cx } from '@/ui/cx';

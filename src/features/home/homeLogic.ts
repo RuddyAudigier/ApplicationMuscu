@@ -1,24 +1,8 @@
-import { cycleOn, cycleStatus, weeksForDays } from '@/domain/cycles';
-import { parseDateToIso, todayIso } from '@/domain/dates';
+import { cycleStatus, otherCycle, planCycleOn, weeksForDays } from '@/domain/cycles';
+import { addDays, daysBetween, isoToShortFr, mondayOf, parseDateToIso, weekdayName, weekdayOf } from '@/domain/dates';
 import type { CycleId, CycleState, IsoDate, Performance, Session } from '@/domain/model';
 import type { PrKind } from '@/domain/records';
-import { addDays, weekdayOf } from '@/domain/planning';
 import { sessionCode, sessionsOfCycle } from '@/domain/sessions';
-
-const DAY_MS = 86_400_000;
-
-const localDate = (iso: IsoDate): Date => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
-
-/** Lundi (ISO) de la semaine de `today`. */
-export function weekStart(today: IsoDate): IsoDate {
-  const d = localDate(today);
-  const offset = (d.getDay() + 6) % 7;
-  d.setDate(d.getDate() - offset);
-  return todayIso(d);
-}
 
 export type DaySession =
   | { kind: 'next'; session: Session; /** « A2 » : cycle + rang dans le cycle. */ code: string }
@@ -35,7 +19,7 @@ export function nextPlannedSession(
   const inCycle = sessionsOfCycle(sessions, cycle);
   // Une séance vide n'est pas une « séance du jour » ; son rang (code) reste celui du Programme.
   if (!inCycle.some((s) => s.exercises.length > 0)) return { kind: 'no-cycle-session', cycle };
-  const from = weekStart(today);
+  const from = mondayOf(today);
   const done = new Set<string>();
   for (const p of perfs) {
     const day = parseDateToIso(p.performanceDate);
@@ -67,21 +51,18 @@ export function weekSegments(state: CycleState, today: IsoDate, total = 6): Week
   let cycle = status.next;
   while (out.length < total) {
     for (let i = 0; i < nextWeeks && out.length < total; i += 1) out.push({ cycle, status: 'future', fill: 0 });
-    cycle = cycle === 'A' ? 'B' : 'A';
+    cycle = otherCycle(cycle);
   }
   return out;
 }
 
-const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-
 /** « aujourd'hui », « hier », jour de la semaine sur 7 jours, sinon JJ/MM. */
 export function relativeDay(date: IsoDate, today: IsoDate): string {
-  const diff = Math.round((localDate(today).getTime() - localDate(date).getTime()) / DAY_MS);
+  const diff = daysBetween(date, today);
   if (diff === 0) return 'aujourd’hui';
   if (diff === 1) return 'hier';
-  if (diff > 1 && diff < 7) return WEEKDAYS[localDate(date).getDay()] ?? date;
-  const [, m = '', d = ''] = date.split('-');
-  return `${d}/${m}`;
+  if (diff > 1 && diff < 7) return weekdayName(date);
+  return isoToShortFr(date);
 }
 
 export const PR_LABEL: Record<PrKind, string> = {
@@ -126,7 +107,7 @@ export function monthGrid(
   const cells: (MonthCell | null)[] = Array.from({ length: weekdayOf(first) }, () => null);
   for (let i = 0; i < length; i += 1) {
     const date = addDays(first, i);
-    cells.push({ date, trained: trainedDays.has(date), cycle: cycleOn(cycleState, date), isToday: date === today });
+    cells.push({ date, trained: trainedDays.has(date), cycle: planCycleOn(cycleState, date), isToday: date === today });
   }
   while (cells.length % 7 !== 0) cells.push(null);
   const weeks: (MonthCell | null)[][] = [];

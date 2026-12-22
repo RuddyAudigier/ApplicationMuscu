@@ -3,7 +3,7 @@ import { sampleReport } from './fixtures';
 import {
   formatDuration,
   formatPerf,
-  longDate,
+  dayAndDate,
   outcomeLine,
   recapFileName,
   recapImageModel,
@@ -16,9 +16,9 @@ import {
 describe('report format', () => {
   it('formats dates, durations and perfs in French', () => {
     expect(shortDate('2026-11-23')).toBe('lundi 23/11');
-    expect(longDate('2026-11-23')).toBe('lundi 23/11/2026');
+    expect(dayAndDate('2026-11-23')).toBe('lundi 23/11/2026');
     expect(shortDate('bad')).toBe('bad');
-    expect(longDate('bad')).toBe('bad');
+    expect(dayAndDate('bad')).toBe('bad');
     expect(formatDuration(52)).toBe('52 min');
     expect(formatDuration(65)).toBe('1 h 05');
     expect(formatDuration(-3)).toBe('0 min');

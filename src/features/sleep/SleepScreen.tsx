@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAdvice, useAppPath, useJournal, useSaveAdvice, useViewer } from '@/data/queries';
-import { todayIso } from '@/domain/dates';
+import { addDays, todayIso } from '@/domain/dates';
 import type { GeneralAdvice, IsoDate } from '@/domain/model';
-import { addDays } from '@/domain/planning';
 import {
   defaultNight,
   formatSleepDuration,
@@ -14,7 +13,7 @@ import {
   nightMinutes,
   sleepStats,
 } from '@/domain/sleep';
-import { Button, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
+import { Button, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, useDraft } from '@/ui';
 import { statLines, statTiles } from './format';
 import { SleepChart } from './SleepChart';
 import { EntrySheet, type EntryKind, type EntryOrigin, type EntryValue } from './SleepEntry';
@@ -30,7 +29,7 @@ const ADVICE_ERROR = 'Consignes non enregistrées : vérifie ta connexion.';
  */
 function SleepAdvice({ readOnly = false }: { readOnly?: boolean }) {
   const advice = useAdvice();
-  if (!advice.isSuccess) return null;
+  if (advice.data === undefined) return null;
   const base = advice.data ?? { training: '', nutrition: '', sleep: '' };
   if (readOnly) {
     if (base.sleep.trim() === '') return null;
@@ -41,8 +40,7 @@ function SleepAdvice({ readOnly = false }: { readOnly?: boolean }) {
       </section>
     );
   }
-  // Texte relu (autre appareil, enregistrement) : le champ repart de la version enregistrée.
-  return <SleepAdviceField key={base.sleep} base={base} />;
+  return <SleepAdviceField base={base} />;
 }
 
 /** Consignes de sommeil du coach, enregistrées à la sortie du champ. */
@@ -50,7 +48,7 @@ function SleepAdviceField({ base }: { base: GeneralAdvice }) {
   const toast = useToast();
   const save = useSaveAdvice();
   const saved = base.sleep;
-  const [text, setText] = useState(saved);
+  const [text, setText] = useDraft(saved);
   return (
     <section className={styles.section} aria-labelledby="sleep-advice">
       <SectionTitle id="sleep-advice">Consignes du coach</SectionTitle>

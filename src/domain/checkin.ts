@@ -1,8 +1,7 @@
-import { doneSessions } from './coach';
-import { isoToShortFr, parseDateToIso } from './dates';
+import { doneSessions, isRealSession } from './sessions';
+import { addDays, isoToShortFr, mondayOf, parseDateToIso, weekdayOf } from './dates';
 import type { Journal } from './journal';
 import type { IsoDate, IsoDateTime, Performance } from './model';
-import { addDays, mondayOf } from './planning';
 import { latestPrs } from './records';
 import { nightMinutes } from './sleep';
 
@@ -89,14 +88,13 @@ export function missingAnswers(a: CheckinAnswers): string[] {
  */
 export function checkinWeek(today: IsoDate): IsoDate {
   const monday = mondayOf(today);
-  const day = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${monday}T00:00:00Z`)) / 86_400_000);
+  const day = weekdayOf(today);
   return day >= 4 ? monday : addDays(monday, -7);
 }
 
 /** Bilan attendu et pas encore envoyé (`null` si fait). Du mercredi au jeudi : rien à faire. */
 export function dueCheckinWeek(today: IsoDate, sent: readonly WeeklyCheckin[]): IsoDate | null {
-  const monday = mondayOf(today);
-  const day = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${monday}T00:00:00Z`)) / 86_400_000);
+  const day = weekdayOf(today);
   if (day === 2 || day === 3) return null;
   const week = checkinWeek(today);
   return sent.some((c) => c.week === week) ? null : week;
@@ -125,7 +123,7 @@ export function weekStats(week: IsoDate, perfs: Performance[], journal: Journal 
   const end = addDays(week, 6);
   const inWeek = (d: IsoDate | null): d is IsoDate => d !== null && d >= week && d <= end;
   const done = doneSessions(perfs).filter((s) => inWeek(s.date)).reverse();
-  const series = perfs.filter((p) => !p.isBaseline && inWeek(parseDateToIso(p.performanceDate))).length;
+  const series = perfs.filter((p) => isRealSession(p) && inWeek(parseDateToIso(p.performanceDate))).length;
   const prs = latestPrs(perfs, Number.MAX_SAFE_INTEGER).filter((pr) => inWeek(pr.date)).length;
   const energies = (journal?.logs ?? [])
     .filter((l) => inWeek(l.date))

@@ -2,14 +2,31 @@
 const MAX_SIDE = 1400;
 const QUALITY = 0.78;
 
+/** Décode l'image ; `<img>` en secours pour les Safari dont `createImageBitmap` refuse les options. */
+async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } catch {
+      throw new Error('Image illisible : choisis une photo ou une capture d’écran (JPEG, PNG).');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
 /**
  * Photo ou capture réduite en JPEG (environ 100 à 250 Ko). L'image est redessinée : la position GPS
  * et les autres informations cachées de la photo ne sont pas envoyées.
  */
 export async function compressImage(file: Blob): Promise<Blob> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
-    throw new Error('Image illisible : choisis une photo ou une capture d’écran (JPEG, PNG).');
-  });
+  const bitmap = await decode(file);
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
@@ -25,6 +42,6 @@ export async function compressImage(file: Blob): Promise<Blob> {
     if (!blob) throw new Error('Image impossible à préparer sur cet appareil.');
     return blob;
   } finally {
-    bitmap.close();
+    if ('close' in bitmap) bitmap.close();
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isInviteAlive, sessionKey, sessionsToReview } from '@/domain/coach';
+import { sessionKey } from '@/domain/sessions';
+import { isInviteAlive, sessionsToReview } from '@/domain/coach';
 import type { Performance } from '@/domain/model';
 
 let n = 0;

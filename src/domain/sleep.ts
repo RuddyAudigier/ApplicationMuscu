@@ -1,8 +1,7 @@
-import { cycleOn } from './cycles';
-import { isoToShortFr } from './dates';
+import { planCycleOn } from './cycles';
+import { addDays, isoToShortFr, mondayOf, weekdayOf, weekdayShort } from './dates';
 import type { Journal } from './journal';
 import type { CycleId, CycleState, IsoDate } from './model';
-import { addDays, mondayOf, weekdayOf } from './planning';
 
 /** Nuit : heures « HH:MM » ; la clé dans le journal est la date du réveil. */
 export interface Night { bed: string; wake: string }
@@ -103,8 +102,7 @@ const without = <T>(rec: Record<IsoDate, T>, key: IsoDate | null): Record<IsoDat
 
 /** Enregistre la nuit au réveil `date` (remplace) ; `previous` = ancienne date si la nuit a été déplacée. */
 export function setNight(j: Journal, date: IsoDate, night: Night, today: IsoDate, previous: IsoDate | null = null): Journal {
-  const sleep = without(j.sleep, previous);
-  sleep[date] = { bed: night.bed, wake: night.wake };
+  const sleep = { ...without(j.sleep, previous), [date]: { bed: night.bed, wake: night.wake } };
   return purge({ ...j, sleep }, today);
 }
 
@@ -281,7 +279,7 @@ export function sleepPeriods(state: CycleState | null, today: IsoDate, count = 8
   return Array.from({ length: count }, (_, k) => {
     const start = addDays(monday, -7 * k);
     const end = addDays(start, 6);
-    return { start, end, inProgress: end >= today, cycle: state ? cycleOn(state, start) : null };
+    return { start, end, inProgress: end >= today, cycle: state ? planCycleOn(state, start) : null };
   });
 }
 
@@ -370,11 +368,9 @@ export function nightBars(
   return out;
 }
 
-const WEEKDAY_SHORT = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'] as const;
-
 /** « lun. 17 » (jour du réveil). */
 export function dayShort(iso: IsoDate): string {
-  return `${WEEKDAY_SHORT[weekdayOf(iso)] ?? ''} ${String(Number(iso.slice(8, 10)))}`;
+  return `${weekdayShort(iso)} ${String(Number(iso.slice(8, 10)))}`;
 }
 
 /** « Nuit du 29/11 au 30/11 » (clé = date du réveil). */

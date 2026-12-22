@@ -1,18 +1,18 @@
 import { useId, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { isoToShortFr, mondayOf, todayIso } from '@/domain/dates';
 import { roundE1rm } from '@/domain/e1rm';
 import type { Exercise, Performance, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
 import { progressionFor } from '@/domain/progression';
 import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/variants';
 import { recordCells, recordsTable } from '@/domain/workout';
-import { useAppPath, useExercises, usePerformances, useViewer } from '@/data/queries';
+import { useAppPath, useExercises, usePerformances, useViewer, retryFailed } from '@/data/queries';
 import { Button, cx, EmptyState, ErrorNotice, PageHeader, Pill, Segmented, Skeleton, StatTile } from '@/ui';
 import { E1rmChart } from './E1rmChart';
 import { ExercisePicker } from './ExercisePicker';
 import { RecordEditSheet } from './RecordEditSheet';
-import { kg, weekStartIso } from './format';
+import { kg } from './format';
 import styles from './Records.module.css';
 
 type View = 'table' | 'curve';
@@ -64,7 +64,7 @@ export function RecordsScreen() {
   const variant = exercise ? pickVariant(exercise, params.get('variant')) : null;
 
   const today = todayIso();
-  const weekStart = weekStartIso(today);
+  const weekStart = mondayOf(today);
   const rows = useMemo(
     () => (exercise && variant ? recordsTable(perfs, exercise.id, variant) : []),
     [perfs, exercise, variant],
@@ -103,10 +103,7 @@ export function RecordsScreen() {
       {!loading && failed && (
         <ErrorNotice
           message="Impossible de charger les records. Vérifie ta connexion puis réessaie."
-          onRetry={() => {
-            if (exercisesQuery.isError) void exercisesQuery.refetch();
-            if (perfsQuery.isError) void perfsQuery.refetch();
-          }}
+          onRetry={retryFailed(exercisesQuery, perfsQuery)}
         />
       )}
       {!loading && !failed && !exercise && (

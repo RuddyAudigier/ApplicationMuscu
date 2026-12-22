@@ -1,16 +1,13 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAppPath } from '@/data/queries';
+import { MONTHS } from '@/domain/dates';
 import type { CycleState, IsoDate, Performance } from '@/domain/model';
 import { plural } from '@/domain/text';
 import { cx, IconButton, SectionTitle } from '@/ui';
 import { monthGrid } from './homeLogic';
 import styles from './HomeScreen.module.css';
 
-const MONTHS = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-];
 const INITIALS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 export interface MonthCalendarProps {

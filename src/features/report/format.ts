@@ -1,4 +1,4 @@
-import { isoToFr, isoToShortFr, todayIso } from '@/domain/dates';
+import { fullDate, isIsoDate, isoToFr, isoToShortFr, todayIso, weekdayName } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
 import type { Report, ReportExercise } from '@/domain/report';
@@ -30,16 +30,7 @@ const prTag = (kind: PrKind | null): string => (kind === 'donnees' ? 'Prise de d
 /** « Énergie 8/10 » */
 const energyLabel = (energy: number): string => `Énergie ${String(energy)}/10`;
 
-const localDate = (iso: string): Date | null => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-};
-
-const weekday = (iso: string): string => {
-  const d = localDate(iso);
-  return d ? d.toLocaleDateString('fr-FR', { weekday: 'long' }) : '';
-};
+const weekday = (iso: string): string => (isIsoDate(iso) ? weekdayName(iso) : '');
 
 /** « lundi 23/11 » */
 export function shortDate(iso: string): string {
@@ -48,7 +39,7 @@ export function shortDate(iso: string): string {
 }
 
 /** « lundi 23/11/2026 » */
-export function longDate(iso: string): string {
+export function dayAndDate(iso: string): string {
   const day = weekday(iso);
   return day ? `${day} ${isoToFr(iso)}` : isoToFr(iso);
 }
@@ -125,7 +116,7 @@ export function reportFileName(r: Pick<Report, 'title' | 'date'>): string {
 export function reportPdfModel(r: Report, generatedAt: Date = new Date()): PdfReportModel {
   const meta = [
     r.cycle ? `Cycle ${r.cycle}` : 'Hors cycle',
-    `Séance du ${longDate(r.date)}`,
+    `Séance du ${dayAndDate(r.date)}`,
     `Durée : ${formatDuration(r.durationMin)}`,
   ];
   if (r.mood.trim() !== '') meta.push(`État général : ${r.mood.trim()}`);
@@ -154,14 +145,6 @@ export function reportPdfModel(r: Report, generatedAt: Date = new Date()): PdfRe
     })),
     footer: `MyMuscle · généré le ${isoToFr(todayIso(generatedAt))}`,
   };
-}
-
-/** « Mardi 1 décembre 2026 » */
-function fullDate(iso: string): string {
-  const d = localDate(iso);
-  if (!d) return isoToFr(iso);
-  const text = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 const variantCount = (ex: Pick<ReportExercise, 'series'>): number => new Set(ex.series.map((s) => s.variant)).size;

@@ -1,3 +1,4 @@
+import { parseDateToIso } from './dates';
 import { cycleOn } from './cycles';
 import type { CycleId, CycleState, IsoDate, Performance, Session } from './model';
 import { normalizeSearch } from './names';
@@ -23,6 +24,41 @@ export function sessionCode(cycle: CycleId): string {
 export const MANUAL_SESSION = 'Ajout manuel';
 /** Noms qui ne désignent pas une vraie séance (saisies manuelles, imports). */
 const NOT_A_SESSION = new Set([MANUAL_SESSION, 'Hors séance', 'Import CSV', '']);
+
+/** Série faite pendant une séance : ni ligne de référence, ni record saisi à la main, ni import sans nom de séance. */
+export const isRealSession = (p: Pick<Performance, 'sessionName' | 'isBaseline'>): boolean =>
+  !p.isBaseline && !NOT_A_SESSION.has(p.sessionName.trim());
+
+/** Clé d'une séance de l'athlète : jour + nom de séance (une séance = un nom un jour donné). */
+export const sessionKey = (date: IsoDate, sessionName: string): string => `${date}|${sessionName}`;
+
+export interface DoneSession {
+  date: IsoDate;
+  sessionName: string;
+  key: string;
+  series: number;
+  /** Exercices de la séance, dans l'ordre où ils ont été faits. */
+  exercises: string[];
+}
+
+/** Séances faites (jour + nom), de la plus récente à la plus ancienne ; les records saisis à la main ou importés n'en sont pas. */
+export function doneSessions(perfs: Performance[]): DoneSession[] {
+  const byKey = new Map<string, DoneSession>();
+  for (const p of perfs) {
+    if (!isRealSession(p)) continue;
+    const date = parseDateToIso(p.performanceDate);
+    if (date === null) continue;
+    const key = sessionKey(date, p.sessionName);
+    const found = byKey.get(key);
+    if (found) {
+      found.series += 1;
+      if (!found.exercises.includes(p.exerciseName)) found.exercises.push(p.exerciseName);
+    } else {
+      byKey.set(key, { date, sessionName: p.sessionName, key, series: 1, exercises: [p.exerciseName] });
+    }
+  }
+  return [...byKey.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.sessionName.localeCompare(b.sessionName)));
+}
 
 /** Nom le plus fréquent (le premier rencontré en cas d'égalité) ; `null` si liste vide. */
 function mostFrequent(names: string[]): string | null {

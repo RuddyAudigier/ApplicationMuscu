@@ -15,7 +15,7 @@ import { hasSchedule } from '@/domain/planning';
 import { useSession } from '@/features/auth';
 import { NutritionHomeCard } from '@/features/nutrition';
 import { SleepHomeCard } from '@/features/sleep';
-import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useTracking, useWeekPlan } from '@/data/queries';
+import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useTracking, useWeekPlan, retryFailed } from '@/data/queries';
 import {
   isJournalSettled,
   loadActiveWorkout,
@@ -41,11 +41,6 @@ interface Query<T> {
   isSuccess: boolean;
   refetch: () => Promise<unknown>;
 }
-
-/** Relance seulement les requêtes en erreur. */
-const retry = (...queries: Query<unknown>[]) => (): void => {
-  for (const q of queries) if (q.isError) void q.refetch();
-};
 
 /** Frise des semaines par cycle, avec le remplissage de la semaine en cours. */
 function Timeline({ segments }: { segments: WeekSegment[] }) {
@@ -124,7 +119,7 @@ function SessionCard({
 }) {
   if (sessionsQuery.isError) {
     return (
-      <ErrorNotice message="Impossible de charger les séances. Vérifie ta connexion puis réessaie." onRetry={retry(sessionsQuery)} />
+      <ErrorNotice message="Impossible de charger les séances. Vérifie ta connexion puis réessaie." onRetry={retryFailed(sessionsQuery)} />
     );
   }
   if (sessionsQuery.data?.length === 0) {
@@ -140,7 +135,7 @@ function SessionCard({
     return (
       <ErrorNotice
         message="Impossible de déterminer la séance du jour : historique ou cycle indisponible."
-        onRetry={retry(perfsQuery, cycle)}
+        onRetry={retryFailed(perfsQuery, cycle)}
       />
     );
   }
@@ -219,7 +214,7 @@ function SessionCard({
       {exercisesQuery.isError && (
         <ErrorNotice
           message="Impossible de charger les exercices : la séance ne peut pas démarrer."
-          onRetry={retry(exercisesQuery)}
+          onRetry={retryFailed(exercisesQuery)}
         />
       )}
     </>
@@ -305,7 +300,7 @@ export function HomeScreen() {
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (
-          <ErrorNotice message="Impossible de charger ton cycle A/B. Vérifie ta connexion puis réessaie." onRetry={retry(cycleQuery)} />
+          <ErrorNotice message="Impossible de charger ton cycle A/B. Vérifie ta connexion puis réessaie." onRetry={retryFailed(cycleQuery)} />
         )}
         {cycleQuery.isPending && (
           <>
@@ -370,7 +365,7 @@ export function HomeScreen() {
           <Link to="/records" className={styles.seeAll}>Tout voir</Link>
         </div>
         {perfsQuery.isError ? (
-          <ErrorNotice message="Impossible de charger tes performances : PR indisponibles." onRetry={retry(perfsQuery)} />
+          <ErrorNotice message="Impossible de charger tes performances : PR indisponibles." onRetry={retryFailed(perfsQuery)} />
         ) : prs.length === 0 ? (
           <p className={styles.prsEmpty}>
             {perfsQuery.isPending ? 'Chargement…' : 'Aucun PR pour l’instant. Ta prochaine séance en fera tomber.'}

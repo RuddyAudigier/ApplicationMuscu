@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { todayIso } from '@/domain/dates';
+import { todayIso, WEEKDAYS } from '@/domain/dates';
 import type { CycleId, Session } from '@/domain/model';
-import { emptyWeekPlan, setPlanDay, WEEKDAYS } from '@/domain/planning';
+import { emptyWeekPlan, setPlanDay } from '@/domain/planning';
 import { sessionCode, sessionsOfCycle } from '@/domain/sessions';
 import { useSaveWeekPlan, useViewer, useWeekPlan } from '@/data/queries';
 import { ErrorNotice, Field, SectionTitle, Skeleton, useToast } from '@/ui';

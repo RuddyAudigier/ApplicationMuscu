@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isoToShortFr } from '@/domain/dates';
+import { isIsoDate, isoToShortFr } from '@/domain/dates';
 import type { Exercise, Performance } from '@/domain/model';
 import { formatDecimal, parseReps, parseRpe, parseWeight } from '@/domain/numbers';
 import { variantLabel } from '@/domain/variants';
@@ -10,8 +10,6 @@ import { Button, Field, Sheet, useConfirm, useToast } from '@/ui';
 import styles from './Records.module.css';
 
 const RPES = [6, 7, 8, 9, 10] as const;
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
 export interface RecordEditSheetProps {
   /** Performance source de la ligne touchée ; `null` = feuille fermée. */
   perf: Performance | null;
@@ -47,7 +45,7 @@ function RecordForm({ perf, exercise, onClose }: { perf: Performance; exercise: 
   const repsN = parseReps(reps);
   const repsError = repsN === null || repsN < 1 ? 'Reps ≥ 1' : undefined;
   const kgError = parseWeight(kg) === null ? 'Charge invalide' : undefined;
-  const dateError = ISO.test(date) ? undefined : 'Date invalide';
+  const dateError = isIsoDate(date) ? undefined : 'Date invalide';
   const options = variants.map((v) => ({ key: variantKeyOf(v), label: variantLabel(v.name) }));
   if (!options.some((o) => o.key === variantKey)) options.push({ key: variantKey, label: variantLabel(variantKey) });
 

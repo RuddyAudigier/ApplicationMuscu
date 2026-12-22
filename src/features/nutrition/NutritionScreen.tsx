@@ -1,22 +1,20 @@
 import { useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   useAddCaptures, useAppPath, useCaptures, useCheckins, useCoachLinks, useJournal, useRemoveCapture, useTracking, useViewer,
   type CoachViewer,
 } from '@/data/queries';
 import { weekLabel } from '@/domain/checkin';
 import { displayName, firstName } from '@/domain/coach';
-import { todayIso } from '@/domain/dates';
+import { addDays, isIsoDate, mondayOf, todayIso } from '@/domain/dates';
 import type { IsoDate } from '@/domain/model';
 import { captureDays, type NutritionCapture } from '@/domain/nutrition';
-import { addDays, mondayOf } from '@/domain/planning';
 import { plural } from '@/domain/text';
 import { compressImage } from '@/platform/compressImage';
-import { Button, EmptyState, ErrorNotice, Icon, IconButton, PageHeader, Skeleton, useConfirm, useToast } from '@/ui';
+import { Button, EmptyState, ErrorNotice, Icon, IconButton, PageHeader, Skeleton, useConfirm, useToast, useGoBack } from '@/ui';
 import { CaptureDays } from './CaptureDays';
 import styles from './Nutrition.module.css';
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const LOAD_ERROR = 'Impossible de charger les captures. Vérifie ta connexion puis réessaie.';
 /** Jours affichés d'abord, puis ajoutés à chaque « Voir les jours précédents ». */
 const DAYS_STEP = 7;
@@ -24,13 +22,7 @@ const DAYS_STEP = 7;
 /** `/nutrition` : captures jour par jour ; l'athlète les ajoute, son coach (espace d'un athlète) les regarde. */
 export function NutritionScreen() {
   const viewer = useViewer();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const appPath = useAppPath();
-  const back = (): void => {
-    if (location.key !== 'default') void navigate(-1);
-    else void navigate(appPath('/'));
-  };
+  const back = useGoBack(useAppPath()('/'));
   return viewer ? <CoachNutrition viewer={viewer} onBack={back} /> : <AthleteNutrition onBack={back} />;
 }
 
@@ -40,7 +32,7 @@ function CoachNutrition({ viewer, onBack }: { viewer: CoachViewer; onBack: () =>
   const today = todayIso();
   const thisWeek = mondayOf(today);
   const asked = params.get('semaine') ?? '';
-  const week = ISO.test(asked) && mondayOf(asked) < thisWeek ? mondayOf(asked) : thisWeek;
+  const week = isIsoDate(asked) && mondayOf(asked) < thisWeek ? mondayOf(asked) : thisWeek;
   const sunday = addDays(week, 6);
   const to = sunday < today ? sunday : today;
   const captures = useCaptures(week, sunday);

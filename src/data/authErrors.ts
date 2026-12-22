@@ -45,5 +45,5 @@ export class AuthFailure extends Error {
   }
 }
 
-/** Panne réseau reconnue dans un message d'erreur (fetch échoué, hors ligne). */
-export const isNetworkMessage = (message: string): boolean => /fetch|network/i.test(message);
+/** Panne réseau reconnue dans un message d'erreur (« Failed to fetch », « NetworkError… », « Load failed » de Safari). */
+export const isNetworkMessage = (message: string): boolean => /fetch|network|load failed/i.test(message);

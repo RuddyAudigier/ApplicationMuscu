@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useNavigate } from 'react-router';
 import type { Exercise, Performance, PerformanceInput, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight, stepReps, stepWeight } from '@/domain/numbers';
 import { coachBlock, logFromWorkout, setSetup, setupFor, upsertLog } from '@/domain/journal';
@@ -15,9 +15,9 @@ import {
   type WorkoutExercise,
   type WorkoutState,
 } from '@/domain/workout';
-import { todayIso } from '@/domain/dates';
+import { isIsoDate, todayIso } from '@/domain/dates';
 import { sendToSavedSheet } from '@/platform/googleSheets';
-import { useAddPerformances, useExercises, useJournal, usePerformances, useSessions } from '@/data/queries';
+import { useAddPerformances, useExercises, useJournal, usePerformances, useSessions, retryFailed } from '@/data/queries';
 import {
   Badge,
   Button,
@@ -32,7 +32,7 @@ import {
   Skeleton,
   useConfirm,
   useSwipe,
-  useToast,
+  useToast, useGoBack,
 } from '@/ui';
 import { AddExerciseSheet } from './AddExerciseSheet';
 import { EnergyMeter } from './EnergyMeter';
@@ -95,7 +95,7 @@ export function WorkoutScreen() {
 function WorkoutView() {
   const { state, dispatch, stopPersisting } = useWorkout();
   const navigate = useNavigate();
-  const location = useLocation();
+  const goBack = useGoBack('/');
   const toast = useToast();
   const confirm = useConfirm();
   const exercisesQuery = useExercises();
@@ -173,10 +173,7 @@ function WorkoutView() {
     },
   });
 
-  const retryData = (): void => {
-    if (perfsQuery.isError) void perfsQuery.refetch();
-    if (exercisesQuery.isError) void exercisesQuery.refetch();
-  };
+  const retryData = retryFailed(perfsQuery, exercisesQuery);
 
   const finish = async (): Promise<void> => {
     if (!dataReady) {
@@ -296,10 +293,7 @@ function WorkoutView() {
           icon="back"
           label="Retour"
           variant="surface"
-          onClick={() => {
-            // Retour à l'écran d'origine ; entrée directe (lien, rechargement) : accueil.
-            void (location.key === 'default' ? navigate('/') : navigate(-1));
-          }}
+          onClick={goBack}
         />
         {/* Une seule ligne : anneau, puis nom de séance et « Exercice N sur M » empilés. */}
         {total > 0 && plannedSeries > 0 && (
@@ -421,7 +415,7 @@ function WorkoutView() {
           onChange={(e) => {
             const date = e.target.value;
             // Jamais dans le futur ; un champ vidé garde la date actuelle.
-            if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
+            if (isIsoDate(date) && date <= today)
               dispatch({ type: 'setDate', date });
           }}
         />

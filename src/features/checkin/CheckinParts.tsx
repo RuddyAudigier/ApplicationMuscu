@@ -1,18 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { formatSleepDuration } from '@/domain/sleep';
 import { CHECKIN_TEXT, SHARE_LABELS, weekLabel, type WeekStats, type WeeklyCheckin } from '@/domain/checkin';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { isoToShortFr, todayIso, weekdayName } from '@/domain/dates';
 import { formatDecimal } from '@/domain/numbers';
-import { WEEKDAYS, weekdayOf } from '@/domain/planning';
 import { plural } from '@/domain/text';
 import { Icon, StatTile } from '@/ui';
 import styles from './Checkin.module.css';
-
-const hours = (minutes: number): string => {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
-  return `${String(h)} h ${String(m).padStart(2, '0')}`;
-};
 
 /** Résumé de la semaine calculé par l'app : rien à recopier pour l'athlète. */
 export function WeekSummary({ week, stats, sleep, athlete }: {
@@ -34,7 +28,7 @@ export function WeekSummary({ week, stats, sleep, athlete }: {
         <StatTile size="sm" value={stats.prs} label="PR" />
         <StatTile size="sm" value={stats.energy === null ? '—' : `${formatDecimal(Math.round(stats.energy * 10) / 10)}/10`} label="énergie moyenne" />
         {sleep
-          ? <StatTile size="sm" value={stats.sleep === null ? '—' : hours(stats.sleep)} label="sommeil moyen" />
+          ? <StatTile size="sm" value={stats.sleep === null ? '—' : formatSleepDuration(stats.sleep)} label="sommeil moyen" />
           : <StatTile size="sm" value={stats.series} label={stats.series > 1 ? 'séries' : 'série'} />}
       </div>
       {!sleep && (
@@ -59,7 +53,7 @@ function sentLabel(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const day = todayIso(d);
-  return `${(WEEKDAYS[weekdayOf(day)] ?? '').toLowerCase()} ${isoToShortFr(day)} à ${String(d.getHours())} h ${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${weekdayName(day)} ${isoToShortFr(day)} à ${String(d.getHours())} h ${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 const Answer = ({ label, value, children }: { label: string; value: string; children?: ReactNode }) => (

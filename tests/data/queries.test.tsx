@@ -7,7 +7,7 @@ import { NetworkError, ValidationError, type DataBackend } from '../../src/data/
 import {
   BackendProvider, queryKeys, useAddPerformances, useAdvice, useBackend, useCreateExercise, useCycleState,
   useDeleteExercise, useDeleteSession, useOfflineQueueStatus, useResetBackend, useExercises, useHistoryIndex, useOfflineQueueSync, usePerformances,
-  useSaveAdvice, useSaveCoachNotes, useSaveCycleState, useSaveSession, useSessions, useUpdateExercise,
+  useSaveAdvice, useSaveCoachNotes, useSaveCycleState, useSaveSession, useSessions, useUpdateExercise, useRemovePerformances, useUpdatePerformances,
 } from '../../src/data/queries';
 import type { PerformanceInput } from '../../src/domain/model';
 import { MemoryStorage, sequentialIds } from './helpers';
@@ -218,6 +218,8 @@ describe('non-performance mutations while the browser is offline (no silent paus
     ['delete session', (h) => h.deleteSession.mutateAsync('s1')],
     ['save cycle', (h) => h.saveCycle.mutateAsync({ current: 'A', startedOn: '2026-11-01', lengthDays: 14, extraDays: 0 } as never)],
     ['save advice', (h) => h.saveAdvice.mutateAsync({ training: '', nutrition: '', sleep: '' })],
+    ['remove performances', (h) => h.removePerfs.mutateAsync(['p1'])],
+    ['update performances', (h) => h.updatePerfs.mutateAsync([])],
     ['save coach notes', (h) => h.saveNotes.mutateAsync({ exerciseId: 'e1', notes: 'n' })],
   ])('%s rejects at once with a NetworkError', async (_label, run) => {
     const backend = createMockBackend(new MemoryStorage());
@@ -232,11 +234,27 @@ describe('non-performance mutations while the browser is offline (no silent paus
   });
 });
 
+describe('correcting saved sets when the re-read fails', () => {
+  it('keeps the successful write (cache patched, no error)', async () => {
+    const backend = createMockBackend(new MemoryStorage());
+    const { wrapper } = setup(backend);
+    const { result } = renderHook(() => ({ perfs: usePerformances(), update: useUpdatePerformances() }), { wrapper });
+    await waitFor(() => { expect(result.current.perfs.isSuccess).toBe(true); });
+    const target = result.current.perfs.data?.[0];
+    if (!target) throw new Error('no performance');
+    vi.spyOn(backend.performances, 'list').mockRejectedValueOnce(new NetworkError('lost'));
+    const { rpe, variantId, variantName } = target;
+    const fresh = await act(() => result.current.update.mutateAsync([{ id: target.id, patch: { reps: 42, weight: 1, rpe, variantId, variantName } }]));
+    expect(fresh.find((p) => p.id === target.id)).toMatchObject({ reps: 42, weight: 1 });
+  });
+});
+
 function useAll() {
   return {
     createEx: useCreateExercise(), updateEx: useUpdateExercise(), deleteEx: useDeleteExercise(),
     saveSession: useSaveSession(), deleteSession: useDeleteSession(), saveCycle: useSaveCycleState(),
     saveAdvice: useSaveAdvice(), saveNotes: useSaveCoachNotes(),
+    removePerfs: useRemovePerformances(), updatePerfs: useUpdatePerformances(),
   };
 }
 

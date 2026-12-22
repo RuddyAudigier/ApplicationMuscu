@@ -45,16 +45,57 @@ export function isoToShortFr(iso: IsoDate): string {
   return d + '/' + m;
 }
 
-const LONG_DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-const LONG_MONTHS = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-];
+/** `AAAA-MM-JJ` strict (forme seulement : ni le mois ni le jour ne sont vérifiés). */
+export const isIsoDate = (v: string): boolean => ISO_RE.test(v);
 
-/** `AAAA-MM-JJ` vers « Samedi 19 décembre ». */
-export function longDate(iso: IsoDate): string {
+const DAY_MS = 86_400_000;
+
+/** Numéro de jour calendaire (UTC des composantes : insensible aux changements d'heure). */
+export const toDayNumber = (iso: IsoDate): number => {
   const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
-  return `${LONG_DAYS[new Date(y, m - 1, d).getDay()] ?? ''} ${String(d)} ${LONG_MONTHS[m - 1] ?? ''}`;
+  return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+};
+
+export const fromDayNumber = (n: number): IsoDate => new Date(n * DAY_MS).toISOString().slice(0, 10);
+
+/** 0 = lundi … 6 = dimanche, d'un numéro de jour (le jour 0, 1970-01-01, est un jeudi). */
+export const weekdayOfNumber = (n: number): number => (((n + 3) % 7) + 7) % 7;
+
+/** Date ISO décalée de `n` jours. */
+export const addDays = (iso: IsoDate, n: number): IsoDate => fromDayNumber(toDayNumber(iso) + n);
+/** Jours de `from` à `to` (négatif si `to` est avant). */
+export const daysBetween = (from: IsoDate, to: IsoDate): number => toDayNumber(to) - toDayNumber(from);
+/** 0 = lundi … 6 = dimanche. */
+export const weekdayOf = (iso: IsoDate): number => weekdayOfNumber(toDayNumber(iso));
+/** Lundi de la semaine de `iso`. */
+export const mondayOf = (iso: IsoDate): IsoDate => addDays(iso, -weekdayOf(iso));
+
+/** Minuit local de `iso` (affichage, notifications). */
+export const toLocalDate = (iso: IsoDate): Date => {
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
+export const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
+export const MONTHS = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+] as const;
+
+/** « mardi » */
+export const weekdayName = (iso: IsoDate): string => (WEEKDAYS[weekdayOf(iso)] ?? '').toLowerCase();
+
+const WEEKDAYS_SHORT = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'] as const;
+/** « lun. » */
+export const weekdayShort = (iso: IsoDate): string => WEEKDAYS_SHORT[weekdayOf(iso)] ?? '';
+
+/** « Samedi 19 décembre » */
+export function longDate(iso: IsoDate): string {
+  const [, m = 1, d = 1] = iso.split('-').map(Number);
+  return `${WEEKDAYS[weekdayOf(iso)] ?? ''} ${String(d)} ${MONTHS[m - 1] ?? ''}`;
 }
+
+/** « Samedi 19 décembre 2026 » (texte inchangé s'il n'est pas ISO). */
+export const fullDate = (iso: IsoDate): string => (isIsoDate(iso) ? `${longDate(iso)} ${iso.slice(0, 4)}` : iso);
 
 /** Comparateur de dates ISO pour `sort`. */
 export function compareIso(a: IsoDate, b: IsoDate): number {
@@ -71,6 +112,5 @@ export function performanceTimestamp(
     const ts = Date.parse(p.createdAt);
     if (Number.isFinite(ts) && ts > 0 && todayIso(new Date(ts)) === day) return ts;
   }
-  const [y, m, d] = day.split('-').map(Number);
-  return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).getTime();
+  return toLocalDate(day).getTime();
 }

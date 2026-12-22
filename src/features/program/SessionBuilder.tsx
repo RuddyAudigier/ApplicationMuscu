@@ -61,6 +61,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
   /** Vrai jusqu'à la fin de la synchronisation de l'échauffement : pas de double envoi. */
   const [syncing, setSyncing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const busy = syncing || save.isPending;
   const ids = useId();
 
   // Échauffement : `null` = non touché (valeur du journal), sinon liste modifiée.
@@ -124,7 +125,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
   };
 
   const onSave = () => {
-    if (syncing || save.isPending) return;
+    if (busy) return;
     setSubmitted(true);
     if (!name.trim() || duplicate || items.length === 0) return;
     save.mutate(
@@ -189,7 +190,8 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
     <>
       <Sheet
         open
-        onClose={onClose}
+        // Enregistrement en cours : fermer ferait croire à une annulation et cacherait un échec.
+        onClose={busy ? () => undefined : onClose}
         title={session ? 'Modifier la séance' : 'Nouvelle séance'}
         footer={
           <>
@@ -198,7 +200,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
                 Supprimer
               </Button>
             )}
-            <Button variant="accent" size="lg" data-grow="2" loading={save.isPending || syncing} disabled={syncing} onClick={onSave}>
+            <Button variant="accent" size="lg" data-grow="2" loading={busy} disabled={busy} onClick={onSave}>
               Enregistrer
             </Button>
           </>

@@ -6,19 +6,17 @@ import { createSupabaseAuth } from './auth.repo';
 import { asDb, type Db } from './client';
 import { createCoachRepo } from './coach.repo';
 import { createCoachNotesRepo } from './coachNotes.repo';
-import { CORRUPT_KEY as CYCLES_CORRUPT_KEY, createCycleFallback, STORAGE_KEY as CYCLES_KEY } from './cycleFallback';
+import { createCycleFallback } from './cycleFallback';
 import { createCyclesRepo } from './cycles.repo';
 import { createExercisesRepo } from './exercises.repo';
 import { createPerformancesRepo } from './performances.repo';
 import { createSessionsRepo } from './sessions.repo';
-import { createWeekPlanRepo, STORAGE_KEY as WEEK_PLAN_KEY } from './weekPlan.repo';
-import { createJournalRepo, STORAGE_KEY as JOURNAL_KEY } from './journal.repo';
+import { createWeekPlanRepo } from './weekPlan.repo';
+import { createJournalRepo } from './journal.repo';
 import { scopeDb } from './scope';
+import { storedUser } from './storedUser';
 import { createCheckinsRepo } from './checkins.repo';
 import { createNutritionFiles, createNutritionRepo, type NutritionFiles } from './nutrition.repo';
-
-/** Replis locaux Supabase propres au compte connecté (effacés quand le compte change). */
-export const SUPABASE_LOCAL_KEYS: readonly string[] = [CYCLES_KEY, CYCLES_CORRUPT_KEY, JOURNAL_KEY, WEEK_PLAN_KEY];
 
 /** Stockage en mémoire : les replis locaux d'un athlète ne touchent jamais ceux du coach. */
 function memoryStorage(): Storage {
@@ -65,10 +63,10 @@ interface AuthEvents {
 export function createSupabaseBackend(client: SupabaseClient, storage: Storage = localStorage): DataBackend {
   const raw = asDb(client);
   const files = createNutritionFiles(client);
-  let owner: string | null = null;
+  let owner: string | null = storedUser(client)?.id ?? null;
   // Rappel synchrone (INITIAL_SESSION puis chaque changement) : le filtre suit le compte connecté.
-  (client as unknown as AuthEvents).auth?.onAuthStateChange?.((_event, session) => {
-    owner = session?.user.id ?? null;
+  (client as unknown as AuthEvents).auth?.onAuthStateChange?.((event, session) => {
+    owner = session?.user.id ?? (event === 'SIGNED_OUT' ? null : storedUser(client)?.id) ?? null;
   });
   const own = trainingData(scopeDb(raw, () => owner), storage, files, () => owner);
   const athlete = (athleteId: Id): TrainingData =>

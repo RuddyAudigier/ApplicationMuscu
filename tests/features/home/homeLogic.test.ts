@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Performance, Session } from '@/domain/model';
-import { nextPlannedSession, relativeDay, weekSegments, weekStart } from '@/features/home/homeLogic';
+import { nextPlannedSession, relativeDay, weekSegments } from '@/features/home/homeLogic';
 
 const session = (id: string, name: string, cycle: 'A' | 'B' | null, createdAt = '2026-01-01T00:00:00Z'): Session => ({
   id, name, cycle, createdAt, exercises: [{ exerciseId: 'e1', name: 'Squat', series: 3 }],
@@ -11,14 +11,6 @@ const perf = (over: Partial<Performance>): Performance => ({
   id: `p${String((n += 1))}`, exerciseId: 'e1', exerciseName: 'Squat', sessionName: 'A1',
   reps: 5, weight: 100, rpe: 9, variantId: null, variantName: 'Touch and Go', serieNumber: 1,
   performanceDate: '2026-11-01', createdAt: null, ...over,
-});
-
-describe('weekStart', () => {
-  it('renvoie le lundi de la semaine', () => {
-    expect(weekStart('2026-11-26')).toBe('2026-11-23');
-    expect(weekStart('2026-11-23')).toBe('2026-11-23');
-    expect(weekStart('2026-11-29')).toBe('2026-11-23');
-  });
 });
 
 describe('nextPlannedSession', () => {

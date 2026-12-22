@@ -12,6 +12,8 @@ export function useCaptures(from: IsoDate, to: IsoDate, enabled = true): UseQuer
     queryKey: [...queryKeys.nutrition, from, to],
     queryFn: () => nutrition.list(from, to),
     enabled,
+    // Les liens d'image durent 30 min : pas de nouvelle lecture (ni téléchargement) à chaque retour sur l'écran.
+    staleTime: 20 * 60_000,
     // Plage élargie (jours précédents) : l'écran garde ses images pendant la lecture.
     placeholderData: (previous) => previous,
   });
@@ -26,7 +28,16 @@ export function useAddCaptures(): UseMutationResult<void, Error, AddCapturesVars
   return useMutation({
     ...onlineOnly,
     mutationFn: requireOnline(async ({ day, images }: AddCapturesVars) => {
-      for (const image of images) await nutrition.add(day, image);
+      let done = 0;
+      try {
+        for (const image of images) {
+          await nutrition.add(day, image);
+          done += 1;
+        }
+      } catch (e) {
+        if (done === 0) throw e;
+        throw new Error(`${String(done)} sur ${String(images.length)} ajoutées, la suite a échoué : ajoute seulement celles qui manquent.`, { cause: e });
+      }
     }),
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.nutrition }),
   });

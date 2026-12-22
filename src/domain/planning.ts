@@ -1,24 +1,8 @@
-import { cycleOn } from './cycles';
-import { parseDateToIso } from './dates';
+import { planCycleOn } from './cycles';
+import { addDays, mondayOf, parseDateToIso, weekdayName } from './dates';
 import type { CycleId, CycleState, Id, IsoDate, Performance, PlanOverride, Session, WeekPlan } from './model';
 import { normalizeSearch } from './names';
 import { sessionCode, sessionsOfCycle } from './sessions';
-
-export const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
-
-const DAY_MS = 86_400_000;
-const toDays = (iso: IsoDate): number => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
-  return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
-};
-const fromDays = (n: number): IsoDate => new Date(n * DAY_MS).toISOString().slice(0, 10);
-
-/** Date ISO décalée de `n` jours. */
-export const addDays = (iso: IsoDate, n: number): IsoDate => fromDays(toDays(iso) + n);
-/** 0 = lundi … 6 = dimanche. */
-export const weekdayOf = (iso: IsoDate): number => (((toDays(iso) + 3) % 7) + 7) % 7;
-/** Lundi de la semaine de `iso`. */
-export const mondayOf = (iso: IsoDate): IsoDate => addDays(iso, -weekdayOf(iso));
 
 const restWeek = (): (Id | null)[] => [null, null, null, null, null, null, null];
 /** Semaine type sans entraînement, pour les deux cycles. */
@@ -74,10 +58,7 @@ export function weekOccurrences(
   const raw: Omit<Occurrence, 'status'>[] = [];
   for (let day = 0; day < 7; day += 1) {
     const plannedDate = addDays(monday, day);
-    // Cycle (re)démarré en milieu de semaine : les jours d'avant, dans cette même semaine,
-    // suivent le cycle qui vient de démarrer (sinon le lundi basculerait sur l'autre cycle).
-    const startsThisWeek = mondayOf(cycleState.startedOn) === monday && plannedDate < cycleState.startedOn;
-    const cycle = cycleOn(cycleState, startsThisWeek ? cycleState.startedOn : plannedDate);
+    const cycle = planCycleOn(cycleState, plannedDate);
     const sessionId = plan.days[cycle][day] ?? null;
     if (sessionId === null) continue;
     const ofCycle = sessionsOfCycle(sessions, cycle);
@@ -155,5 +136,5 @@ export function setPlanDay(
 
 /** « lundi 24 » */
 export function dayLabel(iso: IsoDate): string {
-  return `${(WEEKDAYS[weekdayOf(iso)] ?? '').toLowerCase()} ${String(Number(iso.slice(8, 10)))}`;
+  return `${weekdayName(iso)} ${String(Number(iso.slice(8, 10)))}`;
 }

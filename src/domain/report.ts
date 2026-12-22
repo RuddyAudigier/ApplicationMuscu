@@ -1,8 +1,8 @@
-import { parseDateToIso, performanceTimestamp, todayIso } from './dates';
+import { parseDateToIso, performanceTimestamp, todayIso, toLocalDate } from './dates';
 import { setupFor, toWarmupSets, type SessionLog, type Setups, type WarmupSet } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, Performance } from './model';
 import { parseReps, parseWeight } from './numbers';
-import { buildHistoryIndex, classify, findPreviousBest } from './records';
+import { buildHistoryIndex, classify, findPreviousBest, prKind, type PrKind } from './records';
 import { variantLabel } from './variants';
 import { type WorkoutState, canValidate, resolveVariant } from './workout';
 
@@ -44,11 +44,6 @@ const seriesLabel = (count: number): string => `${String(count)} ${count > 1 ? '
 
 /** Variantes distinctes des séries, dans l'ordre (« Classique / Pause 2 temps »). */
 const variantsLabel = (series: ReportSerie[]): string => [...new Set(series.map((s) => s.variant))].join(' / ');
-
-const localMidnight = (iso: IsoDate): number => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).getTime();
-};
 
 /**
  * Séries validées classées face à l'historique (voir `buildReport`), par index d'exercice de la séance.
@@ -99,7 +94,7 @@ export function classifyWorkout(
     }
   }
   // Horodatages des séries : strictement après tout l'historique retenu, dans le jour de la séance.
-  const midnight = localMidnight(state.date);
+  const midnight = toLocalDate(state.date).getTime();
   const startSameDay = todayIso(new Date(workoutStart)) === state.date ? workoutStart : midnight;
   const base = Math.max(midnight, startSameDay, latest + 1);
   const dated = pending.map((p, k) => {
@@ -117,13 +112,11 @@ export function classifyWorkout(
     const c = classify({ reps: p.perf.reps, weight }, ref);
     const capture = c.improvementStatus === 'data-capture';
     const isPr = c.improvementStatus === 'improved' || capture;
-    const prKind: ReportPrKind | null = !isPr
-      ? null
-      : capture ? 'donnees' : c.isHybridPr ? 'hybride' : c.isRepsPr ? 'reps' : 'charge';
+    const kind: PrKind | null = capture ? 'donnees' : prKind(c);
     const status: ReportSerieStatus = isPr ? 'pr' : c.improvementStatus === 'equaled' ? 'equaled' : 'below';
     if (isPr) prCount += 1;
     const list = byExercise.get(p.exIndex) ?? [];
-    list.push({ n: p.n, variant: variantLabel(p.perf.variantName), reps: p.perf.reps, weight, rpe: p.rpe, isPr, prKind, status });
+    list.push({ n: p.n, variant: variantLabel(p.perf.variantName), reps: p.perf.reps, weight, rpe: p.rpe, isPr, prKind: kind, status });
     byExercise.set(p.exIndex, list);
   }
 

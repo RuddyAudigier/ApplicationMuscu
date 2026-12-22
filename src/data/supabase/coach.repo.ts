@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { isAuthSessionMissingError, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { CoachLink, CoachLinks, SessionFeedback } from '../../domain/coach';
 import type { Id } from '../../domain/model';
@@ -33,7 +33,13 @@ const toLink = (r: z.infer<typeof linkRow>): CoachLink => ({
   consentAt: r.consent_at ?? null,
 });
 
-const linksPayload = z.object({ as_coach: z.array(linkRow).nullish(), as_athlete: z.array(linkRow).nullish() });
+const linksPayload = z.object({ as_coach: z.array(z.unknown()).nullish(), as_athlete: z.array(z.unknown()).nullish() });
+
+const toLinks = (rows: unknown[] | null | undefined): CoachLink[] => (rows ?? []).flatMap((r) => {
+  const row = linkRow.safeParse(r);
+  if (!row.success) console.warn('[coach] Lien illisible ignoré.');
+  return row.success ? [toLink(row.data)] : [];
+});
 
 /** Lit la réponse de `coach_links_mine` ; une ligne illisible est ignorée (avertie), jamais bloquante. */
 export function parseLinks(data: unknown): CoachLinks {
@@ -43,8 +49,8 @@ export function parseLinks(data: unknown): CoachLinks {
     return { asCoach: [], asAthlete: [] };
   }
   return {
-    asCoach: (parsed.data.as_coach ?? []).map(toLink),
-    asAthlete: (parsed.data.as_athlete ?? []).map(toLink),
+    asCoach: toLinks(parsed.data.as_coach),
+    asAthlete: toLinks(parsed.data.as_athlete),
   };
 }
 
@@ -93,12 +99,25 @@ export function createCoachRepo(client: SupabaseClient, db: Db, athleteData: (at
     return res.data;
   };
 
+  /** Compte connecté, `null` si déconnecté ; un échec de lecture n'est jamais pris pour une déconnexion. */
+  const currentUser = async (): Promise<User | null> => {
+    const { data, error } = await client.auth.getUser();
+    if (error && !isAuthSessionMissingError(error)) {
+      throw !error.status || isNetworkMessage(error.message) ? new CoachFailure('network') : new CoachFailure('unknown', error.message);
+    }
+    return data.user;
+  };
+  const signedIn = async (): Promise<User> => {
+    const user = await currentUser();
+    if (!user) throw new NetworkError('Session expirée.');
+    return user;
+  };
+
   const cache = new Map<Id, TrainingData>();
 
   return {
     async isCoach() {
-      const { data } = await client.auth.getUser();
-      return data.user?.user_metadata.coach === true;
+      return (await currentUser())?.user_metadata.coach === true;
     },
     async setCoach(on) {
       const { error } = await client.auth.updateUser({ data: { coach: on } });
@@ -121,10 +140,9 @@ export function createCoachRepo(client: SupabaseClient, db: Db, athleteData: (at
       return typeof row?.notes === 'string' ? row.notes : '';
     },
     async saveNotes(athleteId, notes) {
-      const { data: me } = await client.auth.getUser();
-      if (!me.user) throw new NetworkError('Session expirée.');
+      const me = await signedIn();
       await must(db.from('coach_athlete_notes').upsert([{
-        coach_id: me.user.id, athlete_id: athleteId, notes: notes.trim(), updated_at: new Date().toISOString(),
+        coach_id: me.id, athlete_id: athleteId, notes: notes.trim(), updated_at: new Date().toISOString(),
       }], { onConflict: 'coach_id,athlete_id' }), 'Sauvegarde des notes du coach');
     },
     async seen(athleteId) {
@@ -140,9 +158,8 @@ export function createCoachRepo(client: SupabaseClient, db: Db, athleteData: (at
     },
     async markSeen(athleteId, keys) {
       if (keys.length === 0) return;
-      const { data: me } = await client.auth.getUser();
-      if (!me.user) throw new NetworkError('Session expirée.');
-      const coachId = me.user.id;
+      const me = await signedIn();
+      const coachId = me.id;
       await must(db.from('coach_seen').upsert(
         keys.map((k) => ({ coach_id: coachId, athlete_id: athleteId, session_key: k })),
         { onConflict: 'coach_id,athlete_id,session_key' },
@@ -159,25 +176,24 @@ export function createCoachRepo(client: SupabaseClient, db: Db, athleteData: (at
       return parseFeedback(data);
     },
     async sendFeedback(athleteId, sessionKey, text) {
-      const { data: me } = await client.auth.getUser();
-      if (!me.user) throw new NetworkError('Session expirée.');
-      const meta = me.user.user_metadata as { name?: unknown };
-      const coachName = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : (me.user.email ?? '');
+      const me = await signedIn();
+      const meta = me.user_metadata as { name?: unknown };
+      const coachName = typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : (me.email ?? '');
       const now = new Date().toISOString();
       await must(db.from('coach_feedback').upsert([{
-        coach_id: me.user.id, athlete_id: athleteId, session_key: sessionKey, text: text.trim(), coach_name: coachName, updated_at: now,
+        coach_id: me.id, athlete_id: athleteId, session_key: sessionKey, text: text.trim(), coach_name: coachName, updated_at: now,
       }], { onConflict: 'coach_id,athlete_id,session_key' }), 'Envoi du retour');
       await must(db.from('coach_seen').upsert(
-        [{ coach_id: me.user.id, athlete_id: athleteId, session_key: sessionKey }],
+        [{ coach_id: me.id, athlete_id: athleteId, session_key: sessionKey }],
         { onConflict: 'coach_id,athlete_id,session_key' },
       ), 'Marquage « vu »');
     },
     async myFeedback() {
-      const { data: me } = await client.auth.getUser();
-      if (!me.user) return [];
+      const me = await currentUser();
+      if (!me) return [];
       const ctx = 'Lecture des retours du coach';
       const { data, error } = await run(
-        db.from('coach_feedback').select('session_key, text, coach_name, updated_at').eq('athlete_id', me.user.id), ctx);
+        db.from('coach_feedback').select('session_key, text, coach_name, updated_at').eq('athlete_id', me.id), ctx);
       if (error) {
         if (isSchemaGap(error)) return [];
         throw coachFailure(error);
