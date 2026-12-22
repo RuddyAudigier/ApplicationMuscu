@@ -6,7 +6,7 @@
 --    l'exercice, de la séance, de la variante). Reps, charge, RPE et date
 --    restent à l'athlète, même en appelant l'API sans passer par l'app.
 -- 2. Clés « même propriétaire » : une ligne ne peut plus désigner un
---    exercice, une variante ou une séance d'un autre compte. Avant, un
+--    exercice ou une variante d'un autre compte. Avant, un
 --    ancien coach pouvait ainsi bloquer la suppression d'un compte.
 --
 -- À jouer APRÈS 2026-12-19_coach.sql. Rejouable. Aucune donnée modifiée :
@@ -50,12 +50,16 @@ begin
                    'for each row execute function public.guard_owner()', t);
   end loop;
 
+  -- Pas de seconde clé sur session_exercises : l'app lit les séances avec leurs exercices en une requête,
+  -- et deux clés entre les mêmes tables rendent cette lecture ambiguë (PGRST201). Retirées si déjà posées.
+  -- Sans risque : ces liens s'effacent en cascade, ils ne bloquent aucune suppression.
+  alter table public.session_exercises drop constraint if exists session_exercises_exercise_id_owner;
+  alter table public.session_exercises drop constraint if exists session_exercises_session_id_owner;
+
   for r in
     select * from (values
       ('muscle_groups',     'exercise_id', 'exercises',         'cascade'),
       ('exercise_variants', 'exercise_id', 'exercises',         'cascade'),
-      ('session_exercises', 'exercise_id', 'exercises',         'cascade'),
-      ('session_exercises', 'session_id',  'sessions',          'cascade'),
       ('coach_notes',       'exercise_id', 'exercises',         'cascade'),
       ('performances',      'exercise_id', 'exercises',         'restrict'),
       ('performances',      'variant_id',  'exercise_variants', 'restrict')
@@ -71,3 +75,5 @@ begin
 end $do$;
 
 commit;
+
+notify pgrst, 'reload schema';
