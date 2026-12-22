@@ -172,7 +172,7 @@ export function DocsScreen() {
             <ol className={styles.steps}>
               <li>Dans ton Sheet : Extensions › Apps Script, colle le script fourni.</li>
               <li>Déployer › Application Web (exécuter en tant que toi, accès : tout le monde).</li>
-              <li>Records › Envoyer vers Google Sheets : colle l’URL /exec une fois.</li>
+              <li>Réglages › Google Sheets : colle l’URL /exec une fois.</li>
             </ol>
           </div>
         </DocSection>

@@ -2,46 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi } from 'vitest';
-import { Chip, Field, NumberField, Segmented } from '../../src/ui';
-
-function NumberHarness({ onValue }: { onValue: (v: string) => void }) {
-  const [v, setV] = useState('');
-  return (
-    <NumberField
-      label="Poids"
-      unit="kg"
-      value={v}
-      onChange={(next) => {
-        setV(next);
-        onValue(next);
-      }}
-    />
-  );
-}
-
-describe('NumberField', () => {
-  it('NumberField accepts comma input', async () => {
-    const user = userEvent.setup();
-    const onValue = vi.fn();
-    render(<NumberHarness onValue={onValue} />);
-    const input = screen.getByRole('textbox', { name: /Poids/ });
-    expect(input).toHaveAttribute('inputmode', 'decimal');
-    expect(input.getAttribute('pattern')).toMatch(/,/);
-    await user.type(input, '72,5');
-    expect(input).toHaveValue('72,5');
-    expect(onValue).toHaveBeenLastCalledWith('72,5');
-    expect(screen.getByText('kg')).toBeInTheDocument();
-  });
-
-  it('shows an error linked to the input', () => {
-    render(
-      <NumberField label="Reps" value="x" onChange={() => undefined} error="Nombre invalide" />,
-    );
-    const input = screen.getByRole('textbox', { name: 'Reps' });
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(input).toHaveAccessibleDescription('Nombre invalide');
-  });
-});
+import { Chip, Field, Segmented } from '../../src/ui';
 
 describe('Field', () => {
   it('renders an input with label, hint and error', () => {

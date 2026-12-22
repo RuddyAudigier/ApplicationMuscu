@@ -1,7 +1,6 @@
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { BottomNav, inTab, type BottomNavProps, type NavItem } from './BottomNav';
 export { Button, buttonClasses, type ButtonProps, type ButtonVariant } from './Button';
-export { Card, type CardProps } from './Card';
 export { cx } from './cx';
 export { Chip, type ChipProps } from './Chip';
 export {
@@ -16,7 +15,6 @@ export { Field, PasswordField, type FieldProps } from './Field';
 export { Icon, iconNames, type IconName, type IconProps } from './Icon';
 export { IconButton, iconButtonClasses, type IconButtonProps } from './IconButton';
 export { NoteLines, type NoteLinesProps } from './NoteLines';
-export { NumberField, type NumberFieldProps } from './NumberField';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { Pill, type PillProps } from './Pill';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';

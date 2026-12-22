@@ -1,3 +1,4 @@
+import { plural } from './text';
 import { parseDateToIso, performanceTimestamp, todayIso, toLocalDate } from './dates';
 import { setupFor, toWarmupSets, type SessionLog, type Setups, type WarmupSet } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, Performance } from './model';
@@ -7,11 +8,10 @@ import { variantLabel } from './variants';
 import { type WorkoutState, canValidate, resolveVariant } from './workout';
 
 /** Type de PR ; `donnees` = prise de données (première série à ce nombre de reps ou avec cette variante). */
-export type ReportPrKind = 'charge' | 'reps' | 'hybride' | 'donnees';
 /** Classement d'une série face à l'historique (`null` : compte rendu ancien, non renseigné). */
 type ReportSerieStatus = 'pr' | 'equaled' | 'below';
 export interface ReportSerie {
-  n: number; variant: string; reps: number; weight: number; rpe: number; isPr: boolean; prKind: ReportPrKind | null;
+  n: number; variant: string; reps: number; weight: number; rpe: number; isPr: boolean; prKind: PrKind | null;
   status: ReportSerieStatus | null;
 }
 export interface ReportExercise { exerciseId: Id; name: string; seriesLabel: string; energy: number | null; series: ReportSerie[];
@@ -40,7 +40,7 @@ interface Pending {
 }
 
 /** « 2 séries » : le nombre de séries faites suffit, même si l'exercice a été arrêté plus tôt. */
-const seriesLabel = (count: number): string => `${String(count)} ${count > 1 ? 'séries' : 'série'}`;
+const seriesLabel = (count: number): string => plural(count, 'série');
 
 /** Variantes distinctes des séries, dans l'ordre (« Classique / Pause 2 temps »). */
 const variantsLabel = (series: ReportSerie[]): string => [...new Set(series.map((s) => s.variant))].join(' / ');

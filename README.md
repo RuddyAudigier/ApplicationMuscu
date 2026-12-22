@@ -35,7 +35,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Bilan du bloc | `/bilan` |
 | Sommeil | `/sommeil` |
 | Nutrition | `/nutrition` |
-| Bilan sommeil A + B | `/sommeil/bilan` |
+| Bilan sommeil de la semaine | `/sommeil/bilan` |
 | Records | `/records/:exerciseId?` |
 | Ajouter un PR hors séance | `/records/add` |
 | Exercices et fiche exercice | `/exercises`, `/exercises/:id` |
@@ -66,7 +66,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Ce mois-ci** : calendrier du mois (lundi → dimanche), un point par jour avec séance (A plein, B contour), aujourd’hui entouré, mois précédent / suivant, total de séances. **Toucher un jour de séance ouvre son compte rendu** (voir Compte rendu).
 - **Bilan du bloc** : carte d’accès, mise en avant les 3 derniers jours du bloc.
 - **Ta nuit** : date du réveil (modifiable), heure de coucher et de lever préremplies (médiane des 7 dernières nuits, sinon 23:00 / 07:00), durée calculée en direct, **Enregistrer** ; une fois saisie, ligne « Nuit : 7 h 25 · Modifier ». **Ajouter une sieste**. Pastille orange « N nuits non remplies » (7 derniers jours, après la première nuit saisie) : un toucher ouvre la nuit manquante. Lien **Mon sommeil**.
-- **Bilan sommeil A + B prêt** : carte citron les 3 premiers jours de chaque retour en A.
+- **Bilan sommeil prêt** : carte citron du lundi au mercredi, pour la semaine qui vient de finir.
 - **Derniers PR** : records récents avec leur type (charge, reps, hybride, prise de données).
 
 ### Programme
@@ -126,16 +126,16 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Sieste** : jour, début, fin (5 min à 4 h), plusieurs par jour possibles.
 - Écran **Sommeil** (onglet) : **Ajouter une nuit**, **Ajouter une sieste** ; **7 derniers jours** (durée moyenne, régularité, nuits < 7 h, nuits saisies, plus courte / plus longue, coucher et lever moyens « 23 h 10 ± 25 min », lever du week-end, siestes, total moyen nuit + siestes) ; **14 dernières nuits** en barres sur un axe 20 h → 12 h (citron ≥ 7 h, neutre 6–7 h, orange < 6 h, nuit non remplie en pointillé, sieste « +35 min ») ; **consignes du coach** sur le sommeil (modifiables, en ligne) ; liste des nuits et siestes, modifiables et supprimables.
 - **Régularité** : écart-type des heures de coucher et de lever, calculé autour de minuit ; « Régulier » ≤ 30 min, « Assez régulier » ≤ 60 min, « Irrégulier » au-delà (à partir de 3 nuits).
-- **Bilan sommeil A + B** : un bloc A puis le B qui suit ; période terminée la plus récente par défaut, 3 précédentes + celle en cours ; comparaison avec la période précédente ; envoi au coach en **image** (PNG noir & citron) ou en **texte** (partage, sinon copie).
+- **Bilan sommeil** : une semaine du lundi au dimanche ; dernière semaine terminée par défaut, semaines précédentes et celle en cours ; comparaison avec la période précédente ; envoi au coach en **image** (PNG noir & citron) ou en **texte** (partage, sinon copie).
 - Nuits et siestes de plus de **2 ans** supprimées automatiquement à l’enregistrement.
 
 ### Records
 
 - Tableau des records de 1 à 30 répétitions par exercice et par variante (poids, RPE, date). Cases vides : « à conquérir ».
 - **Courbe** de progression de l’e1RM (formule d’Epley).
-- **Importer un fichier** : bouton visible sur l’écran, avec rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
+- **Importer un fichier** (dans Réglages) : rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
 - **Ajouter un PR hors séance** : exercice, variante, reps, kg, RPE, date (Aujourd’hui, Hier, Autre). L’écran annonce avant l’enregistrement si c’est un PR.
-- **Envoyer vers Google Sheets** : remplit toujours le même Google Sheet, sans créer de fichier ; envoi automatique à chaque fin de séance une fois l’adresse du script enregistrée. Voir [Export vers Google Sheets](#export-vers-google-sheets).
+- **Google Sheets** (dans Réglages) : remplit toujours le même Google Sheet, sans créer de fichier ; envoi automatique à chaque fin de séance une fois l’adresse du script enregistrée. Voir [Export vers Google Sheets](#export-vers-google-sheets).
 
 ### Exercices et fiche exercice
 
@@ -300,7 +300,7 @@ Chaque série est comparée à une **référence** prise dans l’historique du 
 
 ### Prérequis
 
-- Node.js 20 ou plus récent et npm.
+- Node.js 22.22 ou plus récent et npm.
 - Un projet Supabase actif (ou le mode démo, sans base).
 - Android Studio, uniquement pour l’application Android.
 
@@ -369,8 +369,11 @@ Chaque script est **additif et idempotent** : rejouable sans risque, sans modifi
 | 7 | `scripts/sql/2026-12-19_coach.sql` | Partie coach : tables `coach_links`, `coach_athlete_notes`, `coach_seen` ; RLS `coach_read` (le coach lit les données de ses athlètes) et écriture du programme seulement ; fonctions d’invitation ; vue `exercises_with_muscles` avec `user_id` ; `delete_my_account()` étendue. |
 | 8 | `scripts/sql/2026-12-20_bilans_retours.sql` | Bilans de la semaine et retours écrits du coach (un par séance). |
 | 9 | `scripts/sql/2026-12-22_nutrition.sql` | Captures nutrition : table `nutrition_captures`, espace privé `nutrition` (Storage), lecture par le coach actif seulement ; `delete_my_account()` étendue. **Après** la migration 8. |
+| 10 | `scripts/sql/2026-12-23_securite.sql` | Sécurité : une ligne ne change jamais de propriétaire, un coach ne peut que renommer dans les séries de son athlète, aucune ligne ne peut désigner un exercice d’un autre compte. **Après** la migration 7. |
 
-`scripts/sql/reset_complet.sql` repart de zéro et inclut les migrations 1 à 4 ; jouer ensuite la 5.
+Les migrations 1 à 3 refusent de se rejouer une fois les comptes en place (elles rouvriraient les tables).
+
+`scripts/sql/reset_complet.sql` repart de zéro et inclut les migrations 1 à 4 ; jouer ensuite les migrations 5 à 10, dans l’ordre.
 
 Tant qu’une migration n’est pas jouée, l’application garde la donnée correspondante **sur l’appareil** (clés `mymuscle_cycles_v1`, `mymuscle_week_plan_v1`, `mymuscle_journal_v1`) : rien n’est synchronisé entre appareils.
 
@@ -396,7 +399,7 @@ Si la RLS est activée sur `cycle_state`, ajouter des politiques de lecture, d�
 
 ## Export vers Google Sheets
 
-Le bouton **Records > Envoyer vers Google Sheets** envoie tous les records dans **ton propre** Google Sheet, toujours le même. L’application ne parle pas à Google directement : elle envoie les records à un petit script Google Apps Script, installé une fois dans le Sheet, qui remplit les onglets.
+Le bouton **Réglages > Google Sheets** envoie tous les records dans **ton propre** Google Sheet, toujours le même. L’application ne parle pas à Google directement : elle envoie les records à un petit script Google Apps Script, installé une fois dans le Sheet, qui remplit les onglets.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -417,7 +420,7 @@ Le bouton **Records > Envoyer vers Google Sheets** envoie tous les records dans 
 
 ### Ce que fait un envoi
 
-- **Automatique en fin de séance** : après « Terminer », si une adresse de script est enregistrée sur l’appareil, les records (séance comprise) partent en arrière-plan. Message « Google Sheets mis à jour » ou, en cas d’échec, invitation à renvoyer depuis Records ; la fin de séance n’est jamais bloquée. Séance gardée hors-ligne : pas d’envoi, le bouton de Records suffit ensuite.
+- **Automatique en fin de séance** : après « Terminer », si une adresse de script est enregistrée sur l’appareil, les records (séance comprise) partent en arrière-plan. Message « Google Sheets mis à jour » ou, en cas d’échec, invitation à renvoyer depuis Réglages ; la fin de séance n’est jamais bloquée. Séance gardée hors-ligne : pas d’envoi, le bouton de Réglages suffit ensuite.
 - **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
 - Seuls les records du tableau sont envoyés (cases « à conquérir » et records battus exclus).
 - Exercice sans onglet : copie du template, renommée. Variante sans bloc : premier bloc sans nom, sinon nouveau bloc à droite (mise en forme copiée du premier).
@@ -439,7 +442,7 @@ L’éditeur Apps Script ne s’ouvre pas dans l’application Google Sheets du 
    - Qui a accès : **Tout le monde**.
 5. Autoriser l’accès. Si Google avertit : **Paramètres avancés > Accéder au projet (non sécurisé)** (c’est ton propre script).
 6. Copier l’**URL de l’application Web** (elle finit par `/exec`).
-7. Dans l’application : **Records > Envoyer vers Google Sheets**, coller l’URL, **Envoyer mes records**. L’URL reste enregistrée sur l’appareil (clé `google_sheets_url_v1`) : à recoller sur chaque nouvel appareil.
+7. Dans l’application : **Réglages > Google Sheets**, coller l’URL, **Envoyer mes records**. L’URL reste enregistrée sur l’appareil (clé `google_sheets_url_v1`) : à recoller sur chaque nouvel appareil.
 
 ### Sheet existant
 
@@ -499,11 +502,11 @@ React 19, TypeScript, Vite, TanStack Query, React Router, Zod, Supabase, Capacit
 | Domaine | `src/domain` | Règles pures : PR, cycles, séances, e1RM, CSV, rapport. Aucune dépendance à React ni aux données. |
 | Données | `src/data` | Ports, backends Supabase et démo, file hors-ligne, hooks de requêtes. |
 | UI | `src/ui` | Composants génériques et jetons de design (`tokens.css`). |
-| Plateforme | `src/platform` | Partage, PDF, presse-papiers, bouton retour Android, service worker. |
+| Plateforme | `src/platform` | Partage, PDF, images, bouton retour Android, service worker. |
 | Fonctionnalités | `src/features` | Écrans, qui assemblent domaine, données et UI. |
 | Application | `src/app` | Routeur, layout, providers, gestion des erreurs. |
 
-Des règles ESLint imposent le sens des dépendances : le domaine n’importe rien des autres couches, l’UI ne dépend pas des données, une fonctionnalité n’importe pas une autre fonctionnalité.
+Des règles ESLint imposent le sens des dépendances : le domaine n’importe rien des autres couches, l’UI ne dépend pas des données, une fonctionnalité n’utilise une autre fonctionnalité que par son `index.ts`, et jamais un backend précis (Supabase ou démo).
 
 Tests :
 

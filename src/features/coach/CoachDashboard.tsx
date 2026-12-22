@@ -4,10 +4,7 @@ import { Link } from 'react-router';
 import {
   useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useInviteAthlete, useSetCoachRole,
 } from '@/data/queries';
-import {
-  agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail,
-  type AthleteSummary, type CoachLink,
-} from '@/domain/coach';
+import { agoLabel, displayName, inviteDaysLeft, MAX_PENDING_INVITES, normalizeEmail, type CoachLink } from '@/domain/coach';
 import { weekLabel } from '@/domain/checkin';
 import { longDate, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
@@ -16,6 +13,7 @@ import {
 } from '@/ui';
 import { athleteBase, AthleteProvider, forgetAthlete } from './AthleteScope';
 import { ReviewList } from './ReviewList';
+import { compareAthletes, type AthleteEntry } from './athletePriority';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
 
@@ -102,7 +100,7 @@ const QUICK: { to: string; label: string; icon: IconName }[] = [
  * Carte d'un athlète : qui il est et où il en est (cycle, dernière séance), ce qui demande une action
  * (séances à commenter, manquées, bilan prêt), puis les raccourcis vers ses écrans.
  */
-function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: Entry) => void }) {
+function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athleteId: string, s: AthleteEntry) => void }) {
   const { summary, newCheckins, failed, retry } = useAthleteSummary(link.athleteId);
   const checkin = newCheckins[0];
   const today = todayIso();
@@ -181,33 +179,10 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
   );
 }
 
-/** Résumé d'un athlète remonté à la vue d'ensemble. */
-interface Entry { summary: AthleteSummary; newCheckins: number }
-
-/**
- * Rang d'un athlète : d'abord celui qui attend un retour depuis le plus longtemps, puis un bilan
- * de la semaine à lire, puis les séances manquées.
- */
-function priority(entry: Entry | undefined): [number, string, number] {
-  if (!entry) return [3, '', 0];
-  const oldest = entry.summary.toReview[0]?.date;
-  if (oldest) return [0, oldest, 0];
-  if (entry.newCheckins > 0) return [1, '', 0];
-  return [2, '', -entry.summary.missed.length];
-}
-
-function compareAthletes(a: Entry | undefined, b: Entry | undefined): number {
-  const [ra, da, ma] = priority(a);
-  const [rb, db, mb] = priority(b);
-  if (ra !== rb) return ra - rb;
-  if (da !== db) return da < db ? -1 : 1;
-  return ma - mb;
-}
-
 /** Vue d'ensemble : chiffres clés, puis une carte par athlète, le plus en attente en tête. */
 function Overview({ links }: { links: ActiveLink[] }) {
-  const [byAthlete, setByAthlete] = useState<Record<string, Entry>>({});
-  const onSummary = useCallback((athleteId: string, entry: Entry) => {
+  const [byAthlete, setByAthlete] = useState<Record<string, AthleteEntry>>({});
+  const onSummary = useCallback((athleteId: string, entry: AthleteEntry) => {
     setByAthlete((prev) => {
       const old = prev[athleteId];
       return old?.summary === entry.summary && old.newCheckins === entry.newCheckins ? prev : { ...prev, [athleteId]: entry };

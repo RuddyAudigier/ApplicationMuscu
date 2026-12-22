@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Performance, Variant } from '@/domain/model';
-import { bestByReps, excelExport, exerciseFooter, globalStats, paretoMask } from '@/domain/perfTable';
+import { bestByReps, paretoMask } from '@/domain/perfTable';
 import { buildHistoryIndex, findPreviousBest } from '@/domain/records';
 
 let seq = 0;
@@ -110,39 +110,5 @@ describe('paretoMask', () => {
   it('clears a cell dominated on both axes', () => {
     const cells = [null, p(2, 50), p(3, 60)];
     expect(paretoMask(cells)).toEqual([null, null, cells[2]]);
-  });
-});
-
-describe('excelExport', () => {
-  it('produces 30 lines "{poids}\\t{date FR}"', () => {
-    const cells: (Performance | null)[] = Array.from({ length: 30 }, () => null);
-    cells[0] = perf({ reps: 1, weight: 92.456, performanceDate: '2026-03-05' });
-    cells[2] = perf({ reps: 3, weight: null, performanceDate: '2026-03-06' });
-    const out = excelExport(cells).split('\n');
-    expect(out).toHaveLength(30);
-    expect(out[0]).toBe('92,46\t05/03/2026');
-    expect(out[1]).toBe('\t');
-    expect(out[2]).toBe('\t06/03/2026');
-  });
-});
-
-describe('exerciseFooter / globalStats', () => {
-  it('counts sessions and best e1RM', () => {
-    const perfs = [
-      perf({ reps: 5, weight: 100, performanceDate: '2026-03-01' }),
-      perf({ reps: 1, weight: 110, performanceDate: '2026-03-01' }),
-      perf({ reps: 3, weight: null, performanceDate: '2026-03-02' }),
-    ];
-    expect(exerciseFooter(perfs)).toEqual({ sessions: 2, bestE1rm: 116.7 });
-    expect(exerciseFooter([])).toEqual({ sessions: 0, bestE1rm: null });
-  });
-
-  it('computes global stats', () => {
-    const perfs = [
-      perf({ reps: 5, weight: 100.5 }),
-      perf({ reps: 3, weight: null, exerciseName: 'Squat' }),
-      perf({ reps: 2, weight: 50, exerciseName: 'Squat' }),
-    ];
-    expect(globalStats(perfs)).toEqual({ series: 3, tonnage: 602.5, reps: 10, exercises: 2 });
   });
 });

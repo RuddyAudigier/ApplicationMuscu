@@ -212,6 +212,13 @@ export function applyReportEdits(log: SessionLog, report: Report): SessionLog {
   };
 }
 
+/** Enregistre les supersets d'une séance (liste vide = aucun, l'entrée est retirée). */
+export function setSessionSupersets(j: Journal, sessionId: Id, pairs: SupersetPair[]): Journal {
+  const supersets = Object.fromEntries(Object.entries(j.supersets).filter(([k]) => k !== sessionId));
+  if (pairs.length > 0) supersets[sessionId] = pairs;
+  return { ...j, supersets };
+}
+
 /** Supersets d'une séance (paires d'exercices consécutifs), `[]` si aucun. */
 export function supersetsForSession(j: Journal | null | undefined, sessionId: Id): SupersetPair[] {
   return j?.supersets[sessionId] ?? [];

@@ -1,6 +1,6 @@
 import type { Variant } from '@/domain/model';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
-import type { ReportPrKind } from '@/domain/report';
+import type { PrKind } from '@/domain/records';
 import { variantLabel } from '@/domain/variants';
 import type { WorkoutExercise } from '@/domain/workout';
 import { Badge } from '@/ui';
@@ -8,7 +8,7 @@ import { isSameVariant } from './livePr';
 import styles from './WorkoutScreen.module.css';
 
 /** Libellé de la pastille PR d'une série faite. */
-const PR_BADGE: Record<ReportPrKind, string> = {
+const PR_BADGE: Record<PrKind, string> = {
   charge: 'PR',
   reps: 'PR',
   hybride: 'PR',
@@ -17,7 +17,7 @@ const PR_BADGE: Record<ReportPrKind, string> = {
 
 interface DoneSeriesProps {
   we: WorkoutExercise;
-  prs: (ReportPrKind | null)[];
+  prs: (PrKind | null)[];
   variants: Variant[];
   /** Rouvre la série (déverrouillage) pour la corriger. */
   onEdit: (serie: number) => void;

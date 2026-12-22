@@ -7,7 +7,7 @@ Idées demandées mais pas faites dans la version actuelle. Origine : [`COACH_BE
 - **Cibles de PR fixées par le coach** pour la prochaine séance (« Squat : tente 6 × 95 »), affichées en séance (A1, B5).
 - **Code d'invitation** donné par le coach (par WhatsApp), que l'athlète tape dans l'app (A3). Aujourd'hui : invitation par l'e-mail du compte, visible à l'ouverture de l'app.
 - **Invitation par e-mail envoyé** (Gmail `mymuscle2@gmail.com`) en plus de la carte dans l'app (A3).
-- **Retours du coach écrits** : texte global par séance, par exercice, par série ; « Vu, rien à dire » affiché à l'athlète ; carte « Nouveau retour du coach » ; réactions rapides ; réponse de l'athlète ; modèles (A6, B4). Les retours sont surtout des vocaux WhatsApp aujourd'hui.
+- **Suite des retours écrits** (le retour par séance est fait) : réactions rapides, réponse de l'athlète, modèles (A6, B4).
 - **Bouton « Ouvrir WhatsApp »** sur la fiche de l'athlète (A8, B4).
 - **Vocaux dans l'app**, attachés à la séance (A8).
 - **Vidéos des séries** : lien collé, puis filmées dans l'app (480p, sans son, 90 s), effacement automatique après visionnage, commentaires horodatés, ralenti (A7, B6).

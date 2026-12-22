@@ -390,6 +390,24 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(perfs).toHaveLength(6);
   });
 
+  it('Terminer : envoie les records au Google Sheet relié, séance comprise', async () => {
+    localStorage.setItem('google_sheets_url_v1', 'https://script.google.com/macros/s/x/exec');
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ ok: true, written: 1 }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    await seedWorkout(backend);
+    renderWorkout(backend);
+    await ready();
+    await doSerie(user, '7', '192,5');
+    await user.click(screen.getByRole('button', { name: 'Terminer' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Terminer' }));
+    expect(await screen.findByText('Google Sheets mis à jour.')).toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls[0] as [string, { body: string }];
+    expect(init.body).toContain('192.5');
+    vi.unstubAllGlobals();
+  });
+
   it('Terminer annulé : rien n’est enregistré', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();

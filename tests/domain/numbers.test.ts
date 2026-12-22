@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  formatDecimal, formatSignedWeight, formatWeight, parseReps, parseRpe, parseWeight, round2, toNumber,
+  formatDecimal, formatWeight, parseReps, parseRpe, parseWeight, round2, toNumber,
 } from '@/domain/numbers';
 
 describe('toNumber', () => {
@@ -57,15 +57,6 @@ describe('formatWeight', () => {
     expect(formatWeight(100)).toBe('100');
     expect(formatWeight(null)).toBe('-');
     expect(formatWeight('12.345')).toBe('12,35');
-  });
-});
-
-describe('formatSignedWeight', () => {
-  it('formats with sign', () => {
-    expect(formatSignedWeight(0)).toBe('+0');
-    expect(formatSignedWeight(-2.5)).toBe('-2,5');
-    expect(formatSignedWeight(2.5)).toBe('+2,5');
-    expect(formatSignedWeight(undefined)).toBe('-');
   });
 });
 

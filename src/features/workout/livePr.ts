@@ -1,6 +1,7 @@
 import type { Exercise, Performance, Variant } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
-import { classifyWorkout, type ReportPrKind } from '@/domain/report';
+import { classifyWorkout } from '@/domain/report';
+import type { PrKind } from '@/domain/records';
 import { normalizeVariants } from '@/domain/variants';
 import type { WorkoutState } from '@/domain/workout';
 
@@ -47,10 +48,10 @@ export function prSignature(state: WorkoutState): string {
  * de la séance, historique antérieur au début de séance) : le badge en direct et le compte rendu
  * concordent toujours. `history` ne contient pas encore cette séance (envoyée à « Terminer »).
  */
-export function livePrKinds(state: WorkoutState, history: Performance[], exercises: Exercise[]): (ReportPrKind | null)[][] {
+export function livePrKinds(state: WorkoutState, history: Performance[], exercises: Exercise[]): (PrKind | null)[][] {
   const { byExercise } = classifyWorkout(state, history, exercises);
   return state.exercises.map((we, ex) => {
-    const row: (ReportPrKind | null)[] = we.series.map(() => null);
+    const row: (PrKind | null)[] = we.series.map(() => null);
     for (const s of byExercise.get(ex) ?? []) if (s.isPr) row[s.n - 1] = s.prKind ?? 'charge';
     return row;
   });

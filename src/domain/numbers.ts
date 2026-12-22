@@ -53,14 +53,6 @@ export function formatDecimal(v: unknown): string {
   return String(round2(n)).replace('.', ',');
 }
 
-/** Écart de charge signé (« +2,5 », « -1 ») ; « - » si illisible. */
-export function formatSignedWeight(v: unknown): string {
-  const n = toNumber(v);
-  if (n === null) return '-';
-  const r = round2(n);
-  return `${r >= 0 ? '+' : '-'}${String(Math.abs(r)).replace('.', ',')}`;
-}
-
 /** Pas des boutons − / + : kilos au demi-kilo, reps à l'unité. */
 export const WEIGHT_STEP = 0.5;
 export const REPS_STEP = 1;

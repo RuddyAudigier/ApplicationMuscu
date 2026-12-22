@@ -84,16 +84,6 @@ export function bodySlugsFor(labels: string[]): string[] {
   return out;
 }
 
-const BACK_SLUGS = ['upper-back', 'lower-back', 'hamstring', 'gluteal', 'trapezius'];
-const FRONT_SLUGS = ['chest', 'biceps', 'abs', 'obliques', 'quadriceps', 'tibialis'];
-
-/** Face de la silhouette à montrer : dos seulement si aucune zone n'est visible de face. */
-export function autoView(slugs: string[]): 'front' | 'back' {
-  const back = slugs.some((s) => BACK_SLUGS.includes(s));
-  const front = slugs.some((s) => FRONT_SLUGS.includes(s));
-  return back && !front ? 'back' : 'front';
-}
-
 /** Recherche d'exercice par nom ou muscle (accents, casse et synonymes ignorés). */
 export function matchesQuery(e: Pick<Exercise, 'name' | 'muscleGroups'>, q: string): boolean {
   const query = squash(q);

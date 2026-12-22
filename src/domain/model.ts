@@ -56,9 +56,3 @@ export interface ShareSerie {
   improvementStatus: ImprovementStatus; improvementDelta: number | null;
   improvementDeltaReps: number | null; isHybridPr: boolean; isRepsPr: boolean;
 }
-export interface SharePayload {
-  shareType: 'completed-workout'; name: string; sharedAt: string; workoutDate: string;
-  workoutDateISO: IsoDate;
-  summary: { improved: number; equaled: number; below: number; dataCapture: number };
-  exercises: { id: Id; name: string; muscleGroups: string[]; variants: Variant[]; coachNotes: string; seriesData: ShareSerie[] }[];
-}

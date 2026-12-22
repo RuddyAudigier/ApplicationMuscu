@@ -215,7 +215,7 @@ function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
             </th>
           </tr>
         </thead>
-        <tbody className={styles.tbody}>
+        <tbody>
           {rows.map((row) => {
             const empty = row.weight === null;
             const fresh = row.date !== null && row.date >= weekStart && row.date <= today;

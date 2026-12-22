@@ -57,11 +57,6 @@
   overflow-wrap: anywhere;
 }
 
-.rowActions {
-  display: flex;
-  gap: var(--space-2);
-  flex-shrink: 0;
-}
 
 .form {
   display: flex;

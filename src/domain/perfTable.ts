@@ -1,7 +1,4 @@
-import { isoToFr } from './dates';
-import { e1rm, roundE1rm } from './e1rm';
 import type { Performance, Variant } from './model';
-import { round2 } from './numbers';
 import { sameVariant } from './variants';
 
 const MAX_REPS = 30;
@@ -35,35 +32,4 @@ export function paretoMask(cells: (Performance | null)[]): (Performance | null)[
     });
     return dominated ? null : p;
   });
-}
-
-/** Pied de bloc exercice : séances (dates distinctes) et meilleur e1RM arrondi au dixième. */
-export function exerciseFooter(perfs: Performance[]): { sessions: number; bestE1rm: number | null } {
-  let best = 0;
-  for (const p of perfs) {
-    const v = e1rm(p.weight, p.reps);
-    if (v !== null && v > best) best = v;
-  }
-  return { sessions: new Set(perfs.map((p) => p.performanceDate)).size, bestE1rm: best > 0 ? roundE1rm(best) : null };
-}
-
-/** Chiffres globaux : séries, tonnage, reps et exercices distincts. */
-export function globalStats(perfs: Performance[]): { series: number; tonnage: number; reps: number; exercises: number } {
-  return {
-    series: perfs.length,
-    tonnage: round2(perfs.reduce((sum, p) => sum + p.reps * w0(p), 0)),
-    reps: perfs.reduce((sum, p) => sum + p.reps, 0),
-    exercises: new Set(perfs.map((p) => p.exerciseName)).size,
-  };
-}
-
-/** Export « Copier Excel » : 30 lignes `"{poids}\t{date FR}"`. */
-export function excelExport(cells: (Performance | null)[]): string {
-  const lines: string[] = [];
-  for (let i = 0; i < MAX_REPS; i += 1) {
-    const p = cells[i] ?? null;
-    const weight = p?.weight != null ? String(round2(p.weight)).replace('.', ',') : '';
-    lines.push(`${weight}\t${p ? isoToFr(p.performanceDate) : ''}`);
-  }
-  return lines.join('\n');
 }

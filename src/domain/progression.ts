@@ -17,20 +17,6 @@ const variantLabel = (p: Pick<Performance, 'variantName'>): string =>
 
 const DEFAULT_KEY = DEFAULT_VARIANT.toLowerCase();
 
-/** Options de variante dérivées des perfs de l'exercice (INV §3.6). */
-export function variantOptions(perfs: Performance[], exerciseId: Id): VariantOption[] {
-  const map = new Map<string, string>();
-  for (const p of perfs) {
-    if (p.exerciseId !== exerciseId) continue;
-    const label = variantLabel(p);
-    const key = label.toLowerCase();
-    if (!map.has(key)) map.set(key, label);
-  }
-  return Array.from(map, ([key, label]) => ({ key, label })).sort((a, b) =>
-    a.label.localeCompare(b.label, 'fr-FR'),
-  );
-}
-
 /** Variante effective : sélection si présente, sinon « touch and go », sinon la première. */
 export function pickVariant(options: VariantOption[], selected?: string): string | null {
   if (selected !== undefined && options.some((o) => o.key === selected)) return selected;

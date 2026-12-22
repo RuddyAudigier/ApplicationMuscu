@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BODY_SLUGS, MUSCLE_CATALOG, autoView, bodySlugsFor, matchesQuery, muscleKey, muscleKeys, normalizeMuscleGroups,
-} from '@/domain/muscles';
+import { BODY_SLUGS, MUSCLE_CATALOG, bodySlugsFor, muscleKey, muscleKeys, normalizeMuscleGroups } from '@/domain/muscles';
 
 describe('catalog', () => {
   it('has 15 entries, each resolving to a distinct key', () => {
@@ -45,23 +43,5 @@ describe('body slugs', () => {
     expect(bodySlugsFor(['Abducteurs'])).toEqual(['adductors']);
     expect(BODY_SLUGS['pecs']).toEqual(['chest']);
     expect(BODY_SLUGS['psoas']).toBeUndefined();
-  });
-  it('autoView', () => {
-    expect(autoView(['upper-back'])).toBe('back');
-    expect(autoView(['upper-back', 'chest'])).toBe('front');
-    expect(autoView(['calves'])).toBe('front');
-    expect(autoView([])).toBe('front');
-  });
-});
-
-describe('matchesQuery', () => {
-  const squat = { name: 'Squat', muscleGroups: ['Quadriceps'] };
-  it('matches name, muscle, alias', () => {
-    expect(matchesQuery(squat, 'quads')).toBe(true);
-    expect(matchesQuery(squat, 'SQU')).toBe(true);
-    expect(matchesQuery(squat, 'quadri')).toBe(true);
-    expect(matchesQuery(squat, 'biceps')).toBe(false);
-    expect(matchesQuery({ name: 'Dév', muscleGroups: ['Pectoraux'] }, 'chest')).toBe(true);
-    expect(matchesQuery(squat, '  ')).toBe(true);
   });
 });

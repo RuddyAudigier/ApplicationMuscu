@@ -638,17 +638,7 @@
   text-align: left;
 }
 
-.warmupHeading {
-  margin: 0;
-  font-family: var(--font-family);
-  font-size: inherit;
-  font-weight: inherit;
-  letter-spacing: normal;
-}
 
-.warmupHeading .moodToggle {
-  width: 100%;
-}
 
 .chev {
   flex-shrink: 0;
@@ -675,15 +665,6 @@
 }
 
 /* Échauffement général */
-.warmup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
 
 .warmupList {
   display: flex;

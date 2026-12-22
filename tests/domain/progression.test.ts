@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Performance } from '@/domain/model';
-import { pickVariant, progressionFor, variantOptions } from '@/domain/progression';
+import { pickVariant, progressionFor } from '@/domain/progression';
 
 let seq = 0;
 const perf = (over: Partial<Performance>): Performance => ({
@@ -17,30 +17,6 @@ const perf = (over: Partial<Performance>): Performance => ({
   performanceDate: '2026-03-01',
   createdAt: null,
   ...over,
-});
-
-describe('variantOptions', () => {
-  it('derives options from perfs: trimmed lowercase key, first label, fr sort', () => {
-    const perfs = [
-      perf({ variantName: ' Pause ' }),
-      perf({ variantName: 'touch and go' }),
-      perf({ variantName: 'TOUCH AND GO' }),
-      perf({ variantName: '' }),
-      perf({ variantName: 'Élastique' }),
-      perf({ exerciseId: 'squat', variantName: 'Box' }),
-    ];
-    expect(variantOptions(perfs, 'bench')).toEqual([
-      { key: 'élastique', label: 'Élastique' },
-      { key: 'pause', label: 'Pause' },
-      { key: 'touch and go', label: 'touch and go' },
-    ]);
-  });
-
-  it('defaults blank variant name to Touch and Go', () => {
-    expect(variantOptions([perf({ variantName: '   ' })], 'bench')).toEqual([
-      { key: 'touch and go', label: 'Touch and Go' },
-    ]);
-  });
 });
 
 describe('pickVariant', () => {

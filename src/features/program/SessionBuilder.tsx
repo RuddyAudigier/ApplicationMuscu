@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import { useDeleteSession, useExercises, useJournal, useSaveSession, useSessions, useViewer } from '@/data/queries';
 import type { CycleId, Exercise, Id, Session } from '@/domain/model';
 import { normalizeSearch } from '@/domain/names';
-import { setSessionWarmup, supersetsForSession, warmupsForSession, warmupSuggestions, type WarmupStep } from '@/domain/journal';
+import { setSessionSupersets, setSessionWarmup, supersetsForSession, warmupsForSession, warmupSuggestions, type WarmupStep } from '@/domain/journal';
 import { togglePair, validPairs, type SupersetPair } from '@/domain/supersets';
 import { Button, ConfirmDialog, cx, Field, Icon, IconButton, SectionTitle, Segmented, Sheet, useToast } from '@/ui';
 import { loadActiveWorkout, saveActiveWorkout, useJournalSync } from '@/features/workout';
@@ -150,9 +150,7 @@ export function SessionBuilder({ session, defaultCycle, onClose }: SessionBuilde
           }
           setSyncing(true);
           void syncJournal((j) => {
-            const supersets = Object.fromEntries(Object.entries(j.supersets).filter(([k]) => k !== saved.id));
-            if (savedPairs.length > 0) supersets[saved.id] = savedPairs;
-            const withPairs = { ...j, supersets };
+            const withPairs = setSessionSupersets(j, saved.id, savedPairs);
             return pickedWarmup === null ? withPairs : setSessionWarmup(withPairs, saved.id, pickedWarmup);
           }).then((ok) => {
             setSyncing(false);

@@ -5,7 +5,6 @@ import {
   Badge,
   BottomNav,
   Button,
-  Card,
   EmptyState,
   Icon,
   IconButton,
@@ -79,22 +78,7 @@ describe('Icon', () => {
   });
 });
 
-describe('Card, Badge, EmptyState, Skeleton', () => {
-  it('Card renders a labelled section when titled', () => {
-    render(
-      <Card title="Résumé" className="x">
-        contenu
-      </Card>,
-    );
-    expect(screen.getByRole('region', { name: 'Résumé' })).toHaveTextContent('contenu');
-  });
-
-  it('Card without title is a plain container', () => {
-    render(<Card>brut</Card>);
-    expect(screen.getByText('brut')).toBeInTheDocument();
-    expect(screen.queryByRole('region')).not.toBeInTheDocument();
-  });
-
+describe('Badge, EmptyState, Skeleton', () => {
   it('Badge renders with tone', () => {
     render(
       <>

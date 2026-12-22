@@ -10,7 +10,7 @@ vi.mock('@capacitor/app', () => ({ App: { addListener: mocks.addListener, exitAp
 
 import { renderHook } from '@testing-library/react';
 import { useAndroidBackButton } from '@/platform/backButton';
-import { isMobile, isNative } from '@/platform/native';
+import { isNative } from '@/platform/native';
 import { registerServiceWorker } from '@/platform/sw';
 
 describe('platform misc', () => {
@@ -19,11 +19,10 @@ describe('platform misc', () => {
     mocks.isNative.mockReturnValue(false);
   });
 
-  it('isNative / isMobile', () => {
+  it('isNative', () => {
     expect(isNative()).toBe(false);
     mocks.isNative.mockReturnValue(true);
     expect(isNative()).toBe(true);
-    expect(isMobile()).toBe(false);
   });
 
   it('back button no-op on web', () => {
