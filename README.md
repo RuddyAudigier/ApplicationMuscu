@@ -1,6 +1,6 @@
 # MyMuscle
 
-MyMuscle est une application de suivi de musculation pensée pour la **méthode fontesque** : deux cycles A/B qui alternent, des tentatives de record choisies avant la série et des séries modulables. Elle fonctionne dans le navigateur et sur Android (Capacitor), avec Supabase comme base de données et un mode démo entièrement local.
+MyMuscle est une application de suivi de musculation pensée pour la **méthode fontesque** : deux cycles A/B qui alternent, des tentatives de record choisies avant la série et des séries modulables. Elle s’installe sur **iPhone et Android** (depuis le site, ou en APK sur Android) et fonctionne aussi dans le navigateur, avec Supabase comme base de données et un mode démo entièrement local.
 
 Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typographie lisible en salle.
 
@@ -12,7 +12,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 2. [Comptes et connexion](#comptes-et-connexion)
 3. [La méthode fontesque](#la-méthode-fontesque)
 4. [Règles de PR](#règles-de-pr)
-5. [Installation et lancement](#installation-et-lancement)
+5. [Installer MyMuscle](#installer-mymuscle)
 6. [Base de données Supabase](#base-de-données-supabase)
 7. [Hors-ligne](#hors-ligne)
 8. [Export vers Google Sheets](#export-vers-google-sheets)
@@ -296,43 +296,79 @@ Chaque série est comparée à une **référence** prise dans l’historique du 
 
 ---
 
-## Installation et lancement
+## Installer MyMuscle
 
-### Prérequis
+| Je veux… | Aller à |
+| --- | --- |
+| Utiliser l’app sur mon téléphone | [Sur iPhone](#sur-iphone) ou [Sur Android](#sur-android) |
+| Essayer ou modifier le code sur mon ordinateur | [Sur un ordinateur](#sur-un-ordinateur-développement) |
+| Avoir ma propre base et mon propre site | [Créer sa base](#créer-sa-base-supabase), puis [Mettre le site en ligne](#mettre-le-site-en-ligne-netlify) |
 
-- Node.js 22.22 ou plus récent et npm.
-- Un projet Supabase actif (ou le mode démo, sans base).
-- Android Studio, uniquement pour l’application Android.
+### Sur iPhone
 
-### Installation
+Il n’y a pas de fichier à télécharger : l’app s’installe depuis le site.
+
+1. Ouvrir l’adresse du site (`https://<nom-du-site>.netlify.app`) dans **Safari**.
+2. Toucher **Partager** (le carré avec la flèche vers le haut).
+3. Choisir **Sur l’écran d’accueil**, puis **Ajouter**.
+4. Ouvrir MyMuscle depuis la nouvelle icône, puis créer un compte ou se connecter.
+
+Les mises à jour arrivent toutes seules. Les rappels (notifications) n’existent que dans l’APK Android.
+
+### Sur Android
+
+**Depuis le site** (le plus simple, mises à jour automatiques) : ouvrir l’adresse dans **Chrome**, menu **⋮**, puis **Ajouter à l’écran d’accueil** ou **Installer l’application**.
+
+**Avec l’APK** (nécessaire pour les rappels) :
+
+1. Copier le fichier `.apk` sur le téléphone et l’ouvrir.
+2. Si Android le demande, autoriser l’installation d’applications inconnues pour l’app qui ouvre le fichier.
+3. Toucher **Installer**.
+
+Pour une mise à jour, installer le nouvel APK par-dessus l’ancien : les données restent. Si Android refuse (« package en conflit »), l’APK vient d’un autre ordinateur ou d’une autre signature : vérifier dans Réglages que rien n’attend d’être envoyé, désinstaller, puis réinstaller. Les données du compte sont dans Supabase et reviennent à la connexion. Fabriquer l’APK : voir [Android (Capacitor)](#android-capacitor).
+
+### Sur un ordinateur (développement)
+
+Il faut [Node.js](https://nodejs.org) **22.22 ou plus récent** (npm est inclus), Git, et l’accès au dépôt s’il est privé.
 
 ```bash
 git clone https://github.com/RuddyAudigier/ApplicationMuscu.git
 cd ApplicationMuscu
 npm ci
+npm run dev:mock
 ```
 
-### Variables d’environnement
+Ouvrir ensuite <http://localhost:5173>. Ce **mode démo** ne demande ni base ni compte : les données restent dans le navigateur.
 
-Copier `.env.example` en `.env.local` et renseigner :
+Pour travailler avec une vraie base, copier `.env.example` en `.env.local`, remplir les variables, puis lancer `npm run dev` :
 
 | Variable | Rôle |
 | --- | --- |
-| `VITE_SUPABASE_URL` | URL du projet Supabase (`https://<projet>.supabase.co`) |
-| `VITE_SUPABASE_ANON_KEY` | Clé publique « anon » du projet |
-| `VITE_DATA_BACKEND` | `mock`, `local` ou `test` pour le mode démo ; vide pour Supabase |
+| `VITE_SUPABASE_URL` | Adresse du projet Supabase (`https://<projet>.supabase.co`) |
+| `VITE_SUPABASE_ANON_KEY` | Clé **publique** du projet (`sb_publishable_…`, ou ancienne clé « anon ») |
+| `VITE_DATA_BACKEND` | `supabase` pour la vraie base ; `mock`, `local` ou `test` pour la démo |
 | `VITE_CONTACT_EMAIL` | Facultatif : e-mail de contact affiché dans la politique de confidentialité |
 
-Ne jamais committer `.env.local`.
+Ne jamais committer `.env.local`, et ne jamais mettre une clé `service_role` ou `sb_secret_…` dans l’app : elle donnerait accès aux données de tout le monde.
 
-### Lancer
+### Créer sa base Supabase
 
-```bash
-npm run dev        # Supabase, http://localhost:5173
-npm run dev:mock   # mode démo : données locales, aucune base nécessaire
-```
+Pour une base **neuve** seulement : le script de l’étape 3 efface tout.
 
-### Scripts
+1. Créer un projet sur [supabase.com](https://supabase.com).
+2. Dans **Authentication**, régler les e-mails (code à 6 chiffres) comme indiqué dans [Passer une base existante en multi-comptes](#passer-une-base-existante-en-multi-comptes), étapes 1 et 2. Puis **Users > Add user** : créer son compte.
+3. Dans **SQL Editor**, exécuter `scripts/sql/reset_complet.sql`.
+4. Exécuter ensuite les migrations **5 à 10** du [tableau](#migrations), dans l’ordre. Dans la 5, remplacer d’abord `ton.email@exemple.com` par l’e-mail du compte créé.
+5. Copier l’adresse du projet et sa clé publique dans `.env.local`.
+
+### Mettre le site en ligne (Netlify)
+
+1. Sur [netlify.com](https://www.netlify.com) : **Add new project > Import an existing project > GitHub**, puis choisir ce dépôt.
+2. Branche à publier : `main`. La commande et le dossier sont déjà réglés par `netlify.toml`.
+3. Dans **Environment variables**, ajouter `VITE_DATA_BACKEND` (`supabase`), `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`.
+4. Lancer le déploiement. Ensuite, chaque envoi sur `main` met le site à jour.
+
+### Commandes
 
 | Commande | Rôle |
 | --- | --- |
@@ -356,7 +392,7 @@ npm run dev:mock   # mode démo : données locales, aucune base nécessaire
 
 ### Migrations
 
-Chaque script est **additif et idempotent** : rejouable sans risque, sans modifier les données existantes. À exécuter dans l’éditeur SQL de Supabase, **dans cet ordre**, avant la première utilisation :
+Les scripts gardent les données existantes. Les 5 à 10 peuvent être rejoués, **dans l’ordre** : rejouer la 7 seule remettrait d’anciennes versions de fonctions complétées par la 8 et la 9. À exécuter dans l’éditeur SQL de Supabase, **dans cet ordre**, avant la première utilisation :
 
 | # | Script | Effet |
 | --- | --- | --- |
@@ -478,12 +514,19 @@ Identifiant `com.mymuscle.app`, nom « MyMuscle », contenu web servi depuis `di
 ### Reconstruire l’APK
 
 ```bash
-npm run build          # build web avec les variables de .env.local
+npm run build          # build web avec les variables de .env.local (Node 22.22+)
 npx cap sync android   # copie dist/ et les plugins dans android/ (= npm run android:sync)
 npm run android:open   # ouvre Android Studio
 ```
 
 Dans Android Studio : lancer sur un appareil, ou **Build > Generate Signed Bundle / APK** pour une version installable. À refaire après chaque changement de code ou de plugin.
+
+Sans Android Studio (JDK 21 et SDK Android installés), un APK de test :
+
+```bash
+cd android && ./gradlew assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
+```
 
 ### Rappels et permissions
 
@@ -513,14 +556,15 @@ Tests :
 - unitaires (Vitest + Testing Library) dans `tests/` ;
 - tests « golden » qui comparent les règles de PR à l’ancienne application (`tests/golden`) ;
 - de bout en bout avec Playwright et contrôle d’accessibilité axe (`tests/e2e`) ;
-- seuils de couverture : 75 % global, 90 % des lignes et branches pour `src/domain`.
+- seuils de couverture calés sur le niveau actuel (`vitest.config.ts`) : ils empêchent la couverture de baisser.
 
 ---
 
 ## Sécurité — actions à faire
 
-- [x] **Jouer `2026-12-18_multi_utilisateurs.sql`** : tant qu’il n’est pas joué, la RLS reste ouverte (`app_all`) et la clé anon, présente dans l’historique public du dépôt, donne accès à tout.
+- [x] **Jouer `2026-12-18_multi_utilisateurs.sql`** : tant qu’il n’est pas joué, la RLS reste ouverte (`app_all`) et la clé anon, présente dans l’historique du dépôt, donne accès à tout.
 - [ ] Une fois la RLS par compte active, la clé anon peut rester publique ; la changer reste conseillé.
+- [x] **Jouer `2026-12-23_securite.sql`** (version sans clé sur `session_exercises`).
 - [ ] Vérifier que les clés étrangères `performances.exercise_id` et `performances.variant_id` ne sont **pas** en `ON DELETE CASCADE`. L’application refuse déjà de supprimer un exercice ou une variante avec historique, mais la base doit aussi protéger les performances.
 - [ ] Vérifier que `performances.performance_date` est de type `date`.
 - [ ] Exporter le schéma (DDL) actuel comme référence.
@@ -552,6 +596,9 @@ Après avoir modifié `.env.local`, **redémarrer** `npm run dev`.
 
 **« Configuration Supabase manquante »**
 `VITE_SUPABASE_URL` ou `VITE_SUPABASE_ANON_KEY` est vide. Renseigner `.env.local`, ou lancer `npm run dev:mock`.
+
+**« Could not embed… more than one relationship » (PGRST201)**
+Deux clés étrangères relient les mêmes tables, souvent après un script SQL. Rejouer `scripts/sql/2026-12-23_securite.sql`, qui retire celles en trop sur `session_exercises`.
 
 **Port 5173 déjà utilisé**
 Un autre `npm run dev` tourne encore. L’arrêter avant d’en lancer un nouveau.

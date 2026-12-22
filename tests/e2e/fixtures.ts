@@ -1,12 +1,9 @@
 import { expect, test as base, type Page } from '@playwright/test';
 
-/**
- * Clés localStorage lues ou écrites par les e2e : à modifier ici seulement.
- * La partie A renomme la file mock en `mock:pending_performances_queue_v1`.
- */
+/** Clés localStorage lues ou écrites par les e2e : à modifier ici seulement. */
 export const STORAGE_KEYS = {
   mockDb: 'local_test_db_v2',
-  pendingQueue: 'pending_performances_queue_v1',
+  pendingQueue: 'mock:pending_performances_queue_v1',
 } as const;
 
 /** « Maintenant » figé pour tous les e2e (mardi, heure de Paris) : dates et cycles déterministes. */

@@ -50,7 +50,7 @@ test('2. PR hors séance daté d’hier : visible dans le tableau Records', asyn
 
   await page.getByRole('textbox', { name: 'Reps' }).fill('3');
   await page.getByRole('textbox', { name: 'Kg' }).fill('100');
-  await page.getByRole('textbox', { name: 'RPE' }).fill('9');
+  await page.getByRole('radiogroup', { name: 'RPE' }).getByRole('radio', { name: '9', exact: true }).click();
   await page.getByRole('radiogroup', { name: 'Date du PR' }).getByRole('radio', { name: 'Hier' }).click();
   await expect(page.getByRole('status').filter({ hasText: /record à 3 reps/ })).toBeVisible();
   await page.getByRole('button', { name: 'Enregistrer le PR' }).click();
@@ -66,22 +66,25 @@ test('2. PR hors séance daté d’hier : visible dans le tableau Records', asyn
   await expect(row).toContainText(yesterday);
 });
 
-test('3. cycle prolongé à 3 semaines : bascule annoncée dans 11 jours', async ({ freshPage: page }) => {
-  // Horloge figée au 24/11/2026 (fixture) ; cycle A commencé il y a 10 jours (2 semaines) : bascule dans 4 jours.
-  await seedMockDb(page, { cycleState: { current: 'A', startedOn: '2026-11-14', lengthDays: 14, extraDays: 0 } });
+test('3. cycle prolongé à 3 semaines : bascule repoussée de 7 jours, un lundi', async ({ freshPage: page }) => {
+  // Horloge figée au 24/11/2026 (fixture) ; cycle A commencé le lundi 16/11 (2 semaines) : bascule le lundi 30/11, dans 6 jours.
+  await seedMockDb(page, { cycleState: { current: 'A', startedOn: '2026-11-16', lengthDays: 14, extraDays: 0 } });
   const cycle = page.getByRole('region', { name: 'Cycle en cours' });
   await expect(cycle).toContainText('Bascule vers B');
-  await expect(cycle).toContainText('dans 4 jours');
+  await expect(cycle).toContainText('dans 6 jours');
+  await expect(cycle).toContainText('Semaine 2 sur 2');
 
   await page.getByRole('link', { name: 'Programme' }).click();
   await expect(page.getByRole('heading', { name: 'Programme', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Durée et report' }).click();
   await page.getByRole('button', { name: 'Reporter d’une semaine' }).click();
   await expect(page.getByText(/reporté de 1 semaine/)).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.getByRole('link', { name: 'Accueil' }).click();
   await expect(cycle).toContainText('Semaine 2 sur 3');
   await expect(cycle).toContainText('Bascule vers B');
-  await expect(cycle).toContainText('dans 11 jours');
+  await expect(cycle).toContainText('dans 13 jours');
 });
 
 test('4. variante créée sur la fiche exercice : pastille visible dans Records', async ({ freshPage: page }) => {
@@ -113,6 +116,7 @@ test('5. hors ligne au moment de terminer : rien n’est perdu, la séance arriv
   expect(await readPendingQueue(page)).toHaveLength(1);
 
   // Encore hors ligne : pas encore dans Records.
+  await page.getByRole('button', { name: 'Masquer la notification' }).last().click();
   await page.getByRole('link', { name: /Retour à l.accueil/ }).click();
   await page.getByRole('link', { name: 'Records', exact: true }).click();
   await page.getByRole('button', { name: /^Exercice : / }).click();

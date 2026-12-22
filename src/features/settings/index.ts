@@ -6,6 +6,4 @@ export {
   DISPLAY_PREFS_KEY,
   loadPreferences,
   savePreferences,
-  type DisplayPreferences,
-  type FontScale,
 } from './preferences';

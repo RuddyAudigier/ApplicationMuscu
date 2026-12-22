@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/main.tsx", "tests/**/*.test.{ts,tsx}", "tests/setup.ts"],
+  "entry": ["tests/**/*.test.{ts,tsx}"],
   "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
-  "ignore": ["legacy/**", "tests/golden/**", "android/**"]
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["prettier"]
 }
