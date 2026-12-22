@@ -1,6 +1,8 @@
 import { SUPABASE_LOCAL_KEYS, SUPABASE_QUEUE_KEYS } from '@/data/queries';
 import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY } from '@/features/workout';
+import { FEEDBACK_READ_KEY } from '@/features/report';
 import { SHEETS_URL_KEY } from '@/platform/googleSheets';
+import { clearSharedFiles } from '@/platform/share';
 
 /**
  * Données locales propres au compte connecté : effacées quand le compte change (déconnexion,
@@ -13,6 +15,7 @@ const USER_KEYS = [
   LAST_REPORT_KEY,
   PENDING_KEY,
   SHEETS_URL_KEY,
+  FEEDBACK_READ_KEY,
   ...SUPABASE_LOCAL_KEYS,
   SUPABASE_QUEUE_KEYS.queue,
   SUPABASE_QUEUE_KEYS.failed,
@@ -28,6 +31,7 @@ function clearUserData(storage: Storage = localStorage): void {
       // Stockage bloqué : rien à effacer.
     }
   }
+  void clearSharedFiles();
 }
 
 /** Compte auquel appartiennent les données locales de l'appareil (survit aux effacements). */

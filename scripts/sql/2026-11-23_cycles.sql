@@ -1,5 +1,5 @@
 -- 2026-11-23 — Méthode fontesque : cycles A/B.
--- Migration ADDITIVE et IDEMPOTENTE : rejouable sans risque, ne supprime ni ne modifie aucune donnée.
+-- Migration ADDITIVE et IDEMPOTENTE : rejouable (avant la migration des comptes seulement), ne supprime ni ne modifie aucune donnée.
 -- Tant qu'elle n'est pas jouée, l'app enregistre le cycle des séances et l'état du cycle en cours
 -- dans le localStorage de l'appareil (clé `mymuscle_cycles_v1`), sans synchronisation entre appareils.
 --
@@ -8,6 +8,15 @@
 -- autres tables (lecture + insert + update), sinon l'app recevra une erreur 42501.
 
 -- Cycle (A ou B) d'une séance ; NULL = séance hors cycle (séances existantes).
+-- Garde-fou : après la migration des comptes (2026-12-18), ce script rouvrirait la table à tout le monde.
+do $do$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'cycle_state' and column_name = 'user_id') then
+    raise exception 'Script déjà dépassé : les comptes sont en place, ne pas le rejouer.';
+  end if;
+end $do$;
+
 alter table sessions add column if not exists cycle text check (cycle in ('A','B'));
 
 -- État du cycle en cours (ligne unique id = 1).

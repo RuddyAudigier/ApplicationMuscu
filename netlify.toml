@@ -8,6 +8,14 @@
 [build.environment]
   SECRETS_SCAN_OMIT_KEYS = "VITE_DATA_BACKEND,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
 
+# Le site ne charge que ses propres fichiers et ne parle qu'à Supabase et au Google Sheets relié par l'athlète.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co https://script.google.com https://script.googleusercontent.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

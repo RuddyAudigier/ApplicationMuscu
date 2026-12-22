@@ -31,12 +31,13 @@ const SHARES_DIR = 'shares';
 /** Âge au-delà duquel un fichier partagé est purgé du cache. */
 const SHARE_TTL_MS = 60 * 60 * 1000;
 
-/** Supprime les fichiers partagés de plus d'une heure ; toute erreur est ignorée. */
-async function pruneSharedFiles(now: number = Date.now()): Promise<void> {
+/** Supprime les fichiers partagés depuis plus de `maxAgeMs` ; toute erreur est ignorée. */
+async function pruneSharedFiles(maxAgeMs: number = SHARE_TTL_MS): Promise<void> {
+  const now = Date.now();
   try {
     const { files } = await Filesystem.readdir({ path: SHARES_DIR, directory: Directory.Cache });
     for (const f of files) {
-      if (f.type !== 'file' || now - f.mtime <= SHARE_TTL_MS) continue;
+      if (f.type !== 'file' || now - f.mtime <= maxAgeMs) continue;
       try {
         await Filesystem.deleteFile({ path: `${SHARES_DIR}/${f.name}`, directory: Directory.Cache });
       } catch {
@@ -46,6 +47,11 @@ async function pruneSharedFiles(now: number = Date.now()): Promise<void> {
   } catch {
     // dossier absent (premier partage) ou plugin indisponible
   }
+}
+
+/** Déconnexion : exports et comptes rendus partagés effacés du cache de l'appareil. */
+export async function clearSharedFiles(): Promise<void> {
+  if (isNative()) await pruneSharedFiles(-Infinity);
 }
 
 /** Partage natif d'un fichier : écrit en cache puis ouvert dans la feuille de partage. */

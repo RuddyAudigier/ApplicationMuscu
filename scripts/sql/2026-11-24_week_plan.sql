@@ -1,9 +1,18 @@
 -- 2026-11-24 — Planning de la semaine (jours d'entraînement, décalages et sauts ponctuels).
--- Migration ADDITIVE et IDEMPOTENTE : rejouable sans risque.
+-- Migration ADDITIVE et IDEMPOTENTE : rejouable (avant la migration des comptes seulement).
 -- Tant qu'elle n'est pas jouée, l'app garde le planning dans le localStorage de l'appareil
 -- (clé `mymuscle_week_plan_v1`), sans synchronisation entre appareils.
 --
 -- À exécuter dans l'éditeur SQL Supabase.
+
+-- Garde-fou : après la migration des comptes (2026-12-18), ce script rouvrirait la table à tout le monde.
+do $do$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'week_plan' and column_name = 'user_id') then
+    raise exception 'Script déjà dépassé : les comptes sont en place, ne pas le rejouer.';
+  end if;
+end $do$;
 
 create table if not exists week_plan (
   id         int primary key default 1 check (id = 1),

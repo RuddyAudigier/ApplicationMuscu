@@ -49,7 +49,11 @@ const BLOCKS: Block[] = [
           Les codes de confirmation sont envoyés par <strong>Gmail</strong> (service d’envoi d’e-mails de Google), qui ne
           reçoit que ton adresse e-mail, ton prénom et le code.
         </li>
-        <li>Sur ton téléphone : la séance en cours, tes réglages d’affichage et les séries en attente d’envoi hors ligne.</li>
+        <li>
+          Sur ton téléphone : ta session de connexion, la séance en cours, le dernier compte rendu, tes réglages, l’adresse de ton
+          Google Sheets si tu en relies un, les séries en attente d’envoi et les derniers fichiers que tu
+          partages. Se déconnecter efface tout cela, sauf les réglages d’affichage et de rappels.
+        </li>
         <li>
           Dans <strong>ton</strong> Google Sheets, seulement si tu le relies toi-même : tes records partent alors vers ton
           compte Google.
@@ -79,13 +83,13 @@ const BLOCKS: Block[] = [
         </li>
         <li>
           En acceptant, tu donnes un <strong>accord explicite et séparé</strong> : ton coach voit tout ton entraînement, ton journal
-          (énergie, ressentis), tes bilans, tes <strong>captures nutrition</strong> et ton <strong>sommeil</strong> s’il est suivi, qui sont des données de santé. La date de ton accord est enregistrée.
+          (énergie, ressentis), tes bilans, tes <strong>captures nutrition</strong> et ton <strong>sommeil</strong> (y compris les nuits déjà saisies si tu coupes le suivi), qui sont des données de santé. La date de ton accord est enregistrée.
         </li>
         <li>Il peut modifier ton programme (séances, exercices), jamais tes séries, ton journal, ton sommeil ni tes captures.</li>
         <li>Ses notes privées sur toi restent les siennes : elles sont effacées quand le lien prend fin.</li>
         <li>
           <strong>Retrait de l’accord</strong> à tout moment : Réglages, Mon coach, « Mettre fin ». L’accès du coach est coupé aussitôt
-          (une image déjà ouverte chez lui s’efface au plus tard 30 minutes après).
+          (une image déjà affichée chez lui peut rester à l’écran tant qu’il ne le quitte pas ; son lien expire au bout de 30 minutes).
           Ton coach peut aussi mettre fin au lien.
         </li>
         <li>Un seul coach à la fois. Supprimer ton compte efface aussi les liens et invitations.</li>

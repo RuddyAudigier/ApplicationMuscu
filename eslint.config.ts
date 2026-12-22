@@ -31,9 +31,13 @@ function featureBlocks(): Linter.Config[] {
   const features = existsSync(dir)
     ? readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
     : [];
-  const base = forbid('domain', 'data', 'ui', 'platform', 'features');
+  const base = [
+    ...forbid('domain', 'data', 'ui', 'platform', 'features'),
+    // Un écran dépend des ports et des hooks de requêtes, jamais d'un backend précis.
+    '@/data/supabase', '@/data/supabase/*', '@/data/mock', '@/data/mock/*',
+  ];
   return [
-    { files: ['src/features/**'], rules: restrict(base, 'features n’importe pas app.') },
+    { files: ['src/features/**'], rules: restrict(base, 'features n’importe ni app ni un backend précis.') },
     ...features.map((f) => ({
       files: [`src/features/${f}/**`],
       rules: restrict(

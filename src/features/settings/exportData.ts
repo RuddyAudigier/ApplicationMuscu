@@ -2,7 +2,7 @@ import type { AuthUser, DataBackend } from '@/data/ports';
 import { todayIso } from '@/domain/dates';
 
 /** Version du format d'export, à monter si la structure change. */
-const EXPORT_VERSION = 2;
+const EXPORT_VERSION = 3;
 
 /** Durée de vie des liens vers les captures nutrition (7 jours). */
 const LINK_SECONDS = 7 * 24 * 3600;
@@ -10,10 +10,10 @@ const LINK_SECONDS = 7 * 24 * 3600;
 /**
  * Toutes les données du compte en un fichier JSON lisible (droit d'accès et de portabilité, RGPD) :
  * exercices, séances, séries, notes du coach, conseils, cycle, semaine type, journal (sommeil compris),
- * bilans de la semaine et captures nutrition (liens à télécharger sous 7 jours).
+ * bilans de la semaine, retours du coach, liens de coaching (dates d'accord) et captures nutrition (liens à télécharger sous 7 jours).
  */
 export async function exportFile(backend: DataBackend, user: AuthUser | null): Promise<File> {
-  const [exercises, sessions, performances, coachNotes, advice, cycle, weekPlan, journal, checkins, captures] = await Promise.all([
+  const [exercises, sessions, performances, coachNotes, advice, cycle, weekPlan, journal, checkins, captures, coachFeedback, coachLinks] = await Promise.all([
     backend.exercises.list(),
     backend.sessions.list(),
     backend.performances.list(),
@@ -24,6 +24,8 @@ export async function exportFile(backend: DataBackend, user: AuthUser | null): P
     backend.journal.get(),
     backend.checkins.list(),
     backend.nutrition.list('2000-01-01', '2100-01-01', LINK_SECONDS),
+    backend.coach.myFeedback(),
+    backend.coach.links(),
   ]);
   const data = {
     app: 'MyMuscle',
@@ -39,6 +41,8 @@ export async function exportFile(backend: DataBackend, user: AuthUser | null): P
     weekPlan,
     journal,
     checkins,
+    coachFeedback,
+    coachLinks: coachLinks.asAthlete.map((l) => ({ coach: l.coachName, email: l.coachEmail, status: l.status, invitedAt: l.createdAt, consentAt: l.consentAt })),
     // Images : liens de téléchargement valables 7 jours.
     nutrition: captures.map((c) => ({ day: c.day, addedAt: c.createdAt, image: c.url })),
   };

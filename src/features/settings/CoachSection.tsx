@@ -32,7 +32,7 @@ function TrackingSection() {
           label="Suivi du sommeil"
           hint={tracking.sleep
             ? 'Onglet Sommeil, nuits et siestes ; compte dans les bilans.'
-            : 'Désactivé : l’onglet Sommeil disparaît et le sommeil sort des bilans.'}
+            : 'Désactivé : l’onglet Sommeil disparaît et le sommeil sort des bilans. Les nuits déjà saisies sont gardées.'}
           checked={tracking.sleep}
           disabled={disabled}
           onChange={(sleep) => void change({ sleep })}
@@ -114,7 +114,7 @@ export function CoachSections() {
               </div>
               <p className={styles.text}>
                 Il voit tes séances, ton journal, tes records, tes bilans et tes captures nutrition
-                {tracking.sleep ? ', ainsi que ton sommeil' : ' (et ton sommeil s’il est suivi)'}, et peut modifier ton programme.
+                {tracking.sleep ? ', ainsi que ton sommeil' : ' (le sommeil déjà enregistré reste lisible par lui)'}, et peut modifier ton programme.
               </p>
               <Button variant="danger" fullWidth loading={end.isPending} onClick={() => { setConfirmEnd(true); }}>
                 Mettre fin et retirer mon accord
