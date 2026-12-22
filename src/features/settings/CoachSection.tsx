@@ -11,7 +11,7 @@ import { Button, ConfirmDialog, ErrorNotice, Skeleton, Switch, useToast } from '
 import styles from './SettingsScreen.module.css';
 
 /** Suivis facultatifs : enregistrés sur le compte (journal), donc connus du coach et des autres appareils. */
-export function TrackingSection() {
+function TrackingSection() {
   const toast = useToast();
   const journal = useJournal();
   const tracking = useTracking();
