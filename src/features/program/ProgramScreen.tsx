@@ -239,7 +239,7 @@ function OwnProgram() {
             <Skeleton height={96} />
           </div>
         ) : sessionsQuery.isError ? (
-          <ErrorNotice message="Impossible de charger les séances." onRetry={() => { void sessionsQuery.refetch(); }} />
+          <ErrorNotice message="Impossible de charger les séances." error={sessionsQuery.error} onRetry={() => { void sessionsQuery.refetch(); }} />
         ) : list.length === 0 ? (
           <EmptyState
             icon="list"

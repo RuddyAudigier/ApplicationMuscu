@@ -14,6 +14,7 @@ export interface Query<T> {
   data: T | undefined;
   isPending: boolean;
   isError: boolean;
+  error: Error | null;
   isSuccess: boolean;
   refetch: () => Promise<unknown>;
 }
@@ -67,7 +68,7 @@ export function SessionCard({
 }) {
   if (sessionsQuery.isError) {
     return (
-      <ErrorNotice message="Impossible de charger les séances. Vérifie ta connexion puis réessaie." onRetry={retryFailed(sessionsQuery)} />
+      <ErrorNotice message="Impossible de charger les séances. Vérifie ta connexion puis réessaie." error={sessionsQuery.error} onRetry={retryFailed(sessionsQuery)} />
     );
   }
   if (sessionsQuery.data?.length === 0) {

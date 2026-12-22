@@ -38,6 +38,9 @@ export function createSupabaseClient(url: string, anonKey: string): SupabaseClie
   const client: unknown = createClient(url, anonKey, {
     // Codes à 6 chiffres seulement : un lien contenant des jetons ne doit jamais ouvrir de session.
     auth: { detectSessionInUrl: false },
+    // Jamais le cache HTTP : le navigateur garde sans limite une erreur « 300 » (relation ambiguë) et la
+    // resservirait même une fois la base réparée.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
   });
   return client as SupabaseClient;
 }
