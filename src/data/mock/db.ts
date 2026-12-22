@@ -32,6 +32,8 @@ const mockDbSchema = z.object({
   journal: journalSchema.nullish(),
   /** Bilans de la semaine (réponses relues par le mapper partagé). */
   checkins: z.array(z.object({ week: z.string(), submittedAt: z.string(), answers: z.unknown() })).nullish(),
+  /** Captures nutrition : image en data URL, ou `demo:…` pour l'équipe fictive (dessinée à la lecture). */
+  captures: z.array(z.object({ id: z.string(), day: z.string(), createdAt: z.string(), image: z.string() })).nullish(),
 });
 
 export type MockDb = z.infer<typeof mockDbSchema>;

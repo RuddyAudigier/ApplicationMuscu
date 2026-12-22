@@ -1,7 +1,8 @@
 import type { WeeklyCheckin } from '../domain/checkin';
 import type { CoachLinks, SessionFeedback } from '../domain/coach';
 import type { Journal } from '../domain/journal';
-import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, PerformancePatch, GeneralAdvice, Id } from '../domain/model';
+import type { NutritionCapture } from '../domain/nutrition';
+import type { WeekPlan, CycleState, Exercise, ExerciseDraft, Session, SessionDraft, Performance, PerformanceInput, PerformancePatch, GeneralAdvice, Id, IsoDate } from '../domain/model';
 
 export interface ExercisesRepo { list(): Promise<Exercise[]>; create(d: ExerciseDraft): Promise<Exercise>; update(id: Id, d: ExerciseDraft): Promise<Exercise>; remove(id: Id): Promise<void> }
 export interface SessionsRepo { list(): Promise<Session[]>; create(d: SessionDraft): Promise<Session>; update(id: Id, d: SessionDraft): Promise<Session>; remove(id: Id): Promise<void> }
@@ -22,6 +23,18 @@ export interface WeekPlanRepo { get(): Promise<WeekPlan | null>; save(p: WeekPla
 export interface JournalRepo { get(): Promise<Journal | null>; save(j: Journal): Promise<void> }
 /** Bilans de la semaine envoyés au coach (un par semaine, réenvoi = mise à jour). */
 export interface CheckinsRepo { list(): Promise<WeeklyCheckin[]>; save(c: WeeklyCheckin): Promise<void> }
+/** Captures nutrition, jour par jour (plusieurs par jour). */
+export interface NutritionRepo {
+  /**
+   * Captures des jours `from` à `to` compris. `linkSeconds` : durée de vie des liens d'affichage
+   * (l'image est privée ; chaque lecture donne de nouveaux liens).
+   */
+  list(from: IsoDate, to: IsoDate, linkSeconds?: number): Promise<NutritionCapture[]>;
+  /** Ajoute une image (déjà réduite) à un jour. */
+  add(day: IsoDate, image: Blob): Promise<void>;
+  /** Supprime la capture et son image. */
+  remove(id: Id): Promise<void>;
+}
 /** Compte connecté : `name` = prénom saisi à l'inscription (vide si inconnu). */
 export interface AuthUser { id: Id; email: string; name: string }
 /**
@@ -74,7 +87,7 @@ export interface AuthRepo extends SessionPort, SignUpPort, PasswordPort, Account
 export interface TrainingData {
   exercises: ExercisesRepo; sessions: SessionsRepo; performances: PerformancesRepo;
   coachNotes: CoachNotesRepo; advice: AdviceRepo; cycles: CyclesRepo; weekPlan: WeekPlanRepo;
-  journal: JournalRepo; checkins: CheckinsRepo;
+  journal: JournalRepo; checkins: CheckinsRepo; nutrition: NutritionRepo;
 }
 
 /**

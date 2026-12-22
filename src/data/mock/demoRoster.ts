@@ -5,6 +5,7 @@ import { addDays, mondayOf } from '../../domain/planning';
 import { DEFAULT_VARIANT } from '../../domain/variants';
 import { journalSchema } from '../shared/journal';
 import type { MockDb } from './db';
+import { demoAppCapture, demoPhotoCapture } from './demoCaptures';
 import { withVariantIds } from './seed';
 
 /*
@@ -49,6 +50,13 @@ const TRICEPS = L('Extension triceps poulie', ['Triceps'], 25, 1.25, 12);
 const LATERAL = L('Élévations latérales', ['Épaules'], 8, 1, 15);
 const CALF = L('Mollets debout', ['Mollets'], 60, 5, 12);
 
+/** Seconde variante de certains exercices : parfois faite sur la dernière série, un peu plus légère. */
+const ALT_VARIANT: Record<string, string> = {
+  'Squat': 'Pause 2 s en bas', 'Développé couché': 'Prise serrée', 'Développé militaire': 'Assis', 'Soulevé de terre': 'Sumo',
+  'Rowing barre': 'Supination', 'Tractions': 'Prise neutre', 'Tirage vertical': 'Prise serrée', 'Curl haltères': 'Marteau',
+  'Presse à cuisses': 'Pieds hauts',
+};
+
 type Program = Record<'A' | 'B', SessionDef[]>;
 
 const PROGRAMS = {
@@ -76,12 +84,12 @@ const PROGRAMS = {
   },
   fullBody: {
     A: [
-      { name: 'Full body A1', lifts: [SQUAT, BENCH, ROW, LATERAL] },
-      { name: 'Full body A2', lifts: [DEADLIFT, OHP, PULLDOWN, CURL] },
+      { name: 'Corps entier A1', lifts: [SQUAT, BENCH, ROW, LATERAL] },
+      { name: 'Corps entier A2', lifts: [DEADLIFT, OHP, PULLDOWN, CURL] },
     ],
     B: [
-      { name: 'Full body B1', lifts: [FRONT, INCLINE, PULLUP, TRICEPS] },
-      { name: 'Full body B2', lifts: [RDL, DIPS, ROW, LUNGE] },
+      { name: 'Corps entier B1', lifts: [FRONT, INCLINE, PULLUP, TRICEPS] },
+      { name: 'Corps entier B2', lifts: [RDL, DIPS, ROW, LUNGE] },
     ],
   },
   force: {
@@ -140,6 +148,9 @@ export interface RosterProfile {
   notes?: string;
   /** Lien accepté il y a N jours. */
   linkedDaysAgo: number;
+  /** Suivis coupés par l'athlète. */
+  noSleep?: boolean;
+  noNutrition?: boolean;
   /** A déjà envoyé le bilan de la semaine en cours. */
   checkinSent?: boolean;
   /** Notes de semaine typiques (1–10). */
@@ -160,7 +171,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
   {
     id: 'demo-hugo', checkinSent: true, name: 'Hugo Bernard', email: 'hugo.bernard@mymuscle.app', program: 'upperLower', days: [0, 1, 3, 4],
     current: 'A', blockLength: 28, blockDay: 9, weeks: 6, adherence: 0.92, strength: 1.25, energy: 8,
-    feelings: POSITIVE, sleep: { bed: 23, wake: 6.75 }, seenAfterDays: 2, linkedDaysAgo: 90,
+    feelings: POSITIVE, sleep: { bed: 23, wake: 6.75 }, noSleep: true, seenAfterDays: 2, linkedDaysAgo: 90,
     notes: 'Très régulier. Veut passer 140 au squat avant l’été.',
   },
   {
@@ -188,7 +199,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
     id: 'demo-nathan', checkinSent: true, name: 'Nathan Moreau', email: 'nathan.moreau@mymuscle.app', program: 'fullBody', days: [0, 2, 4],
     current: 'A', blockLength: 21, blockDay: 11, weeks: 2, adherence: 1, strength: 0.55, energy: 8,
     feelings: ['Je découvre, j’adore.', 'Courbatures des jours précédents.', '', 'Pas sûr de ma technique au squat.'],
-    sleep: { bed: 23.75, wake: 7.5 }, seenAfterDays: 99, linkedDaysAgo: 12,
+    sleep: { bed: 23.75, wake: 7.5 }, noSleep: true, seenAfterDays: 99, linkedDaysAgo: 12,
   },
   {
     id: 'demo-sarah', name: 'Sarah Lefèvre', email: 'sarah.lefevre@mymuscle.app', program: 'upperLower', days: [0, 1, 3, 4],
@@ -210,7 +221,7 @@ export const DEMO_ROSTER: RosterProfile[] = [
   {
     id: 'demo-yanis', name: 'Yanis Faure', email: 'yanis.faure@mymuscle.app', program: 'fullBody', days: [], noPlan: true,
     current: 'B', blockLength: 21, blockDay: 6, weeks: 6, adherence: 0.8, strength: 0.95, energy: 7,
-    feelings: [...POSITIVE, 'Séance à la salle de l’hôtel, matériel limité.'], sleep: { bed: 23.5, wake: 7 },
+    feelings: [...POSITIVE, 'Séance à la salle de l’hôtel, matériel limité.'], sleep: { bed: 23.5, wake: 7 }, noNutrition: true,
     seenAfterDays: 5, notes: 'Déplacements pro fréquents : pas de semaine type.', linkedDaysAgo: 70,
   },
 ];
@@ -262,6 +273,30 @@ export function rosterCheckins(p: RosterProfile, today: IsoDate): RosterCheckin[
       },
     };
   });
+}
+
+/** Captures nutrition des deux dernières semaines : le plus souvent le total du jour, parfois des photos de repas, des jours vides. */
+function rosterCaptures(p: RosterProfile, today: IsoDate, genId: (prefix: string) => Id): NonNullable<MockDb['captures']> {
+  if (p.noNutrition) return [];
+  const random = rng(`${p.id}|${today}|nutrition`);
+  const pct = (base: number): number => Math.round(base + random() * 30);
+  const target = Math.round((1500 + p.strength * 900) / 10) * 10;
+  const out: NonNullable<MockDb['captures']> = [];
+  for (let i = 13; i >= Math.max(0, p.inactiveDays ?? 0); i -= 1) {
+    const day = addDays(today, -i);
+    const images = i === 0
+      ? [demoAppCapture('Petit-déj.', Math.round(target * 0.024) * 10, pct(20), pct(20), pct(15)), demoPhotoCapture('Déjeuner')]
+      : random() < 0.15
+        ? []
+        : [
+            demoAppCapture('Total du jour', Math.round((target * (0.88 + random() * 0.22)) / 10) * 10, pct(70), pct(65), pct(60)),
+            ...(['Petit-déj.', 'Déjeuner', 'Dîner', 'Collation'].filter(() => random() < 0.3).map(demoPhotoCapture)),
+          ];
+    images.forEach((image, k) => {
+      out.push({ id: genId('capture'), day, createdAt: `${day}T${String(7 + k * 4).padStart(2, '0')}:10:00.000Z`, image });
+    });
+  }
+  return out;
 }
 
 const FEEDBACK_POOL = [
@@ -385,7 +420,10 @@ export function buildRosterSeed(p: RosterProfile) {
       const id = genId('exercise');
       return {
         id, name: l.name, description: '', muscleGroups: l.muscles,
-        variants: withVariantIds([{ name: DEFAULT_VARIANT, isDefault: true }], id, genId), isCustom: true, createdAt,
+        variants: withVariantIds([
+          { name: DEFAULT_VARIANT, isDefault: true },
+          ...(ALT_VARIANT[l.name] ? [{ name: ALT_VARIANT[l.name] ?? '', isDefault: false }] : []),
+        ], id, genId), isCustom: true, createdAt,
       };
     });
     const exerciseOf = (name: string) => exercises.find((e) => e.name === name);
@@ -412,12 +450,13 @@ export function buildRosterSeed(p: RosterProfile) {
         const reps = bodyweight ? Math.max(3, Math.round(l.reps * p.strength + gain / 2)) : l.reps;
         for (let s = 1; s <= l.sets; s += 1) {
           minute += 3;
+          const alt = s === l.sets && l.sets >= 3 && random() < 0.5 ? exercise?.variants[1] : undefined;
           const fatigue = !p.stall && s === l.sets && random() < 0.5 ? 1 : 0;
           performances.push({
             id: genId('perf'), exercise_id: exercise?.id ?? '', exercise_name: l.name, session_name: session.name,
             reps: Math.max(1, reps - fatigue - (!p.stall && s > 2 && random() < 0.3 ? 1 : 0)),
-            weight, rpe: Math.min(10, 7 + Math.floor((s / l.sets) * 2) + (random() < 0.25 ? 1 : 0)),
-            variant_id: exercise?.variants[0]?.id ?? null, variant_name: DEFAULT_VARIANT, series_number: s,
+            weight: alt ? roundTo(weight * 0.9, l.step || 1) : weight, rpe: Math.min(10, 7 + Math.floor((s / l.sets) * 2) + (random() < 0.25 ? 1 : 0)),
+            variant_id: (alt ?? exercise?.variants[0])?.id ?? null, variant_name: alt?.name ?? DEFAULT_VARIANT, series_number: s,
             performance_date: date,
             created_at: `${date}T${String(hourStart - 1).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:00.000Z`,
           });
@@ -473,9 +512,11 @@ export function buildRosterSeed(p: RosterProfile) {
       cycleState: { current: p.current, startedOn, lengthDays: p.blockLength, extraDays: 0 },
       weekPlan: p.noPlan ? null : { days: { A: planDays('A'), B: planDays('B') }, overrides: [] },
       checkins: rosterCheckins(p, today),
+      captures: rosterCaptures(p, today, genId),
       journal: journalSchema.parse({
         logs, blockNotes: {}, warmups: { catalog: [], bySession: {}, routines: {} },
-        setups: {}, coachNotes: {}, supersets: {}, sleep, naps: {},
+        setups: {}, coachNotes: {}, supersets: {}, sleep: p.noSleep ? {} : sleep, naps: {},
+        tracking: { sleep: !p.noSleep, nutrition: !p.noNutrition },
       }),
     };
   };

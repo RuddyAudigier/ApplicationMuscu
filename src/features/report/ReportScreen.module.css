@@ -106,11 +106,10 @@
 }
 
 .variant {
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: 0.6875rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .rpe {
@@ -199,11 +198,6 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   list-style: none;
-}
-
-.exVariant {
-  color: var(--color-text-muted);
-  font-weight: var(--weight-medium);
 }
 
 /* Réglage : petit, gris. */

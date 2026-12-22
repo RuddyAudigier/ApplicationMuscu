@@ -1,25 +1,49 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { useAthleteNotes, useCycleState, useEndCoachLink, usePerformances, useSaveAthleteNotes } from '@/data/queries';
+import {
+  useAthleteNotes, useCaptures, useCycleState, useEndCoachLink, usePerformances, useSaveAthleteNotes, useTracking,
+} from '@/data/queries';
 import { weekLabel } from '@/domain/checkin';
-import { agoLabel, displayName } from '@/domain/coach';
+import { agoLabel, displayName, firstName } from '@/domain/coach';
 import { defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
-import { dayLabel } from '@/domain/planning';
+import { shortDayLabel } from '@/domain/nutrition';
 import { CheckinHistory } from '@/features/checkin';
 import { MonthCalendar } from '@/features/home';
-import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName } from '@/ui';
+import { Button, ConfirmDialog, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast } from '@/ui';
 import { athleteBase, forgetAthlete, useActiveLink } from './AthleteScope';
 import { ReviewList } from './ReviewList';
 import { useAthleteSummary } from './useAthleteSummary';
 import styles from './Coach.module.css';
 
-const NAV: { to: string; label: string; detail: string; icon: IconName }[] = [
-  { to: '/program', label: 'Programme', detail: 'Ses séances et exercices, modifiables', icon: 'list' },
-  { to: '/bilan', label: 'Bilan du bloc', detail: 'Progression du bloc en cours', icon: 'trend' },
-  { to: '/records', label: 'Records', detail: 'Meilleures séries par exercice', icon: 'table' },
-  { to: '/sommeil', label: 'Sommeil', detail: 'Nuits et siestes', icon: 'cloud' },
-];
+/** Écrans de l'athlète ; un suivi qu'il a coupé reste affiché, grisé, pour que le coach sache pourquoi il est vide. */
+function AthleteNav({ base, name, today }: { base: string; name: string; today: string }) {
+  const tracking = useTracking();
+  const captures = useCaptures(today, today, tracking.nutrition);
+  const n = captures.data?.length ?? 0;
+  const items: { to: string; label: string; detail: string; off?: boolean }[] = [
+    { to: '/program', label: 'Programme', detail: 'Ses séances et exercices, modifiables' },
+    { to: '/bilan', label: 'Bilan du bloc', detail: 'Progression du bloc en cours' },
+    { to: '/records', label: 'Records', detail: 'Meilleures séries par exercice' },
+    { to: '/nutrition', label: 'Nutrition', detail: `Captures jour par jour${n > 0 ? ` · ${String(n)} aujourd’hui` : ''}`, off: !tracking.nutrition },
+    { to: '/sommeil', label: 'Sommeil', detail: 'Nuits et siestes', off: !tracking.sleep },
+  ];
+  return (
+    <nav className={styles.nav} aria-label="Écrans de l’athlète">
+      {items.map((i) => (i.off ? (
+        <div key={i.to} className={styles.navOff}>
+          <span>{i.label}</span>
+          <span className={styles.navDetail}>Non suivi par {name}</span>
+        </div>
+      ) : (
+        <Link key={i.to} to={`${base}${i.to}`} className={styles.navLink}>
+          <span>{i.label}</span>
+          <span className={styles.navDetail}>{i.detail}</span>
+        </Link>
+      )))}
+    </nav>
+  );
+}
 
 /** Notes privées du coach, enregistrées à la sortie du champ ; jamais visibles de l'athlète. */
 function PrivateNotes({ athleteId }: { athleteId: string }) {
@@ -81,7 +105,7 @@ export function AthleteHome() {
           </div>
 
           {summary.blockEnding && summary.daysLeft !== null && (
-            <Link to={`${base}/bilan`} className={styles.navLink}>
+            <Link to={`${base}/bilan`} className={styles.blockEnd}>
               <Icon name="trend" size={18} />
               {summary.daysLeft <= 1 ? 'Dernier jour du bloc' : `Fin du bloc dans ${String(summary.daysLeft)} jours`} : bilan prêt
             </Link>
@@ -114,8 +138,12 @@ export function AthleteHome() {
 
       {summary && (
         <section className={styles.section} aria-labelledby="athlete-review">
-          <SectionTitle id="athlete-review">Séances à commenter</SectionTitle>
-          <ReviewList athleteId={athleteId} name={name} reviews={summary.toReview} />
+          <ReviewList
+            athleteId={athleteId}
+            name={name}
+            reviews={summary.toReview}
+            title={<SectionTitle id="athlete-review">Séances à commenter</SectionTitle>}
+          />
         </section>
       )}
 
@@ -126,7 +154,7 @@ export function AthleteHome() {
             {summary.missed.map((o) => (
               <li key={o.day} className={styles.row}>
                 <span className={styles.rowMain}>
-                  <span className={styles.reviewKicker}>Séance prévue {dayLabel(o.date)} · cycle {o.code}</span>
+                  <span className={styles.reviewKicker}>Séance prévue · {shortDayLabel(o.date)} · cycle {o.code}</span>
                   <span className={styles.rowTitle}>{o.session.name}</span>
                 </span>
               </li>
@@ -137,20 +165,18 @@ export function AthleteHome() {
 
       <section className={styles.section} aria-labelledby="athlete-data">
         <SectionTitle id="athlete-data">Son entraînement</SectionTitle>
-        <nav className={styles.nav} aria-label="Écrans de l’athlète">
-          {NAV.map((n) => (
-            <Link key={n.to} to={`${base}${n.to}`} className={styles.navLink}>
-              <Icon name={n.icon} size={18} />
-              <span className={styles.rowMain}>
-                <span>{n.label}</span>
-                <span className={styles.navDetail}>{n.detail}</span>
-              </span>
-            </Link>
-          ))}
-        </nav>
+        <AthleteNav base={base} name={firstName(name)} today={today} />
       </section>
 
-      {cycleState && perfs.data && <MonthCalendar perfs={perfs.data} cycleState={cycleState} today={today} title="Calendrier" />}
+      {cycleState && perfs.data && (
+        <MonthCalendar
+          perfs={perfs.data}
+          cycleState={cycleState}
+          today={today}
+          title="Calendrier"
+          missed={summary?.missed.map((o) => o.date) ?? []}
+        />
+      )}
 
       <section className={styles.section} aria-labelledby="athlete-notes">
         <SectionTitle id="athlete-notes">Mes notes</SectionTitle>

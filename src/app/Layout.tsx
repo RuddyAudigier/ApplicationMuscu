@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { matchPath, Outlet, useLocation, useNavigate } from 'react-router';
-import { useCoachLinks, useCoachRole, useOfflineQueueSync } from '../data/queries';
+import { useCoachLinks, useCoachRole, useOfflineQueueSync, useTracking } from '../data/queries';
 import { useReminderSync } from '../features/settings';
 import { useAndroidBackButton } from '../platform/backButton';
 import { useReminderTap } from '../platform/notifications';
@@ -8,12 +8,14 @@ import { BottomNav, inTab, type NavItem, useSwipe } from '../ui';
 import { closeTopSheet } from '../ui/Sheet';
 import styles from './Layout.module.css';
 
+const SLEEP_TAB = '/sommeil';
+
 const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Accueil', icon: 'home' },
   { to: '/program', label: 'Programme', icon: 'dumbbell' },
   { to: '/records', label: 'Records', icon: 'trend' },
   { to: '/exercises', label: 'Exercices', icon: 'list' },
-  { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
+  { to: SLEEP_TAB, label: 'Sommeil', icon: 'cloud' },
 ];
 
 /** Onglet ajouté pour un compte coach (rôle activé ou athlète suivi) ; absent pour un simple athlète. */
@@ -26,7 +28,12 @@ function useNavItems(): NavItem[] {
   const role = useCoachRole();
   const links = useCoachLinks();
   const coach = role.data === true || (links.data?.asCoach.some((l) => l.status === 'active') ?? false);
-  return useMemo(() => (coach ? [...NAV_ITEMS, COACH_ITEM] : NAV_ITEMS), [coach]);
+  // Onglet Sommeil absent si l'athlète a coupé ce suivi (Réglages, Suivis).
+  const { sleep } = useTracking();
+  return useMemo(() => {
+    const items = sleep ? NAV_ITEMS : NAV_ITEMS.filter((i) => i.to !== SLEEP_TAB);
+    return coach ? [...items, COACH_ITEM] : items;
+  }, [coach, sleep]);
 }
 
 /** Écrans plein écran (séance, compte rendu) : pas de navigation. */

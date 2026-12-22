@@ -2,10 +2,11 @@ import { Link } from 'react-router';
 import { useCheckins, useCoachLinks, useMyFeedback } from '@/data/queries';
 import { dueCheckinWeek, weekLabel } from '@/domain/checkin';
 import { displayName } from '@/domain/coach';
-import { isoToShortFr, todayIso } from '@/domain/dates';
+import { todayIso } from '@/domain/dates';
+import { dayLabel } from '@/domain/planning';
 import { isFeedbackUnread } from '@/features/report';
 import { plural } from '@/domain/text';
-import { cx, Icon } from '@/ui';
+import { buttonClasses, cx, Icon } from '@/ui';
 import styles from './HomeScreen.module.css';
 
 /** Invitation d'un coach reçue : en haut de l'accueil, relue à chaque ouverture (pas de notification). */
@@ -46,26 +47,23 @@ export function CoachUpdatesCards() {
   return (
     <>
       {latest && (
-        <Link
-          to={`/report?date=${date}&seance=${encodeURIComponent(session)}`}
-          className={cx(styles.review, styles.reviewAccent)}
-        >
-          <span className={styles.reportTitles}>
-            <span className={styles.reportKicker}>
-              {unread.length > 1 ? plural(unread.length, 'nouveau retour', 'nouveaux retours') : 'Nouveau retour'} de {latest.coachName || 'ton coach'}
-            </span>
-            <span className={styles.reportName}>Séance {session} du {isoToShortFr(date)}</span>
+        <Link to={`/report?date=${date}&seance=${encodeURIComponent(session)}`} className={styles.coachCard} data-tone="accent">
+          <span className={styles.coachKicker}>
+            {unread.length > 1 ? `${String(unread.length)} nouveaux retours` : 'Nouveau retour'} de {latest.coachName || 'ton coach'}
           </span>
-          <span className={styles.reportMeta}><Icon name="chevron" size={18} /></span>
+          <span className={styles.coachTitle}>{session} · {dayLabel(date)}</span>
+          <span className={styles.coachExcerpt}>« {latest.text.trim()} »</span>
+          <span className={styles.coachMore}>Lire le retour <Icon name="chevron" size={18} /></span>
         </Link>
       )}
       {due && coach && (
-        <Link to={`/bilan-semaine?semaine=${due}`} className={styles.review}>
-          <span className={styles.reportTitles}>
-            <span className={styles.reportKicker}>À envoyer à {displayName(coach.coachName, coach.coachEmail)}</span>
-            <span className={styles.reportName}>Bilan de la semaine · {weekLabel(due)}</span>
+        <Link to={`/bilan-semaine?semaine=${due}`} className={styles.coachCard}>
+          <span className={styles.coachKicker}>Bilan de la semaine</span>
+          <span className={styles.coachTitle}>Semaine du {weekLabel(due)}</span>
+          <span className={styles.muted}>
+            5 minutes pour faire le point avec {displayName(coach.coachName, coach.coachEmail)}. À envoyer d’ici mardi.
           </span>
-          <span className={styles.reportMeta}><Icon name="chevron" size={18} /></span>
+          <span className={cx(buttonClasses('accent'), styles.coachAction)}><Icon name="book" size={18} /> Remplir mon bilan</span>
         </Link>
       )}
     </>

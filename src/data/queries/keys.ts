@@ -8,4 +8,5 @@ export const queryKeys = {
   weekPlan: ['weekPlan'],
   journal: ['journal'],
   checkins: ['checkins'],
+  nutrition: ['nutrition'],
 } as const;

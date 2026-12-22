@@ -64,6 +64,9 @@ export function displayName(name: string, email: string): string {
   return at > 0 ? email.slice(0, at) : email;
 }
 
+/** Prénom seul, pour les phrases (« Non suivi par Hugo »). */
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;
+
 /** E-mail saisi, normalisé (espaces, casse) ; `null` s'il n'a pas la forme d'une adresse. */
 export function normalizeEmail(raw: string): string | null {
   const email = raw.trim().toLowerCase();

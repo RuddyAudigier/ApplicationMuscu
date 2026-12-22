@@ -12,6 +12,7 @@ import { CheckinScreen } from '@/features/checkin';
 import { DocsScreen, PrivacyScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
+import { NutritionScreen } from '@/features/nutrition';
 import { ProgramScreen, SessionViewScreen } from '@/features/program';
 import { AddRecordScreen, RecordsScreen } from '@/features/records';
 import { ReportScreen } from '@/features/report';
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: '/report', element: <ReportScreen /> },
       { path: '/bilan', element: <ReviewScreen /> },
       { path: '/bilan-semaine', element: <CheckinScreen /> },
+      { path: '/nutrition', element: <NutritionScreen /> },
       { path: '/sommeil', element: <SleepScreen /> },
       { path: '/sommeil/bilan', element: <SleepReviewScreen /> },
       { path: '/records/add', element: <AddRecordScreen /> },
@@ -62,6 +64,7 @@ export const routes: RouteObject[] = [
           { path: 'report', element: <ReportScreen /> },
           { path: 'bilan', element: <ReviewScreen /> },
           { path: 'bilan-semaine', element: <CheckinScreen /> },
+          { path: 'nutrition', element: <NutritionScreen /> },
           { path: 'sommeil', element: <SleepScreen /> },
           { path: 'sommeil/bilan', element: <SleepReviewScreen /> },
           { path: 'records/:exerciseId?', element: <RecordsScreen /> },

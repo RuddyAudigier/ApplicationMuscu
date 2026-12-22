@@ -3,7 +3,7 @@ import { Icon, type IconName } from '@/ui';
 import styles from './Privacy.module.css';
 
 /** Date de la version en vigueur, à changer à chaque modification du texte. */
-const PRIVACY_UPDATED = '18 décembre 2026';
+const PRIVACY_UPDATED = '22 décembre 2026';
 
 const contact = import.meta.env.VITE_CONTACT_EMAIL?.trim();
 
@@ -19,7 +19,12 @@ const BLOCKS: Block[] = [
         <li><strong>Ton entraînement</strong> : exercices, séances, séries, records, notes et comptes rendus.</li>
         <li>
           <strong>Ton bien-être</strong> : sommeil, siestes, énergie et ressenti saisis dans le journal. Ce sont des données
-          sensibles : elles ne sont enregistrées qu’avec ton accord, donné à l’inscription.
+          sensibles : elles ne sont enregistrées qu’avec ton accord, donné à l’inscription. Le suivi du sommeil se coupe dans
+          Réglages, Suivis.
+        </li>
+        <li>
+          <strong>Tes captures nutrition</strong>, si tu en ajoutes : images rangées dans un espace privé, réduites avant l’envoi
+          (la position GPS de la photo n’est pas gardée). Tu peux les supprimer une par une.
         </li>
       </ul>
     ),
@@ -74,12 +79,13 @@ const BLOCKS: Block[] = [
         </li>
         <li>
           En acceptant, tu donnes un <strong>accord explicite et séparé</strong> : ton coach voit tout ton entraînement, ton journal
-          (énergie, ressentis) et ton <strong>sommeil</strong>, qui sont des données de santé. La date de ton accord est enregistrée.
+          (énergie, ressentis), tes bilans, tes <strong>captures nutrition</strong> et ton <strong>sommeil</strong> s’il est suivi, qui sont des données de santé. La date de ton accord est enregistrée.
         </li>
-        <li>Il peut modifier ton programme (séances, exercices), jamais tes séries, ton journal ni ton sommeil.</li>
+        <li>Il peut modifier ton programme (séances, exercices), jamais tes séries, ton journal, ton sommeil ni tes captures.</li>
         <li>Ses notes privées sur toi restent les siennes : elles sont effacées quand le lien prend fin.</li>
         <li>
-          <strong>Retrait de l’accord</strong> à tout moment : Réglages, Coach, « Mettre fin ». L’accès du coach est coupé aussitôt.
+          <strong>Retrait de l’accord</strong> à tout moment : Réglages, Mon coach, « Mettre fin ». L’accès du coach est coupé aussitôt
+          (une image déjà ouverte chez lui s’efface au plus tard 30 minutes après).
           Ton coach peut aussi mettre fin au lien.
         </li>
         <li>Un seul coach à la fois. Supprimer ton compte efface aussi les liens et invitations.</li>
@@ -98,7 +104,7 @@ const BLOCKS: Block[] = [
       <ul>
         <li><strong>Accès et portabilité</strong> : Réglages, Données, « Exporter mes données » (fichier JSON).</li>
         <li><strong>Rectification</strong> : tout se modifie dans l’app (séries, records, journal).</li>
-        <li><strong>Effacement et retrait du consentement</strong> : Réglages, « Supprimer mon compte » ; pour le seul partage avec un coach : Réglages, Coach.</li>
+        <li><strong>Effacement et retrait du consentement</strong> : Réglages, « Supprimer mon compte » ; pour le seul partage avec un coach : Réglages, Mon coach.</li>
         <li>Tu peux aussi adresser une réclamation à la CNIL (cnil.fr).</li>
       </ul>
     ),

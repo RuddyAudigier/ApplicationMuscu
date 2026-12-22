@@ -15,6 +15,7 @@
 }
 
 .text {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -29,6 +30,20 @@
   letter-spacing: var(--tracking-tighter);
   line-height: 1.15;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compact {
+  font-size: 1.5rem;
+}
+
+/* Hors du flux : le titre garde le même y que sur les autres onglets. */
+.overline {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 

@@ -300,6 +300,73 @@
   color: var(--color-on-accent);
 }
 
+/* Coach : retour reçu (citron), bilan de la semaine à remplir */
+.coachCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.coachCard[data-tone='accent'] {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.coachCard:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.coachKicker {
+  color: var(--color-text-muted);
+  font-size: 0.6875rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.coachCard[data-tone='accent'] .coachKicker {
+  color: inherit;
+}
+
+.coachTitle {
+  font-size: 1.0625rem;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.coachExcerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.coachMore {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--weight-bold);
+}
+
+.coachAction {
+  align-self: flex-start;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
 /* Derniers PR */
 .prs {
   display: flex;
@@ -472,6 +539,21 @@
 
 .calDay[data-trained][data-cycle='B']::after {
   border: 2px solid var(--color-accent);
+}
+
+.calDay[data-missed]::after {
+  border: 2px solid var(--color-alert);
+}
+
+.legendMissed::before {
+  content: '';
+  display: inline-block;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 2px solid var(--color-alert);
+  border-radius: var(--radius-full);
 }
 
 .calNum {

@@ -50,6 +50,7 @@ import {
   reportFileName,
   reportPdfModel,
   shortDate,
+  seriesCountLabel,
   summaryLine,
   warmupLabel,
   type ReportSerie,
@@ -335,11 +336,8 @@ function ReportView({ initial, past = false, switcher = null, review = null, fee
           {report.exercises.map((ex, i) => (
             <li key={`${ex.name}-${String(i)}`} className={styles.exercise}>
               <div className={styles.exHead}>
-                <h2 className={styles.exName}>
-                  {ex.name}
-                  {ex.variant !== '' && <span className={styles.exVariant}> · {ex.variant}</span>}
-                </h2>
-                <span className={styles.exCount}>{ex.seriesLabel}</span>
+                <h2 className={styles.exName}>{ex.name}</h2>
+                <span className={styles.exCount}>{seriesCountLabel(ex)}</span>
               </div>
               {readOnly ? (
                 ex.energy !== null && (

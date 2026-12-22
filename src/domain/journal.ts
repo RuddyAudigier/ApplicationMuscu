@@ -3,6 +3,7 @@ import type { Nap, Night } from './sleep';
 import type { SupersetPair } from './supersets';
 import { parseReps, parseWeight } from './numbers';
 import type { Report } from './report';
+import type { Tracking } from './tracking';
 import type { WorkoutState } from './workout';
 
 /** Énergie d'un exercice : 1 (faible, proche de la blessure) à 10 (je vais forcément faire un PR). */
@@ -68,6 +69,8 @@ export interface Journal {
   naps: Record<IsoDate, Nap[]>;
   /** Supersets par séance : paires d'exercices consécutifs (`supersets[sessionId]`). */
   supersets: Record<Id, SupersetPair[]>;
+  /** Suivis facultatifs ; absent tant que l'athlète n'a rien choisi (`trackingOf`). */
+  tracking?: Tracking | undefined;
 }
 
 /** Journal vide, toutes rubriques présentes. */

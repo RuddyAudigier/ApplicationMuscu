@@ -1,13 +1,14 @@
 import { useEffect, useId, useMemo, useState, type SyntheticEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
-  useAppPath, useCheckins, useCoachLinks, useJournal, useMarkSeen, usePerformances, useSaveCheckin, useSeenSessions, useViewer,
+  useAppPath, useCheckins, useCoachLinks, useJournal, useMarkSeen, usePerformances, useSaveCheckin, useSeenSessions, useTracking,
+  useViewer,
 } from '@/data/queries';
 import {
   CHECKIN_NEEDS, CHECKIN_TEXT, checkinKey, checkinWeek, emptyAnswers, missingAnswers, SHARE_LABELS, weekLabel, weekStats,
   type CheckinAnswers, type CheckinShare, type WeeklyCheckin,
 } from '@/domain/checkin';
-import { displayName } from '@/domain/coach';
+import { displayName, firstName } from '@/domain/coach';
 import { todayIso } from '@/domain/dates';
 import { Button, EmptyState, ErrorNotice, Field, PageHeader, Pill, Skeleton, useToast } from '@/ui';
 import { CheckinAnswersView, CheckinHistory, WeekSummary } from './CheckinParts';
@@ -143,6 +144,7 @@ export function CheckinScreen() {
   const perfs = usePerformances();
   const journal = useJournal();
   const links = useCoachLinks();
+  const tracking = useTracking();
   const seen = useSeenSessions(viewer?.athleteId ?? '');
   const markSeen = useMarkSeen(viewer?.athleteId ?? '');
   const [editing, setEditing] = useState(false);
@@ -173,7 +175,7 @@ export function CheckinScreen() {
 
   return (
     <div className={styles.screen}>
-      <PageHeader title="Bilan de la semaine" onBack={back} />
+      <PageHeader title="Bilan de la semaine" compact onBack={back} />
       {failed.length > 0 && (
         <ErrorNotice
           message="Impossible de charger le bilan. Vérifie ta connexion puis réessaie."
@@ -184,10 +186,10 @@ export function CheckinScreen() {
 
       {checkins.isSuccess && stats && (
         <>
-          <WeekSummary week={week} stats={stats} />
+          <WeekSummary week={week} stats={stats} sleep={tracking.sleep} athlete={viewer ? firstName(viewer.athleteName) : undefined} />
 
           {viewer ? (
-            sent ? <CheckinAnswersView checkin={sent} /> : (
+            sent ? <CheckinAnswersView checkin={sent} nutritionHref={appPath(`/nutrition?semaine=${week}`)} /> : (
               <EmptyState icon="calendar" title="Pas de bilan cette semaine" message={`${viewer.athleteName} n’a pas envoyé de bilan pour la semaine du ${weekLabel(week)}.`} />
             )
           ) : sent && !editing ? (

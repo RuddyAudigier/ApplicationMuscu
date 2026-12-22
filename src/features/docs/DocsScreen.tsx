@@ -44,7 +44,8 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
 const REVIEWS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'share', title: 'Compte rendu', text: 'PR, séries, énergie et ressentis par exercice. Image récap ou PDF à envoyer au coach.' },
   { icon: 'chart', title: 'Bilan du bloc', text: 'Séances faites, PR, énergie moyenne, comparés au bloc précédent du même cycle.' },
-  { icon: 'cloud', title: 'Sommeil', text: 'Nuits et siestes, régularité, 14 dernières nuits en barres et bilan de la semaine.' },
+  { icon: 'cloud', title: 'Sommeil', text: 'Nuits et siestes, régularité, 14 dernières nuits en barres et bilan de la semaine. À couper dans Réglages, Suivis.' },
+  { icon: 'image', title: 'Nutrition', text: 'Captures d’appli ou photos de repas, jour par jour, plusieurs par jour ; ton coach les voit.' },
 ];
 
 const PRIVACY: { icon: IconName; title: string; text: string }[] = [

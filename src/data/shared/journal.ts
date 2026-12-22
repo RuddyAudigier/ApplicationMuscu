@@ -60,6 +60,8 @@ export const journalSchema = z.object({
   setups: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
   coachNotes: z.record(z.string(), z.record(z.string(), z.string())).catch({}),
   supersets: z.record(z.string(), z.array(z.tuple([z.string(), z.string()])).catch([])).catch({}),
+  // Absent tant que l'athlète n'a rien choisi.
+  tracking: z.object({ sleep: z.boolean().catch(true), nutrition: z.boolean().catch(true) }).optional().catch(undefined),
   // Une entrée illisible est ignorée seule (jamais tout le sommeil).
   sleep: z.record(z.string(), z.unknown()).catch({}).transform((rec) =>
     Object.fromEntries(Object.entries(rec).flatMap(([d, raw]) => {

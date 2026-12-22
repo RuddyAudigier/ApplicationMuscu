@@ -1,6 +1,7 @@
 import type { AuthError, SupabaseClient, User } from '@supabase/supabase-js';
 import { isNetworkMessage } from '../authErrors';
-import { AuthFailure, type AuthErrorCode, type AuthRepo, type AuthUser } from '../ports';
+import { deleteNutritionFiles } from './nutrition.repo';
+import { NetworkError, AuthFailure, type AuthErrorCode, type AuthRepo, type AuthUser } from '../ports';
 
 /** Codes d'erreur Supabase Auth (`error.code`) → cause commune. */
 const CODES: Record<string, AuthErrorCode> = {
@@ -95,6 +96,15 @@ export function createSupabaseAuth(client: SupabaseClient): AuthRepo {
       if (error) throw failure(error);
     },
     async deleteAccount() {
+      // Les images d'abord (l'API Storage seule peut les supprimer) : en cas d'échec, le compte reste et on peut réessayer.
+      const { data } = await client.auth.getSession();
+      if (data.session) {
+        try {
+          await deleteNutritionFiles(client, data.session.user.id);
+        } catch (e) {
+          throw e instanceof NetworkError ? new AuthFailure('network') : new AuthFailure('unknown', e instanceof Error ? e.message : '');
+        }
+      }
       // Fonction SQL `delete_my_account` (scripts/sql/2026-12-18_suppression_compte.sql).
       const { error } = await client.rpc('delete_my_account');
       if (error) {

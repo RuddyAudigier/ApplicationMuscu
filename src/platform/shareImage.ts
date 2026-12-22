@@ -24,7 +24,8 @@ export interface RecapImageModel {
     setup: string;
     /** Chauffes, une par ligne (« 10 × 40 kg »). */
     warmups: string[];
-    series: { n: number; perf: string; rpe: string; tag: { text: string; kind: RecapTagKind } }[];
+    /** `variant` : écrite sous la série quand l'exercice en mélange plusieurs, sinon `''`. */
+    series: { n: number; perf: string; variant: string; rpe: string; tag: { text: string; kind: RecapTagKind } }[];
     /** Ressenti du jour, `''` si aucun. */
     note: string;
   }[];
@@ -351,6 +352,8 @@ function exerciseWarmups(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy:
   return t + h;
 }
 
+const rowHeight = (s: RecapExercise['series'][number]): number => (s.variant === '' ? 48 : 80);
+
 /**
  * Séries de travail en colonnes : n° (56) · reps × kg · RPE (120) · pastille
  * (PR citron, ou « égalé » / écart en texte), alignée à droite sur 210.
@@ -359,8 +362,8 @@ function exerciseSeries(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: 
   if (ex.series.length === 0) return cy;
   const t = cy + 14;
   parts.push(() => {
-    ex.series.forEach((s, i) => {
-      const b = t + 30 + i * 48;
+    let b = t + 30;
+    ex.series.forEach((s) => {
       p.text(String(s.n), cx, b, font(400, 28), C.subtle);
       p.text(s.perf, cx + 56, b, font(600, 28), C.text);
       p.text(s.rpe, cx + cw - 210 - 120, b, font(400, 28), C.muted);
@@ -372,9 +375,11 @@ function exerciseSeries(p: Painter, ex: RecapExercise, { cx, cw }: CardBox, cy: 
       } else {
         p.text(s.tag.text, tagRight, b - 2, font(400, 20), s.tag.kind === 'equaled' ? C.muted : C.subtle, 'right');
       }
+      if (s.variant !== '') p.text(s.variant, cx + 56, b + 30, font(400, 22), C.muted);
+      b += rowHeight(s);
     });
   });
-  return t + ex.series.length * 48 - 10;
+  return t + ex.series.reduce((h, s) => h + rowHeight(s), 0) - 10;
 }
 
 /** Encadré « Ressenti » du jour, absent si vide. */

@@ -1,7 +1,8 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { cycleStatus, defaultCycleState } from '@/domain/cycles';
-import { todayIso } from '@/domain/dates';
+import { firstName } from '@/domain/coach';
+import { longDate, todayIso } from '@/domain/dates';
 import type { CycleId, CycleState, Exercise, Performance, Session, WeekPlan } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
 import { formatWeight } from '@/domain/numbers';
@@ -11,8 +12,10 @@ import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
 import { supersetsForSession, warmupsForSession } from '@/domain/journal';
 import { startWorkout, type WorkoutState } from '@/domain/workout';
 import { hasSchedule } from '@/domain/planning';
+import { useSession } from '@/features/auth';
+import { NutritionHomeCard } from '@/features/nutrition';
 import { SleepHomeCard } from '@/features/sleep';
-import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
+import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useTracking, useWeekPlan } from '@/data/queries';
 import {
   isJournalSettled,
   loadActiveWorkout,
@@ -25,6 +28,7 @@ import { buttonClasses, cx, ErrorNotice, Icon, iconButtonClasses, PageHeader, Se
 import { nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
 import { CoachInviteCard, CoachUpdatesCards } from './CoachHomeCard';
+import { HomeStats } from './HomeStats';
 import { GettingStarted } from './GettingStarted';
 import { MonthCalendar } from './MonthCalendar';
 import { ScheduledSessions } from './ScheduledSessions';
@@ -232,6 +236,8 @@ export function HomeScreen() {
   const perfsQuery = usePerformances();
   const planQuery = useWeekPlan();
   const journalQuery = useJournal();
+  const tracking = useTracking();
+  const { user } = useSession();
   // Lus une seule fois par affichage de l'écran.
   const [active] = useState(loadActiveWorkout);
   const [lastReport] = useState(loadLastReport);
@@ -260,8 +266,9 @@ export function HomeScreen() {
     <div className={styles.screen}>
       <h1 className="visually-hidden">Accueil</h1>
       <PageHeader
+        overline={longDate(today)}
         decorative
-        title={<>mymuscle<span className={styles.dot}>.</span></>}
+        title={user?.name ? `Salut ${firstName(user.name)}` : <>mymuscle<span className={styles.dot}>.</span></>}
         actions={
           <Link to="/settings" aria-label="Réglages" title="Réglages" className={iconButtonClasses('surface')}>
             <Icon name="sliders" size={20} />
@@ -273,6 +280,28 @@ export function HomeScreen() {
 
       <CoachInviteCard />
       <CoachUpdatesCards />
+
+      <NutritionHomeCard today={today} />
+
+      {active ? (
+        <ActiveCard active={active} />
+      ) : (
+        <SessionCard
+          cycle={cycle}
+          cycleState={state}
+          plan={planQuery.isPending ? undefined : (planQuery.data ?? null)}
+          sessionsQuery={sessionsQuery}
+          perfsQuery={perfsQuery}
+          // Démarrage seulement journal fixé : sinon les échauffements seraient perdus en silence.
+          exercisesQuery={{ ...exercisesQuery, isSuccess: exercisesQuery.isSuccess && isJournalSettled(journalQuery) }}
+          today={today}
+          onStart={start}
+        />
+      )}
+
+      {state && perfsQuery.data && sessionsQuery.data && sessionsQuery.data.length > 0 && !planQuery.isPending && (
+        <HomeStats perfs={perfsQuery.data} sessions={sessionsQuery.data} plan={planQuery.data ?? null} cycleState={state} today={today} />
+      )}
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (
@@ -306,23 +335,7 @@ export function HomeScreen() {
         )}
       </section>
 
-      {active ? (
-        <ActiveCard active={active} />
-      ) : (
-        <SessionCard
-          cycle={cycle}
-          cycleState={state}
-          plan={planQuery.isPending ? undefined : (planQuery.data ?? null)}
-          sessionsQuery={sessionsQuery}
-          perfsQuery={perfsQuery}
-          // Démarrage seulement journal fixé : sinon les échauffements seraient perdus en silence.
-          exercisesQuery={{ ...exercisesQuery, isSuccess: exercisesQuery.isSuccess && isJournalSettled(journalQuery) }}
-          today={today}
-          onStart={start}
-        />
-      )}
-
-      <SleepHomeCard today={today} cycleState={state} />
+      {tracking.sleep && <SleepHomeCard today={today} cycleState={state} />}
 
       {lastReport && (
         <Link to="/report" className={styles.report}>

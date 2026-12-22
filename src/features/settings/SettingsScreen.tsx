@@ -3,14 +3,15 @@ import { useLocation, useNavigate } from 'react-router';
 import { useBackend } from '@/data/queries';
 import { PageHeader, Sheet } from '@/ui';
 import { AccountCard } from './AccountCard';
+import { CoachSections } from './CoachSection';
 import { isPanel, panelItem, SETTINGS_GROUPS, SETTINGS_ITEMS, type PanelId, type SettingsContext } from './settingsItems';
 import { SettingsGroup, SettingsRow } from './SettingsRow';
-import { useCoachSummary, useCycleSummary, useSyncSummary } from './summaries';
+import { useCycleSummary, useSyncSummary } from './summaries';
 import { useDisplayPreferences, useReminderPreferences } from './usePreferences';
 import styles from './SettingsScreen.module.css';
 
 /**
- * Réglages : compte en tête, puis les réglages faits une fois ou rarement, groupés en lignes
+ * Réglages : compte en tête, coach et suivis réglés sur place, puis les réglages faits une fois ou rarement, groupés en lignes
  * (valeur actuelle visible) qui ouvrent chacune leur panneau. Lignes et panneaux viennent de `SETTINGS_ITEMS` ;
  * l’écran ne fait que tenir l’état et les assembler.
  */
@@ -29,7 +30,6 @@ export function SettingsScreen() {
     kind,
     cycle: useCycleSummary(),
     sync: useSyncSummary(),
-    coach: useCoachSummary(),
     display,
     setDisplay,
     reminders,
@@ -48,6 +48,7 @@ export function SettingsScreen() {
     <div className={styles.screen}>
       <PageHeader title="Réglages" onBack={goBack} />
       <AccountCard />
+      <CoachSections />
 
       {SETTINGS_GROUPS.map((group) => (
         <SettingsGroup key={group} title={group}>

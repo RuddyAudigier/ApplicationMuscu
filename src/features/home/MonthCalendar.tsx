@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAppPath } from '@/data/queries';
-import type { CycleState, Performance } from '@/domain/model';
+import type { CycleState, IsoDate, Performance } from '@/domain/model';
 import { plural } from '@/domain/text';
 import { cx, IconButton, SectionTitle } from '@/ui';
 import { monthGrid } from './homeLogic';
@@ -19,10 +19,12 @@ export interface MonthCalendarProps {
   today: string;
   /** Titre de la section (« Ce mois-ci » sur l'accueil). */
   title?: string;
+  /** Séances manquées de la semaine, marquées d'un rond orange (fiche d'un athlète, côté coach). */
+  missed?: IsoDate[];
 }
 
 /** Calendrier du mois : jours d'entraînement, cycle de chaque jour, lien vers le compte rendu. */
-export function MonthCalendar({ perfs, cycleState, today, title = 'Ce mois-ci' }: MonthCalendarProps) {
+export function MonthCalendar({ perfs, cycleState, today, title = 'Ce mois-ci', missed }: MonthCalendarProps) {
   const id = useId();
   const appPath = useAppPath();
   const [shown, setShown] = useState(() => ({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) }));
@@ -52,7 +54,8 @@ export function MonthCalendar({ perfs, cycleState, today, title = 'Ce mois-ci' }
         {grid.weeks.flat().map((cell, i) => {
           if (!cell) return <span key={i} />;
           const day = Number(cell.date.slice(8, 10));
-          const label = `${String(day)} ${name}${cell.trained ? ` : séance (cycle ${cell.cycle})` : ''}`;
+          const isMissed = !cell.trained && (missed?.includes(cell.date) ?? false);
+          const label = `${String(day)} ${name}${cell.trained ? ` : séance (cycle ${cell.cycle})` : isMissed ? ' : séance manquée' : ''}`;
           const content = (
             <>
               <span className="visually-hidden">{cell.trained ? `${label}, voir le compte rendu` : label}</span>
@@ -61,6 +64,7 @@ export function MonthCalendar({ perfs, cycleState, today, title = 'Ce mois-ci' }
           );
           const data = {
             'data-trained': cell.trained || undefined,
+            'data-missed': isMissed || undefined,
             'data-cycle': cell.cycle,
             'data-today': cell.isToday || undefined,
           };
@@ -81,6 +85,7 @@ export function MonthCalendar({ perfs, cycleState, today, title = 'Ce mois-ci' }
         <p className={styles.calLegend} aria-hidden="true">
           <span className={styles.legendA}>Cycle A</span>
           <span className={styles.legendB}>Cycle B</span>
+          {missed && missed.length > 0 && <span className={styles.legendMissed}>Manquée</span>}
         </p>
       </div>
     </section>

@@ -9,7 +9,7 @@ import {
   type AthleteSummary, type CoachLink,
 } from '@/domain/coach';
 import { weekLabel } from '@/domain/checkin';
-import { todayIso } from '@/domain/dates';
+import { longDate, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import {
   Button, EmptyState, ErrorNotice, Field, Icon, PageHeader, SectionTitle, Skeleton, StatTile, useToast, type IconName,
@@ -95,7 +95,7 @@ function PendingRow({ link }: { link: CoachLink }) {
 const QUICK: { to: string; label: string; icon: IconName }[] = [
   { to: '/program', label: 'Programme', icon: 'list' },
   { to: '/bilan-semaine', label: 'Bilans', icon: 'book' },
-  { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
+  { to: '/nutrition', label: 'Nutrition', icon: 'image' },
 ];
 
 /**
@@ -128,13 +128,7 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
                 : 'Aucune séance enregistrée'}
           </span>
         </span>
-        {summary?.cycle && (
-          <span className={styles.cycle}>
-            {summary.cycle}
-            <span className={styles.cycleWeek}>sem. {summary.week}/{summary.weeks}</span>
-          </span>
-        )}
-        <Icon name="chevron" size={18} />
+        {summary?.cycle && <span className={styles.cycle}>{summary.cycle} · sem. {summary.week}/{summary.weeks}</span>}
       </Link>
 
       {checkin && (
@@ -160,7 +154,7 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
                 </span>
               )}
               {summary.blockEnding && summary.daysLeft !== null && (
-                <Link to={`${base}/bilan`} className={styles.tag} data-tone="accent">
+                <Link to={`${base}/bilan`} className={styles.tag} data-tone="warn">
                   {summary.daysLeft <= 1 ? 'Dernier jour du bloc' : `Fin du bloc dans ${String(summary.daysLeft)} j`} · bilan prêt
                 </Link>
               )}
@@ -170,7 +164,8 @@ function AthleteCard({ link, onSummary }: { link: ActiveLink; onSummary: (athlet
             </span>
           )}
 
-          <ReviewList athleteId={link.athleteId} name={name} reviews={summary.toReview} limit={3} />
+          <hr className={styles.divider} />
+          <ReviewList athleteId={link.athleteId} name={name} reviews={summary.toReview} limit={2} />
         </>
       )}
 
@@ -233,7 +228,10 @@ function Overview({ links }: { links: ActiveLink[] }) {
         <StatTile size="sm" value={missed} label={missed > 1 ? 'séances manquées' : 'séance manquée'} />
       </div>
       <section className={styles.section} aria-labelledby="coach-athletes">
-        <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
+        <div>
+          <SectionTitle id="coach-athletes">Mes athlètes</SectionTitle>
+          <p className={styles.help}>Celui qui attend un retour depuis le plus longtemps en tête.</p>
+        </div>
         <ul className={styles.list}>
           {sorted.map((link) => (
             <li key={link.id}>
@@ -313,7 +311,10 @@ export function CoachDashboard() {
 
   return (
     <div className={styles.screen}>
-      <PageHeader title="Coach" />
+      <div>
+        <PageHeader title="Coach" />
+        {active.length > 0 && <p className={styles.help}>{longDate(todayIso())} · {plural(active.length, 'athlète', 'athlètes')}</p>}
+      </div>
 
       {(role.isPending || links.isPending) && <Skeleton height={160} />}
       {(role.isError || links.isError) && (
@@ -349,9 +350,12 @@ export function CoachDashboard() {
             <SectionTitle id="coach-invite">Inviter un athlète</SectionTitle>
             <InviteForm pending={pending.length} />
             {pending.length > 0 && (
-              <ul className={styles.list} aria-label="Invitations en attente">
-                {pending.map((l) => <PendingRow key={l.id} link={l} />)}
-              </ul>
+              <>
+                <h3 className={styles.kicker}>Invitations en attente</h3>
+                <ul className={styles.list} aria-label="Invitations en attente">
+                  {pending.map((l) => <PendingRow key={l.id} link={l} />)}
+                </ul>
+              </>
             )}
           </section>
 
@@ -360,7 +364,7 @@ export function CoachDashboard() {
           <p className={styles.note}>
             <Icon name="lock" size={14} />
             <span>
-              Tu vois tout l’entraînement, le journal et le sommeil de tes athlètes, avec leur accord. Tu peux modifier leur programme ;
+              Tu vois l’entraînement, le journal, les captures nutrition et le sommeil (s’il est suivi) de tes athlètes, avec leur accord. Tu peux modifier leur programme ;
               pas leurs séries ni leur journal.
             </span>
           </p>

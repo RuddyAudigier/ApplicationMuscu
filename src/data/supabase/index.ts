@@ -15,6 +15,7 @@ import { createWeekPlanRepo, STORAGE_KEY as WEEK_PLAN_KEY } from './weekPlan.rep
 import { createJournalRepo, STORAGE_KEY as JOURNAL_KEY } from './journal.repo';
 import { scopeDb } from './scope';
 import { createCheckinsRepo } from './checkins.repo';
+import { createNutritionFiles, createNutritionRepo, type NutritionFiles } from './nutrition.repo';
 
 /** Replis locaux Supabase propres au compte connecté (effacés quand le compte change). */
 export const SUPABASE_LOCAL_KEYS: readonly string[] = [CYCLES_KEY, CYCLES_CORRUPT_KEY, JOURNAL_KEY, WEEK_PLAN_KEY];
@@ -33,7 +34,7 @@ function memoryStorage(): Storage {
 }
 
 /** Dépôts d'entraînement sur une base (déjà filtrée sur son propriétaire). */
-function trainingData(db: Db, storage: Storage): TrainingData {
+function trainingData(db: Db, storage: Storage, files: NutritionFiles, owner: () => Id | null): TrainingData {
   const coachNotes = createCoachNotesRepo(db);
   const cycleFallback = createCycleFallback(storage);
   return {
@@ -46,6 +47,7 @@ function trainingData(db: Db, storage: Storage): TrainingData {
     weekPlan: createWeekPlanRepo(db, storage),
     journal: createJournalRepo(db, storage),
     checkins: createCheckinsRepo(db),
+    nutrition: createNutritionRepo(db, files, owner),
   };
 }
 
@@ -62,13 +64,15 @@ interface AuthEvents {
  */
 export function createSupabaseBackend(client: SupabaseClient, storage: Storage = localStorage): DataBackend {
   const raw = asDb(client);
+  const files = createNutritionFiles(client);
   let owner: string | null = null;
   // Rappel synchrone (INITIAL_SESSION puis chaque changement) : le filtre suit le compte connecté.
   (client as unknown as AuthEvents).auth?.onAuthStateChange?.((_event, session) => {
     owner = session?.user.id ?? null;
   });
-  const own = trainingData(scopeDb(raw, () => owner), storage);
-  const athlete = (athleteId: Id): TrainingData => trainingData(scopeDb(raw, () => athleteId, { strict: true }), memoryStorage());
+  const own = trainingData(scopeDb(raw, () => owner), storage, files, () => owner);
+  const athlete = (athleteId: Id): TrainingData =>
+    trainingData(scopeDb(raw, () => athleteId, { strict: true }), memoryStorage(), files, () => athleteId);
   return {
     kind: 'supabase',
     auth: createSupabaseAuth(client),

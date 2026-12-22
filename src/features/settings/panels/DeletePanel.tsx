@@ -26,7 +26,7 @@ export function DeletePanel() {
     <form className={styles.stack} onSubmit={(e) => void form.submit(!ready, remove)(e)} noValidate>
       <p className={styles.danger}>
         Action définitive. Le compte <strong>{user?.email}</strong> et toutes ses données sont effacés : séances, records,
-        journal, sommeil, réglages. Rien ne pourra être récupéré.
+        journal, sommeil, captures nutrition, réglages. Rien ne pourra être récupéré.
       </p>
       <p className={styles.text}>Pour garder une copie, exporte d’abord tes données (Réglages, Données).</p>
       <Field

@@ -45,6 +45,17 @@ export function isoToShortFr(iso: IsoDate): string {
   return d + '/' + m;
 }
 
+const LONG_DAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+const LONG_MONTHS = [
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+];
+
+/** `AAAA-MM-JJ` vers « Samedi 19 décembre ». */
+export function longDate(iso: IsoDate): string {
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
+  return `${LONG_DAYS[new Date(y, m - 1, d).getDay()] ?? ''} ${String(d)} ${LONG_MONTHS[m - 1] ?? ''}`;
+}
+
 /** Comparateur de dates ISO pour `sort`. */
 export function compareIso(a: IsoDate, b: IsoDate): number {
   return a < b ? -1 : a > b ? 1 : 0;

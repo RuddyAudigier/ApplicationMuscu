@@ -1,7 +1,7 @@
 import { isoToFr, isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
-import type { Report } from '@/domain/report';
+import type { Report, ReportExercise } from '@/domain/report';
 import type { PdfReportModel } from '@/platform/pdf';
 import type { RecapImageModel } from '@/platform/shareImage';
 
@@ -164,6 +164,14 @@ function fullDate(iso: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const variantCount = (ex: Pick<ReportExercise, 'series'>): number => new Set(ex.series.map((s) => s.variant)).size;
+
+/** « 4 séries · 2 variantes » (variantes citées à partir de deux ; chacune est écrite sur sa série). */
+export function seriesCountLabel(ex: Pick<ReportExercise, 'seriesLabel' | 'series'>): string {
+  const variants = variantCount(ex);
+  return variants > 1 ? `${ex.seriesLabel} · ${String(variants)} variantes` : ex.seriesLabel;
+}
+
 /** `recap-{seance}-{date}.png`, sans accents ni caractères spéciaux. */
 export function recapFileName(r: Pick<Report, 'title' | 'date'>): string {
   return reportFileName(r).replace(/^compte-rendu-/, 'recap-').replace(/[.]pdf$/, '.png');
@@ -184,13 +192,15 @@ export function recapImageModel(r: Report): RecapImageModel {
     warmup: r.warmup,
     exercises: r.exercises.map((ex) => ({
       name: ex.name,
-      variant: ex.variant,
+      // Plusieurs variantes : chacune sur sa série plutôt que toutes dans le titre.
+      variant: variantCount(ex) > 1 ? '' : ex.variant,
       energy: ex.energy,
       setup: ex.setup,
       warmups: ex.warmupSets.map((w) => formatWarmupSets([w])),
       series: ex.series.map((s) => ({
         n: s.n,
         perf: formatPerf(s),
+        variant: variantCount(ex) > 1 ? s.variant : '',
         rpe: `RPE ${formatDecimal(s.rpe)}`,
         tag: s.isPr
           ? { text: prTag(s.prKind), kind: 'pr' as const }

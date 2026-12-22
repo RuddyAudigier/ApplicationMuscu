@@ -18,6 +18,8 @@ interface Query extends PromiseLike<PgResult> {
   delete(): Query;
   eq(column: string, value: unknown): Query;
   in(column: string, values: readonly unknown[]): Query;
+  gte(column: string, value: unknown): Query;
+  lte(column: string, value: unknown): Query;
   order(column: string, options: { ascending: boolean }): Query;
   range(from: number, to: number): Query;
   single(): Query;

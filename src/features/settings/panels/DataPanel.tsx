@@ -60,7 +60,7 @@ export function DataPanel() {
         </span>
       </p>
       <p className={styles.text}>
-        Exporte tout ce que l’app garde sur toi (séances, records, journal, sommeil…) dans un fichier JSON lisible.
+        Exporte tout ce que l’app garde sur toi (séances, records, journal, sommeil, captures nutrition…) dans un fichier JSON lisible. Les liens vers les captures sont valables 7 jours.
       </p>
       <Button variant="secondary" fullWidth icon="share" loading={exporting} onClick={() => void exportAll()}>
         Exporter mes données

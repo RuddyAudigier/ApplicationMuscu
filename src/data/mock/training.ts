@@ -9,6 +9,7 @@ import { createMockSessionsRepo } from './sessions.repo';
 import { createMockWeekPlanRepo } from './weekPlan.repo';
 import { createMockJournalRepo } from './journal.repo';
 import { createMockCheckinsRepo } from './checkins.repo';
+import { createMockNutritionRepo } from './nutrition.repo';
 
 /** Dépôts d'entraînement sur une base mock. */
 export function createMockTraining(ctx: MockContext): TrainingData {
@@ -22,6 +23,7 @@ export function createMockTraining(ctx: MockContext): TrainingData {
     weekPlan: createMockWeekPlanRepo(ctx),
     journal: createMockJournalRepo(ctx),
     checkins: createMockCheckinsRepo(ctx),
+    nutrition: createMockNutritionRepo(ctx),
   };
 }
 

@@ -37,7 +37,7 @@ export function InvitationScreen() {
 
   return (
     <div className={styles.screen}>
-      <PageHeader title="Invitation" onBack={() => { void navigate('/'); }} />
+      <PageHeader title="Invitation d’un coach" compact onBack={() => { void navigate('/'); }} />
 
       {links.isPending && <Skeleton height={200} />}
       {links.isError && <ErrorNotice message="Impossible de charger l’invitation." onRetry={() => void links.refetch()} />}
@@ -66,7 +66,7 @@ export function InvitationScreen() {
 
           {current && (
             <p className={styles.text} role="alert">
-              Tu as déjà un coach ({displayName(current.coachName, current.coachEmail)}). Mets fin à ce lien dans Réglages, Coach, avant
+              Tu as déjà un coach ({displayName(current.coachName, current.coachEmail)}). Mets fin à ce lien dans Réglages, Mon coach, avant
               d’accepter.
             </p>
           )}
@@ -74,27 +74,33 @@ export function InvitationScreen() {
           <section className={styles.section} aria-labelledby="invite-sees">
             <SectionTitle id="invite-sees">Ce que ton coach verra</SectionTitle>
             <ul className={styles.bullets}>
-              <li>Ton programme, tes séances, séries et records, tes comptes rendus et bilans de bloc.</li>
-              <li>Ton journal : énergie, ressentis, état général, notes de bloc.</li>
-              <li><strong>Ton sommeil et tes siestes</strong> (données de santé).</li>
-              <li>Tout l’historique, pas seulement ce qui viendra.</li>
+              <li>Tes séances, séries, énergie et ressentis</li>
+              <li>Tes records et le bilan de chaque bloc</li>
+              <li><strong>Ton sommeil et tes siestes</strong>, si tu les suis</li>
+              <li><strong>Tes captures nutrition</strong>, jour par jour</li>
+              <li>Tes bilans de la semaine</li>
             </ul>
+            <p className={styles.text}>Tout l’historique, pas seulement ce qui viendra.</p>
           </section>
 
           <section className={styles.section} aria-labelledby="invite-does">
             <SectionTitle id="invite-does">Ce qu’il pourra faire</SectionTitle>
             <ul className={styles.bullets}>
-              <li>Modifier ton programme (séances, exercices). Si vous modifiez la même séance en même temps, la dernière version enregistrée gagne.</li>
-              <li>Il ne modifie ni tes séries, ni ton journal, ni ton sommeil, ni ton cycle.</li>
-              <li>Ses notes privées sur toi ne te sont pas visibles.</li>
+              <li>Modifier ton programme (séances et exercices). Le dernier qui enregistre gagne.</li>
+              <li>T’écrire un retour sur chaque séance</li>
+              <li>Garder des notes privées sur toi, que tu ne vois pas</li>
             </ul>
           </section>
 
-          <section className={styles.section} aria-labelledby="invite-end">
-            <SectionTitle id="invite-end">Et ensuite</SectionTitle>
+          <section className={styles.section} aria-labelledby="invite-not">
+            <SectionTitle id="invite-not">Ce qu’il ne pourra pas faire</SectionTitle>
+            <ul className={styles.bullets}>
+              <li>Modifier ou supprimer tes séries, ton journal et tes captures</li>
+              <li>Voir tes données après la fin du coaching</li>
+            </ul>
             <p className={styles.text}>
-              Tu peux mettre fin au lien quand tu veux (Réglages, Coach) : son accès est coupé aussitôt. Un seul coach à la fois.
-              Détails dans la <Link to="/confidentialite">politique de confidentialité</Link>.
+              Tu peux mettre fin au coaching à tout moment dans Réglages, Mon coach. Un seul coach à la fois. Détails dans
+              la <Link to="/confidentialite">politique de confidentialité</Link>.
             </p>
           </section>
 
@@ -107,7 +113,7 @@ export function InvitationScreen() {
             />
             <label htmlFor={consentId}>
               J’accepte que {displayName(link.coachName, link.coachEmail)} accède à mes données d’entraînement et à mes données de
-              santé (sommeil, énergie, ressentis). Je peux retirer cet accord à tout moment.
+              santé (sommeil, nutrition, énergie, ressentis), et modifie mon programme. Je peux retirer cet accord à tout moment.
             </label>
           </div>
 

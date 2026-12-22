@@ -82,10 +82,10 @@ describe('HomeScreen', () => {
     vi.useRealTimers();
   });
 
-  it('affiche la marque, les réglages et le cycle en cours', async () => {
+  it('affiche le bonjour, les réglages et le cycle en cours', async () => {
     renderHome(backendWith({ cycle: { current: 'A', startedOn: '2026-11-16', lengthDays: 14, extraDays: 0 } }));
     expect(screen.getByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
-    expect(screen.getByText('mymuscle')).toBeInTheDocument();
+    expect(screen.getByText(/^Salut /)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Réglages' })).toHaveAttribute('href', '/settings');
     expect(await screen.findByRole('heading', { name: 'Cycle A' })).toBeInTheDocument();
     expect(screen.getByText('Semaine 2 sur 2')).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe('HomeScreen', () => {
     const user = userEvent.setup({ advanceTimers: () => undefined });
     renderHome(backend);
     await waitFor(() => { expect(pageAlerts()).toHaveLength(2); });
-    const [cycleAlert, cardAlert] = pageAlerts();
+    const [cardAlert, cycleAlert] = pageAlerts();
     expect(cycleAlert).toHaveTextContent('Impossible de charger ton cycle A/B');
     expect(cardAlert).toHaveTextContent('Impossible de déterminer la séance du jour');
     expect(screen.queryByRole('heading', { name: /^Cycle / })).toBeNull();

@@ -21,8 +21,9 @@ export { useSaveCoachNotes, type SaveCoachNotesVars } from './coachNotes';
 export { useAdvice, useSaveAdvice } from './advice';
 export { useCycleState, useSaveCycleState } from './cycles';
 export { useSaveWeekPlan, useWeekPlan } from './weekPlan';
-export { useJournal, useSaveJournal } from './journal';
+export { useJournal, useSaveJournal, useTracking } from './journal';
 export { useCheckins, useSaveCheckin } from './checkins';
+export { useAddCaptures, useCaptures, useRemoveCapture, type AddCapturesVars } from './nutrition';
 export { useResetBackend } from './reset';
 export {
   coachKeys, useAthleteNotes, useCancelInvite, useCoachDemo, useCoachLinks, useCoachRole, useEndCoachLink, useInviteAthlete,

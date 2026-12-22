@@ -22,6 +22,7 @@ function model(exercises: number, seriesPer: number, over: Partial<RecapImageMod
       series: Array.from({ length: seriesPer }, (_, j) => ({
         n: j + 1,
         perf: '6 × 82,5 kg',
+        variant: '',
         rpe: 'RPE 9',
         tag: j === 0 ? { text: 'Prise de données', kind: 'pr' as const } : { text: 'égalé', kind: 'equaled' as const },
       })),

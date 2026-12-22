@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { useAppPath, useCycleState, useExercises, useJournal, usePerformances, useSessions, useViewer } from '@/data/queries';
+import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useViewer } from '@/data/queries';
 import { cycleStatus, defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import type { CycleId, Session } from '@/domain/model';
@@ -25,6 +25,7 @@ import {
   tabCaption,
   upcomingHint,
 } from './programModel';
+import { CoachProgram } from './CoachProgram';
 import styles from './ProgramScreen.module.css';
 import { SessionBuilder } from './SessionBuilder';
 import { WeekPlanSection } from './WeekPlanSection';
@@ -34,14 +35,15 @@ const VISIBLE_EXERCISES = 3;
 
 type BuilderState = { session: Session | null } | null;
 
-/**
- * Programme : séances par cycle A/B, prochaine bascule et semaine type (durée et report : Réglages).
- * Espace coach : séances modifiables mais pas démarrées (la carte ouvre la séance), le reste en lecture seule.
- */
+/** `/program` : le sien, ou celui d'un athlète (espace coach). */
 export function ProgramScreen() {
+  const viewer = useViewer();
+  return viewer ? <CoachProgram viewer={viewer} /> : <OwnProgram />;
+}
+
+/** Programme : séances par cycle A/B, prochaine bascule et semaine type (durée et report : Réglages). */
+function OwnProgram() {
   const navigate = useNavigate();
-  const coach = useViewer() !== null;
-  const appPath = useAppPath();
   const ids = useId();
   const today = todayIso();
   const cycleQuery = useCycleState();
@@ -63,8 +65,7 @@ export function ProgramScreen() {
   const sessions = sessionsQuery.data ?? [];
   const list = sessionsOfCycle(sessions, shownCycle);
   const unassigned = sessionsOfCycle(sessions, null);
-  // Séance en cours de cet appareil : sans objet dans l'espace coach (c'est celle du coach).
-  const active = coach ? null : loadActiveWorkout();
+  const active = loadActiveWorkout();
 
   /** Démarrage seulement avec la bibliothèque chargée (variantes par défaut correctes). */
   const canStart = exercisesQuery.isSuccess && isJournalSettled(journalQuery);
@@ -82,10 +83,6 @@ export function ProgramScreen() {
   };
 
   const onStart = (session: Session) => {
-    if (coach) {
-      void navigate(appPath(`/program/${session.id}`));
-      return;
-    }
     if (active?.sessionId === session.id) {
       void navigate('/workout');
       return;
@@ -116,12 +113,12 @@ export function ProgramScreen() {
         <button
           type="button"
           className={styles.sessionMain}
-          disabled={!coach && (session.exercises.length === 0 || (!canStart && !isActive))}
+          disabled={session.exercises.length === 0 || (!canStart && !isActive)}
           onClick={() => { onStart(session); }}
         >
           {/* Nom accessible = texte visible (WCAG 2.5.3) ; les espaces explicites séparent les mots
               (conteneurs flex : ils ne s'affichent pas). */}
-          <span className="visually-hidden">{coach ? 'Voir' : isActive ? 'Reprendre' : 'Démarrer'}</span>{' '}
+          <span className="visually-hidden">{isActive ? 'Reprendre' : 'Démarrer'}</span>{' '}
           <span className={styles.sessionHead}>
             <span className={styles.sessionTitle}>
               {code && <span className={styles.code}>{code} :</span>} {session.name}
@@ -159,7 +156,7 @@ export function ProgramScreen() {
           <IconButton
             icon="eye"
             label={`Voir ${title}`}
-            onClick={() => { void navigate(appPath(`/program/${session.id}`)); }}
+            onClick={() => { void navigate(`/program/${session.id}`); }}
           />
           <IconButton
             icon="edit"
@@ -188,15 +185,13 @@ export function ProgramScreen() {
   ) : isCurrentTab ? (
     <div className={styles.cycleLine}>
       <p className={styles.hint}>{nextCycleLine(cycleState, today)}</p>
-      {!coach && (
-        <Button
-          variant="ghost"
-          icon="repeat"
-          onClick={() => { void navigate('/settings', { state: { panel: 'duration' } }); }}
-        >
-          Durée et report
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        icon="repeat"
+        onClick={() => { void navigate('/settings', { state: { panel: 'duration' } }); }}
+      >
+        Durée et report
+      </Button>
     </div>
   ) : (
     <p className={styles.hint}>{upcomingHint(cycleState, today, shownCycle)}</p>

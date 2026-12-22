@@ -34,6 +34,7 @@ Historique de conception ci-dessous.
 - **Bilan de la semaine** (questions reprises du formulaire Google du coach) : table `weekly_checkins` (une ligne par athlète et par semaine, réponses en jsonb), lue par le coach pendant le lien. Rempli à partir du vendredi pour la semaine en cours, jusqu'au mardi pour la précédente. Le coach le voit dès l'envoi (marqueur « vu » `bilan|<lundi>` dans `coach_seen`).
 - **Retours écrits par séance** (pas par exercice) : table `coach_feedback`, écrite par le coach pendant le lien, lue par l'athlète et gardée après la fin. Le marqueur « vu » reste pour « rien à dire ».
 - **Lisibilité côté coach** : les séances à commenter affichent « Séance · date », le nom de la séance et ses exercices ; démo avec des noms de séance clairs (« Pectoraux · épaules A », « Haut du corps A », « Jambes · force »…).
+- **22/12** : maquette validée par Ruddy puis appliquée ; suivi du sommeil et de la nutrition facultatifs ; captures nutrition jour par jour (`scripts/sql/2026-12-22_nutrition.sql`, à jouer après le script du 20/12, testé sur PostgreSQL 16) ; variante affichée pour chaque série du compte rendu.
 - Script : `scripts/sql/2026-12-20_bilans_retours.sql` (testé sur PostgreSQL 16 : droits, fin de lien, suppression de compte).
 
 ## Décisions de Ruddy (première version)
