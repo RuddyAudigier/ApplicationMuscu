@@ -1,3 +1,13 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Valeurs publiques, présentes par nature dans le site construit (la clé « publishable » de Supabase
+# est protégée par les règles RLS) : l'analyse des secrets ne doit pas bloquer dessus. Elle reste
+# active pour tout le reste. Ne jamais ajouter ici une clé secrète ou service_role.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "VITE_DATA_BACKEND,VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
