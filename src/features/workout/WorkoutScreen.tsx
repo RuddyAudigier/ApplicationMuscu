@@ -1,39 +1,22 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import type { Exercise, Performance, PerformanceInput, Variant } from '@/domain/model';
-import { formatDecimal, formatWeight, stepReps, stepWeight } from '@/domain/numbers';
-import { coachBlock, logFromWorkout, setSetup, setupFor, upsertLog } from '@/domain/journal';
-import { buildReport, type ReportPrKind } from '@/domain/report';
-import { sheetPayload } from '@/domain/sheetExport';
+import type { Exercise, Performance, Variant } from '@/domain/model';
+import { coachBlock, setSetup, setupFor } from '@/domain/journal';
 import { variantLabel } from '@/domain/variants';
-import {
-  canValidate,
-  supersetNext,
-  targetForReps,
-  toPerformanceInputs,
-  type SerieEntry,
-  type WorkoutExercise,
-  type WorkoutState,
-} from '@/domain/workout';
-import { isIsoDate, todayIso } from '@/domain/dates';
-import { sendToSavedSheet } from '@/platform/googleSheets';
-import { useAddPerformances, useExercises, useJournal, usePerformances, useSessions, retryFailed } from '@/data/queries';
-import {
-  Badge,
-  Button,
-  cx,
-  Field,
-  Icon,
-  IconButton,
-  NoteLines,
-  Pill,
-  ProgressRing,
-  Sheet,
-  Skeleton,
-  useConfirm,
-  useSwipe,
-  useToast, useGoBack,
-} from '@/ui';
+import { canValidate, supersetNext, targetForReps, type WorkoutState } from '@/domain/workout';
+import { useExercises, useJournal, usePerformances, useSessions, retryFailed } from '@/data/queries';
+import { Button, cx, Field, Icon, Pill, Skeleton, useConfirm, useSwipe, useToast, useGoBack } from '@/ui';
+import { DoneSeries } from './DoneSeries';
+import { ExerciseNotes } from './ExerciseNotes';
+import { MoodSection } from './MoodSection';
+import { OptionsSheet } from './OptionsSheet';
+import { SerieForm } from './SerieForm';
+import { WarmupList } from './WarmupList';
+import { WarmupSets } from './WarmupSets';
+import { WorkoutHeader } from './WorkoutHeader';
+import { DATA_ERROR_MESSAGE, useFinishWorkout } from './useFinishWorkout';
+import { useRepsFill } from './useRepsFill';
+import { plural } from '@/domain/text';
 import { AddExerciseSheet } from './AddExerciseSheet';
 import { EnergyMeter } from './EnergyMeter';
 import { isSameVariant, livePrKinds, prSignature, variantKeyOf, variantsOf } from './livePr';
@@ -41,26 +24,13 @@ import { NewVariantSheet } from './NewVariantSheet';
 import { RecordsSheet } from './RecordsSheet';
 import { SetupSheet } from './SetupSheet';
 import { sessionCode } from './sessionCode';
-import { loadActiveWorkout, loadLastReport, saveActiveWorkout, saveLastReport } from './storage';
-import { JOURNAL_NOT_SYNCED_MESSAGE, useJournalSync } from './useJournalSync';
+import { loadActiveWorkout, saveActiveWorkout } from './storage';
+import { useJournalSync } from './useJournalSync';
 import { WorkoutProvider, useWorkout } from './WorkoutContext';
 import styles from './WorkoutScreen.module.css';
 
-const RPES = [6, 7, 8, 9, 10] as const;
-/** Délai de calme après la saisie des reps avant de remplir cible et charge depuis les records. */
-const REPS_FILL_DELAY_MS = 300;
 const NO_PERFS: Performance[] = [];
 const NO_EXERCISES: Exercise[] = [];
-
-const QUEUED_MESSAGE =
-  'Connexion instable… Ta séance est gardée sur cet appareil et sera envoyée au retour du réseau.';
-const SHEETS_ERROR_MESSAGE =
-  'Google Sheets non mis à jour (réseau ou adresse du script). Renvoie depuis Records.';
-const DATA_ERROR_MESSAGE =
-  'Impossible de charger tes exercices ou ton historique : la séance ne peut pas encore être terminée.';
-const DATA_NOT_READY_MESSAGE = 'Données pas encore chargées : réessaie dans un instant.';
-const ERROR_MESSAGE =
-  'Enregistrement impossible. Ta séance est conservée sur cet appareil : réessaie « Terminer ».';
 
 /** Premier exercice qui a encore une série à faire (sinon le dernier). */
 function firstPendingIndex(state: WorkoutState): number {
@@ -68,17 +38,7 @@ function firstPendingIndex(state: WorkoutState): number {
   return i >= 0 ? i : Math.max(0, state.exercises.length - 1);
 }
 
-const seriesWord = (n: number): string => `${String(n)} série${n > 1 ? 's' : ''}`;
-
 const SETUP_ERROR_MESSAGE = 'Réglage non enregistré : vérifie ta connexion.';
-
-/** Libellé de la pastille PR d'une série faite. */
-const PR_BADGE: Record<ReportPrKind, string> = {
-  charge: 'PR',
-  reps: 'PR',
-  hybride: 'PR',
-  donnees: 'Prise de données',
-};
 
 /** Route `/workout` : sans séance en cours sauvegardée, retour à l'accueil. */
 export function WorkoutScreen() {
@@ -100,13 +60,11 @@ function WorkoutView() {
   const confirm = useConfirm();
   const exercisesQuery = useExercises();
   const perfsQuery = usePerformances();
-  const addPerformances = useAddPerformances();
   const sessionsQuery = useSessions();
   const [exIdx, setExIdx] = useState(() => firstPendingIndex(state));
   const [recordsOpen, setRecordsOpen] = useState(false);
   const [bonusOpen, setBonusOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [finishing, setFinishing] = useState(false);
   const [moodOpen, setMoodOpen] = useState(false);
   /** Remarque de séance dépliée (index de l'exercice), repliée en changeant d'exercice. */
   const [noteOpenFor, setNoteOpenFor] = useState<number | null>(null);
@@ -126,6 +84,7 @@ function WorkoutView() {
   // Jamais de compte rendu ni d'envoi à partir de données de repli vides.
   const dataReady = perfsQuery.isSuccess && exercisesQuery.isSuccess;
   const dataError = perfsQuery.isError || exercisesQuery.isError;
+  const { finishing, finish } = useFinishWorkout({ exercises, perfs, dataReady, dataError });
   // Recalcul (buildReport) seulement quand les séries validées changent, pas à chaque frappe.
   const signature = prSignature(state);
   const prKinds = useMemo(
@@ -135,13 +94,7 @@ function WorkoutView() {
   const nextExId = useId();
   const addSerieId = useId();
   const focusAfterLast = useRef(false);
-  /** Remplissage depuis le tableau des records, différé tant que les reps bougent (anti-rafale). */
-  const fillTimer = useRef<number | null>(null);
-  const cancelFill = (): void => {
-    if (fillTimer.current !== null) window.clearTimeout(fillTimer.current);
-    fillTimer.current = null;
-  };
-  useEffect(() => cancelFill, []);
+  const { scheduleFill, cancelFill } = useRepsFill();
   useEffect(() => {
     if (!focusAfterLast.current) return;
     focusAfterLast.current = false;
@@ -175,81 +128,6 @@ function WorkoutView() {
 
   const retryData = retryFailed(perfsQuery, exercisesQuery);
 
-  const finish = async (): Promise<void> => {
-    if (!dataReady) {
-      toast.show(dataError ? DATA_ERROR_MESSAGE : DATA_NOT_READY_MESSAGE, 'error');
-      return;
-    }
-    const inputs = toPerformanceInputs(state, exercises);
-    if (inputs.length === 0) {
-      const ok = await confirm({
-        title: 'Quitter la séance ?',
-        message: 'Aucune série validée : rien ne sera enregistré.',
-        confirmLabel: 'Quitter',
-        danger: true,
-      });
-      if (!ok) return;
-      stopPersisting();
-      saveActiveWorkout(null);
-      void navigate('/');
-      return;
-    }
-    const left = state.exercises.reduce(
-      (n, e) => n + (e.stoppedEarly ? 0 : e.series.filter((s) => !s.validated).length),
-      0,
-    );
-    if (left > 0) {
-      const ok = await confirm({
-        title: 'Terminer la séance ?',
-        message: `${seriesWord(left)} non validée${left > 1 ? 's' : ''} ne ${left > 1 ? 'seront' : 'sera'} pas enregistrée${left > 1 ? 's' : ''}.`,
-        confirmLabel: 'Terminer',
-      });
-      if (!ok) return;
-    }
-    setFinishing(true);
-    const previousReport = loadLastReport();
-    try {
-      // Historique lu AVANT l'envoi : il ne contient pas encore les séries de cette séance.
-      const logId = crypto.randomUUID();
-      saveLastReport({ ...buildReport(state, perfs, exercises, new Date(), journalQuery.data?.setups), logId });
-      const result = await addPerformances.mutateAsync(inputs);
-      stopPersisting();
-      saveActiveWorkout(null);
-      if (result.queued) toast.show(QUEUED_MESSAGE, 'info');
-      else syncSheet(inputs);
-      // Après les performances : un échec du journal ne bloque ni l'enregistrement ni le compte rendu.
-      if (!(await syncJournal((j) => upsertLog(j, logFromWorkout(state, logId))))) {
-        toast.show(JOURNAL_NOT_SYNCED_MESSAGE, 'error');
-      }
-      void navigate('/report');
-    } catch (e) {
-      console.error('[workout] Enregistrement de la séance impossible :', e);
-      // Rien n'est effacé : la séance reste en mémoire et en localStorage ; pas de compte rendu
-      // d'une séance non enregistrée.
-      saveLastReport(previousReport);
-      toast.show(ERROR_MESSAGE, 'error');
-      setFinishing(false);
-    }
-  };
-
-  /**
-   * Fin de séance enregistrée : met à jour le Google Sheet en arrière-plan, si une adresse est
-   * enregistrée. Historique d'avant la séance + ses séries ; un échec ne bloque rien.
-   */
-  const syncSheet = (inputs: PerformanceInput[]): void => {
-    const now = new Date().toISOString();
-    const fresh = inputs.map((p, i): Performance => ({ ...p, id: `seance-${String(i)}`, createdAt: now }));
-    sendToSavedSheet(() => sheetPayload(exercises, [...perfs, ...fresh]))?.then(
-      () => {
-        toast.show('Google Sheets mis à jour.', 'success');
-      },
-      (e: unknown) => {
-        console.error('[workout] Envoi Google Sheets impossible :', e);
-        toast.show(SHEETS_ERROR_MESSAGE, 'error');
-      },
-    );
-  };
-
   const abandon = async (): Promise<void> => {
     setOptionsOpen(false);
     const ok = await confirm({
@@ -272,7 +150,7 @@ function WorkoutView() {
       title: 'Retirer l’exercice ?',
       message:
         done > 0
-          ? `« ${we.name} » sort de cette séance : ${seriesWord(done)} validée${done > 1 ? 's' : ''} ne ${done > 1 ? 'seront' : 'sera'} pas enregistrée${done > 1 ? 's' : ''}.`
+          ? `« ${we.name} » sort de cette séance : ${plural(done, 'série')} validée${done > 1 ? 's' : ''} ne ${done > 1 ? 'seront' : 'sera'} pas enregistrée${done > 1 ? 's' : ''}.`
           : `« ${we.name} » sort de cette séance. Ton programme ne change pas.`,
       confirmLabel: 'Retirer',
       danger: true,
@@ -282,166 +160,59 @@ function WorkoutView() {
     setExIdx(Math.max(0, Math.min(current, total - 2)));
   };
 
-  const today = todayIso();
   const code = sessionsQuery.data
     ? sessionCode(sessionsQuery.data, state.sessionId, state.cycle)
     : null;
   const header = (
-    <header className={styles.header}>
-      <div className={styles.headerRow}>
-        <IconButton
-          icon="back"
-          label="Retour"
-          variant="surface"
-          onClick={goBack}
-        />
-        {/* Une seule ligne : anneau, puis nom de séance et « Exercice N sur M » empilés. */}
-        {total > 0 && plannedSeries > 0 && (
-          <ProgressRing
-            className={styles.headRing}
-            label={`Séries faites : ${String(doneSeries)} sur ${String(plannedSeries)}`}
-            value={doneSeries}
-            max={plannedSeries}
-          />
-        )}
-        <span className={styles.headText}>
-          <span className={styles.session}>
-            {code ? `${code} : ${state.sessionName}` : state.sessionName}
-          </span>
-          {total > 0 && (
-            <span className={styles.step}>
-              {showWarmup ? 'Échauffement' : `Exercice ${String(current + 1)} sur ${String(total)}`}
-            </span>
-          )}
-        </span>
-        <IconButton
-          icon="more"
-          label="Options de la séance"
-          onClick={() => {
-            setOptionsOpen(true);
-          }}
-        />
-        <Button
-          className={styles.finish}
-          variant="secondary"
-          loading={finishing}
-          disabled={!dataReady}
-          onClick={() => {
-            void finish();
-          }}
-        >
-          Terminer
-        </Button>
-      </div>
-    </header>
+    <WorkoutHeader
+      title={code ? `${code} : ${state.sessionName}` : state.sessionName}
+      step={total === 0 ? null : showWarmup ? 'Échauffement' : `Exercice ${String(current + 1)} sur ${String(total)}`}
+      done={doneSeries}
+      planned={plannedSeries}
+      finishing={finishing}
+      canFinish={dataReady}
+      onBack={goBack}
+      onOptions={() => {
+        setOptionsOpen(true);
+      }}
+      onFinish={() => {
+        void finish();
+      }}
+    />
   );
 
-  const moodFirstLine =
-    state.mood
-      .split('\n')
-      .find((l) => l.trim() !== '')
-      ?.trim() ?? '';
   const moodSection = (
-    <section className={styles.mood}>
-      <button
-        type="button"
-        className={styles.moodToggle}
-        aria-expanded={moodOpen}
-        onClick={() => {
-          setMoodOpen((o) => !o);
-        }}
-      >
-        <span className={styles.moodLabel}>
-          {moodFirstLine === '' ? 'Ajouter ton état général' : moodFirstLine}
-        </span>
-        <Icon name="chevron" size={16} className={cx(styles.chev, moodOpen && styles.chevOpen)} />
-      </button>
-      {moodOpen && (
-        <Field
-          as="textarea"
-          label="État général"
-          rows={3}
-          value={state.mood}
-          onChange={(e) => {
-            dispatch({ type: 'setMood', mood: e.target.value });
-          }}
-        />
-      )}
-    </section>
+    <MoodSection
+      mood={state.mood}
+      open={moodOpen}
+      onToggle={() => {
+        setMoodOpen((o) => !o);
+      }}
+      onChange={(mood) => {
+        dispatch({ type: 'setMood', mood });
+      }}
+    />
   );
 
   const warmupDone = state.warmup.filter((w) => w.done).length;
-  /** Liste à cocher de l'échauffement, groupée par bloc. */
-  const warmupList = (
-    <ul className={styles.warmupList} aria-label="Exercices d’échauffement">
-      {state.warmup.map((w, i) => (
-        <li key={i}>
-          {w.block !== '' && w.block !== state.warmup[i - 1]?.block && (
-            <span className={styles.warmupBlock}>{w.block}</span>
-          )}
-          <label className={cx(styles.warmupItem, w.done && styles.warmupItemDone)}>
-            <input
-              type="checkbox"
-              checked={w.done}
-              onChange={() => {
-                dispatch({ type: 'toggleWarmup', index: i });
-              }}
-            />
-            <span className={styles.warmupText}>
-              <span className={styles.warmupName}>{w.name}</span>
-              {w.detail !== '' && <span className={styles.muted}>{w.detail}</span>}
-            </span>
-          </label>
-        </li>
-      ))}
-    </ul>
-  );
-
   const optionsSheet = (
-    <Sheet
+    <OptionsSheet
       open={optionsOpen}
+      date={state.date}
+      exerciseName={we?.name ?? null}
       onClose={() => {
         setOptionsOpen(false);
       }}
-      title="Options de la séance"
-    >
-      <div className={styles.options}>
-        <Field
-          type="date"
-          label="Date de la séance"
-          hint="Pour saisir une séance faite un autre jour."
-          value={state.date}
-          max={today}
-          onChange={(e) => {
-            const date = e.target.value;
-            // Jamais dans le futur ; un champ vidé garde la date actuelle.
-            if (isIsoDate(date) && date <= today)
-              dispatch({ type: 'setDate', date });
-          }}
-        />
-        {we && (
-          <Button
-            variant="secondary"
-            icon="trash"
-            fullWidth
-            onClick={() => {
-              void removeExercise();
-            }}
-          >
-            {`Retirer ${we.name}`}
-          </Button>
-        )}
-        <Button
-          variant="danger"
-          fullWidth
-          onClick={() => {
-            void abandon();
-          }}
-        >
-          Abandonner la séance
-        </Button>
-      </div>
-    </Sheet>
+      onDate={(date) => {
+        dispatch({ type: 'setDate', date });
+      }}
+      onRemoveExercise={() => {
+        void removeExercise();
+      }}
+      onAbandon={() => {
+        void abandon();
+      }}
+    />
   );
   const dataBanner = dataError && (
     <div role="alert" className={styles.dataError}>
@@ -479,7 +250,14 @@ function WorkoutView() {
             ? `Fait · ${String(state.warmup.length)} exercice${state.warmup.length > 1 ? 's' : ''}`
             : `${String(warmupDone)} sur ${String(state.warmup.length)} fait${warmupDone > 1 ? 's' : ''}`}
         </p>
-        <section className={styles.warmupCard}>{warmupList}</section>
+        <section className={styles.warmupCard}>
+          <WarmupList
+            warmup={state.warmup}
+            onToggle={(index) => {
+              dispatch({ type: 'toggleWarmup', index });
+            }}
+          />
+        </section>
         {first && (
           <Button
             variant={warmupDone === state.warmup.length ? 'accent' : 'secondary'}
@@ -595,8 +373,8 @@ function WorkoutView() {
       <h1 className={styles.title}>{name}</h1>
       {we.plannedSeries > 0 && (
         <p className={styles.planned}>
-          Prévu : <strong>{seriesLabel(we.plannedSeries)}</strong>
-          {we.series.length !== we.plannedSeries && ` · ${seriesLabel(we.series.length)} aujourd’hui`}
+          Prévu : <strong>{plural(we.plannedSeries, 'série')}</strong>
+          {we.series.length !== we.plannedSeries && ` · ${plural(we.series.length, 'série')} aujourd’hui`}
         </p>
       )}
       {supersetIdx >= 0 && (
@@ -613,51 +391,16 @@ function WorkoutView() {
         </button>
       )}
 
-
-      {/* Coach + réglage dans une seule carte compacte : une ligne = une puce, liste repliée au-delà de 3. */}
-      {(coachNotes !== '' || exercise) && (
-        <div className={styles.notes}>
-          {coachNotes !== '' && (
-            <div className={styles.notesRow}>
-              <span className={cx(styles.notesTag, styles.notesTagCoach)}>Coach</span>
-              <NoteLines
-                key={`${String(current)}-${setupKey}`}
-                text={coachNotes}
-                max={3}
-                label="remarques du coach"
-                className={styles.notesText}
-              />
-            </div>
-          )}
-          {exercise && (
-            <div className={styles.notesRow}>
-              <span className={styles.notesTag}>Réglage</span>
-              {setup === '' ? (
-                <span className={cx(styles.notesText, styles.notesEmpty)}>aucun</span>
-              ) : (
-                <NoteLines
-                  key={`${String(current)}-${setupKey}`}
-                  text={setup}
-                  max={3}
-                  label="réglage"
-                  className={styles.notesText}
-                />
-              )}
-              <button
-                type="button"
-                className={styles.notesEdit}
-                disabled={!journalQuery.isSuccess}
-                aria-label={`${setup === '' ? 'Ajouter' : 'Modifier'} le réglage — ${activeVariantName}`}
-                onClick={() => {
-                  setSetupOpen(true);
-                }}
-              >
-                <Icon name={setup === '' ? 'plus' : 'edit'} size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <ExerciseNotes
+        noteKey={`${String(current)}-${setupKey}`}
+        coachNotes={coachNotes}
+        setup={exercise ? setup : null}
+        variantName={activeVariantName}
+        canEdit={journalQuery.isSuccess}
+        onEditSetup={() => {
+          setSetupOpen(true);
+        }}
+      />
 
       {exercise ? (
         <>
@@ -814,13 +557,7 @@ function WorkoutView() {
             // (charge déjà saisie jamais touchée), appliquées après 300 ms de calme.
             const variant = variants.find((v) => isSameVariant(v, serie.variantKey));
             const target = variant ? targetForReps(perfs, we.exerciseId, variant, value) : null;
-            const { variantKey } = serie;
-            const [ex, idx] = [current, serieIdx];
-            cancelFill();
-            fillTimer.current = window.setTimeout(() => {
-              fillTimer.current = null;
-              dispatch({ type: 'fillFromRecord', ex, serie: idx, reps: value, variantKey, target });
-            }, REPS_FILL_DELAY_MS);
+            scheduleFill({ ex: current, serie: serieIdx, reps: value, variantKey: serie.variantKey, target });
           }}
           onRpe={(value) => {
             dispatch({ type: 'setField', ex: current, serie: serieIdx, field: 'rpe', value });
@@ -838,7 +575,7 @@ function WorkoutView() {
             });
             if (partner !== null) setExIdx(partner);
           }}
-          stopLabel={doneCount > 0 ? `Arrêter à ${seriesWord(doneCount)}` : null}
+          stopLabel={doneCount > 0 ? `Arrêter à ${plural(doneCount, 'série')}` : null}
           onStop={() => {
             void stopExercise();
           }}
@@ -846,7 +583,7 @@ function WorkoutView() {
       ) : (
         <div className={styles.doneBox}>
           <p className={styles.doneText}>
-            <Icon name="check" size={18} /> Exercice terminé · {seriesWord(doneCount)}
+            <Icon name="check" size={18} /> Exercice terminé · {plural(doneCount, 'série')}
           </p>
           <Button
             id={addSerieId}
@@ -947,346 +684,4 @@ function WorkoutView() {
       {optionsSheet}
     </div>
   );
-}
-
-interface WarmupSetsProps {
-  we: WorkoutExercise;
-  onChange: (index: number, field: 'reps' | 'kg', value: string) => void;
-  onRemove: (index: number) => void;
-}
-
-/** Séries de chauffe : atténuées, jamais validées ni classées (hors performances et PR). */
-function WarmupSets({ we, onChange, onRemove }: WarmupSetsProps) {
-  const step = (index: number, field: 'reps' | 'kg', dir: 1 | -1): void => {
-    const w = we.warmupSets[index];
-    if (!w) return;
-    const next = field === 'reps' ? stepReps(w.reps, dir) : stepWeight(w.kg, dir);
-    if (next !== null && next !== w[field]) onChange(index, field, next);
-  };
-  return (
-    <div className={styles.warmupSets}>
-      {we.warmupSets.length > 0 && (
-        <ul className={styles.warmupSetList} aria-label={`Séries de chauffe — ${we.name}`}>
-          {we.warmupSets.map((w, i) => (
-            <li key={i} className={styles.warmupSet}>
-              <span className={styles.warmupSetN}>Chauffe</span>
-              <IconButton
-                icon="trash"
-                label={`Supprimer la série de chauffe ${String(i + 1)}`}
-                onClick={() => {
-                  onRemove(i);
-                }}
-              />
-              <div className={styles.warmupFields}>
-                <span className={styles.warmupGroup}>
-                  <StepButton
-                    dir="minus"
-                    label="Retirer une rep (chauffe)"
-                    onClick={() => {
-                      step(i, 'reps', -1);
-                    }}
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Reps"
-                    aria-label={`Reps de la série de chauffe ${String(i + 1)}`}
-                    value={w.reps}
-                    className={styles.warmupInput}
-                    onChange={(e) => {
-                      onChange(i, 'reps', e.target.value);
-                    }}
-                  />
-                  <StepButton
-                    dir="plus"
-                    label="Ajouter une rep (chauffe)"
-                    onClick={() => {
-                      step(i, 'reps', 1);
-                    }}
-                  />
-                </span>
-                <span aria-hidden="true">×</span>
-                <span className={styles.warmupGroup}>
-                  <StepButton
-                    dir="minus"
-                    label="Retirer 0,5 kg (chauffe)"
-                    onClick={() => {
-                      step(i, 'kg', -1);
-                    }}
-                  />
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="kg"
-                    aria-label={`Poids de la série de chauffe ${String(i + 1)}`}
-                    value={w.kg}
-                    className={styles.warmupInput}
-                    onChange={(e) => {
-                      onChange(i, 'kg', e.target.value);
-                    }}
-                  />
-                  <StepButton
-                    dir="plus"
-                    label="Ajouter 0,5 kg (chauffe)"
-                    onClick={() => {
-                      step(i, 'kg', 1);
-                    }}
-                  />
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-interface DoneSeriesProps {
-  we: WorkoutExercise;
-  prs: (ReportPrKind | null)[];
-  variants: Variant[];
-  /** Rouvre la série (déverrouillage) pour la corriger. */
-  onEdit: (serie: number) => void;
-}
-
-/** Séries validées de l'exercice, chacune déverrouillable pour correction. */
-function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
-  const done = we.series.map((s, i) => ({ s, i })).filter(({ s }) => s.validated);
-  if (done.length === 0) return null;
-  const multi = variants.length > 1;
-  return (
-    <ul className={styles.done} aria-label="Séries faites">
-      {done.map(({ s, i }) => {
-        const v = variants.find((x) => isSameVariant(x, s.variantKey));
-        return (
-          <li key={i} className={styles.doneRow}>
-            <span className={styles.doneN}>S{i + 1}</span>
-            <span className={styles.doneValue}>
-              {s.reps} × {formatWeight(s.kg)}{' '}
-              <span className={styles.doneMeta}>
-                kg · RPE {formatDecimal(s.rpe)}
-                {multi && ` · ${variantLabel(v?.name ?? s.variantKey)}`}
-              </span>
-            </span>
-            <span className={styles.doneActions}>
-              {prs[i] && <Badge tone="pr">{PR_BADGE[prs[i]]}</Badge>}
-              <button
-                type="button"
-                className={styles.editBtn}
-                aria-label={`Modifier la série ${String(i + 1)}`}
-                onClick={() => {
-                  onEdit(i);
-                }}
-              >
-                Modifier
-              </button>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** Bouton − / + d'un champ numérique (cible tactile de 44 px). */
-function StepButton({
-  dir,
-  label,
-  onClick,
-}: {
-  dir: 'minus' | 'plus';
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button type="button" className={styles.stepBtn} aria-label={label} onClick={onClick}>
-      <span aria-hidden="true">{dir === 'minus' ? '−' : '+'}</span>
-    </button>
-  );
-}
-
-interface SerieFormProps {
-  serie: SerieEntry;
-  n: number;
-  /** « Mes records » indisponible tant que l'exercice (et ses variantes) n'est pas connu. */
-  recordsAvailable: boolean;
-  onOpenRecords: () => void;
-  /** Supprime cette série à faire ; `null` si c'est la dernière de l'exercice. */
-  onRemove: (() => void) | null;
-  onChange: (field: 'reps' | 'kg', value: string) => void;
-  onRpe: (value: number) => void;
-  onValidate: () => void;
-  stopLabel: string | null;
-  onStop: () => void;
-}
-
-function targetText(serie: SerieEntry): string {
-  const { target } = serie;
-  if (!target) return 'Pas encore de cible · ouvre « Mes records »';
-  if (target.weight === null) return `Cible : prise de données à ${String(target.reps)} reps`;
-  return `Cible : battre ${String(target.reps)} × ${formatWeight(target.weight)} kg`;
-}
-
-/** Saisie de la série en cours : cible, reps, charge, RPE et validation. */
-function SerieForm({
-  serie,
-  n,
-  recordsAvailable,
-  onOpenRecords,
-  onRemove,
-  onChange,
-  onRpe,
-  onValidate,
-  stopLabel,
-  onStop,
-}: SerieFormProps) {
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const repsId = useId();
-  const kgId = useId();
-  /** Même chemin que la saisie au clavier (la cible suit les reps). */
-  const step = (field: 'reps' | 'kg', dir: 1 | -1): void => {
-    const next = field === 'reps' ? stepReps(serie.reps, dir) : stepWeight(serie.kg, dir);
-    if (next !== null && next !== serie[field]) onChange(field, next);
-  };
-  return (
-    <section className={styles.form} aria-labelledby="serie-title">
-      <div className={styles.serieHead}>
-        <h2 id="serie-title" ref={titleRef} tabIndex={-1} className={styles.serieTitle}>
-          Série {n}
-        </h2>
-        <span className={styles.serieActions}>
-          {onRemove && (
-            <IconButton icon="trash" label={`Supprimer la série ${String(n)}`} onClick={onRemove} />
-          )}
-          <button
-            type="button"
-            className={styles.recordsBtn}
-            onClick={onOpenRecords}
-            disabled={!recordsAvailable}
-          >
-            <Icon name="table" size={16} />
-            Mes records
-          </button>
-        </span>
-      </div>
-
-      <p className={cx(styles.target, serie.target && styles.targetOn)}>
-        <span className={styles.dot} aria-hidden="true" />
-        {targetText(serie)}
-      </p>
-
-      <div className={styles.inputs}>
-        <div className={styles.inputBox}>
-          <label className={styles.inputLabel} htmlFor={repsId}>
-            Reps
-          </label>
-          <div className={styles.stepRow}>
-            <StepButton
-              dir="minus"
-              label="Retirer une rep"
-              onClick={() => {
-                step('reps', -1);
-              }}
-            />
-            <input
-              id={repsId}
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
-              value={serie.reps}
-              onChange={(e) => {
-                onChange('reps', e.target.value);
-              }}
-              className={styles.input}
-            />
-            <StepButton
-              dir="plus"
-              label="Ajouter une rep"
-              onClick={() => {
-                step('reps', 1);
-              }}
-            />
-          </div>
-        </div>
-        <div className={styles.inputBox}>
-          <label className={styles.inputLabel} htmlFor={kgId}>
-            Poids (kg)
-          </label>
-          <div className={styles.stepRow}>
-            <StepButton
-              dir="minus"
-              label="Retirer 0,5 kg"
-              onClick={() => {
-                step('kg', -1);
-              }}
-            />
-            <input
-              id={kgId}
-              type="text"
-              inputMode="decimal"
-              placeholder="0"
-              value={serie.kg}
-              onChange={(e) => {
-                onChange('kg', e.target.value);
-              }}
-              className={styles.input}
-            />
-            <StepButton
-              dir="plus"
-              label="Ajouter 0,5 kg"
-              onClick={() => {
-                step('kg', 1);
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <span className={styles.inputLabel} id="rpe-label">
-        RPE
-      </span>
-      <div role="radiogroup" aria-labelledby="rpe-label" className={styles.rpes}>
-        {RPES.map((r) => (
-          <Pill
-            key={r}
-            selected={serie.rpe === r}
-            onSelect={() => {
-              onRpe(r);
-            }}
-          >
-            {r}
-          </Pill>
-        ))}
-      </div>
-
-      <div className={styles.spacer} />
-
-      <div className={styles.validateBar}>
-        <Button
-          variant="accent"
-          icon="check"
-          fullWidth
-          disabled={!canValidate(serie)}
-          onClick={() => {
-            onValidate();
-            // Pas de focus sur un champ (le clavier s'ouvrirait à chaque série) : on reste sur le titre.
-            titleRef.current?.focus({ preventScroll: true });
-          }}
-        >
-          Valider la série
-        </Button>
-      </div>
-      {stopLabel && (
-        <button type="button" className={styles.stop} onClick={onStop}>
-          {stopLabel}
-        </button>
-      )}
-    </section>
-  );
-}
-
-/** « 1 série », « 3 séries ». */
-function seriesLabel(n: number): string {
-  return `${String(n)} série${n > 1 ? 's' : ''}`;
 }

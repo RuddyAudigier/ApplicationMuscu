@@ -1,46 +1,27 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { cycleStatus, defaultCycleState } from '@/domain/cycles';
 import { firstName } from '@/domain/coach';
 import { longDate, todayIso } from '@/domain/dates';
-import type { CycleId, CycleState, Exercise, Performance, Session, WeekPlan } from '@/domain/model';
+import type { CycleId } from '@/domain/model';
 import { normalizeVariantName } from '@/domain/names';
 import { formatWeight } from '@/domain/numbers';
 import { latestPrs } from '@/domain/records';
 import { plural } from '@/domain/text';
 import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
-import { supersetsForSession, warmupsForSession } from '@/domain/journal';
-import { startWorkout, type WorkoutState } from '@/domain/workout';
-import { hasSchedule } from '@/domain/planning';
 import { useSession } from '@/features/auth';
 import { NutritionHomeCard } from '@/features/nutrition';
 import { SleepHomeCard } from '@/features/sleep';
-import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useTracking, useWeekPlan, retryFailed } from '@/data/queries';
-import {
-  isJournalSettled,
-  loadActiveWorkout,
-  loadLastReport,
-  saveActiveWorkout,
-  saveLastReport,
-  usePendingReportSync,
-} from '@/features/workout';
-import { buttonClasses, cx, ErrorNotice, Icon, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
-import { nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
+import { useCycleState, useExercises, usePerformances, useSessions, useTracking, useWeekPlan, retryFailed } from '@/data/queries';
+import { useStartWorkout, loadActiveWorkout, loadLastReport } from '@/features/workout';
+import { cx, ErrorNotice, Icon, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
+import { PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
 import { CoachInviteCard, CoachUpdatesCards } from './CoachHomeCard';
+import { ActiveCard, SessionCard, type Query } from './SessionCard';
 import { HomeStats } from './HomeStats';
 import { GettingStarted } from './GettingStarted';
 import { MonthCalendar } from './MonthCalendar';
-import { ScheduledSessions } from './ScheduledSessions';
-
-/** Vue minimale d'une requête (données dérivées possibles, ex. cycle courant). */
-interface Query<T> {
-  data: T | undefined;
-  isPending: boolean;
-  isError: boolean;
-  isSuccess: boolean;
-  refetch: () => Promise<unknown>;
-}
 
 /** Frise des semaines par cycle, avec le remplissage de la semaine en cours. */
 function Timeline({ segments }: { segments: WeekSegment[] }) {
@@ -70,174 +51,21 @@ function Timeline({ segments }: { segments: WeekSegment[] }) {
   );
 }
 
-/** Carte « Reprendre » de la séance en cours. */
-function ActiveCard({ active }: { active: WorkoutState }) {
-  const done = active.exercises.reduce((n, e) => n + e.series.filter((s) => s.validated).length, 0);
-  return (
-    // Nom accessible = texte visible (WCAG 2.5.3) ; les espaces explicites séparent les mots.
-    <Link to="/workout" className={styles.dayCard}>
-      <span className="visually-hidden">Reprendre </span>
-      <div className={styles.dayHead}>
-        <div className={styles.dayTitles}>
-          <span className={styles.dayKicker}>Séance en cours{active.cycle ? ` · Cycle ${active.cycle}` : ''}</span>{' '}
-          <span className={styles.dayName}>{active.sessionName}</span>
-        </div>
-        <span className={styles.play}><Icon name="play" size={20} /></span>
-      </div>{' '}
-      <div className={styles.dayStats}>
-        <span className={styles.dayNumber}>{done}</span>{' '}
-        <span className={styles.dayText}>
-          {done > 1 ? 'séries validées' : 'série validée'}
-          <br />
-          Reprendre
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-/** Carte de la séance du jour selon la semaine type (ou la suivante du cycle), avec son démarrage. */
-function SessionCard({
-  cycle,
-  cycleState,
-  plan,
-  sessionsQuery,
-  perfsQuery,
-  exercisesQuery,
-  today,
-  onStart,
-}: {
-  cycle: Query<CycleId>;
-  cycleState: CycleState | null;
-  /** Semaine type : `undefined` tant qu'elle charge (ou en erreur → mode sans planning). */
-  plan: WeekPlan | null | undefined;
-  sessionsQuery: Query<Session[]>;
-  perfsQuery: Query<Performance[]>;
-  exercisesQuery: Query<Exercise[]>;
-  today: string;
-  onStart: (s: Session, exercises: Exercise[]) => void;
-}) {
-  if (sessionsQuery.isError) {
-    return (
-      <ErrorNotice message="Impossible de charger les séances. Vérifie ta connexion puis réessaie." onRetry={retryFailed(sessionsQuery)} />
-    );
-  }
-  if (sessionsQuery.data?.length === 0) {
-    return (
-      <div className={styles.empty}>
-        <h2 className={styles.emptyTitle}>Aucune séance</h2>
-        <p className={styles.emptyText}>Crée les séances de tes cycles A et B pour commencer.</p>
-        <Link to="/program" className={buttonClasses('accent')}>Créer mon programme</Link>
-      </div>
-    );
-  }
-  if (perfsQuery.isError || cycle.isError) {
-    return (
-      <ErrorNotice
-        message="Impossible de déterminer la séance du jour : historique ou cycle indisponible."
-        onRetry={retryFailed(perfsQuery, cycle)}
-      />
-    );
-  }
-  if (sessionsQuery.data === undefined || perfsQuery.data === undefined || cycle.data === undefined || plan === undefined) {
-    return (
-      <div className={styles.skeletonCard} aria-busy="true">
-        <span className="visually-hidden">Chargement de la séance du jour…</span>
-        <Skeleton height={132} />
-      </div>
-    );
-  }
-
-  if (hasSchedule(plan) && cycleState) {
-    return (
-      <ScheduledSessions
-        plan={plan}
-        sessions={sessionsQuery.data}
-        cycleState={cycleState}
-        perfs={perfsQuery.data}
-        exercises={exercisesQuery.isSuccess ? (exercisesQuery.data ?? null) : null}
-        today={today}
-        onStart={onStart}
-      />
-    );
-  }
-
-  const day = nextPlannedSession(sessionsQuery.data, cycle.data, perfsQuery.data, today);
-  if (day.kind !== 'next') {
-    return (
-      <div className={styles.empty}>
-        <h2 className={styles.emptyTitle}>
-          {day.kind === 'all-done' ? 'Semaine bouclée' : `Aucune séance dans le cycle ${day.cycle}`}
-        </h2>
-        <p className={styles.emptyText}>
-          {day.kind === 'all-done'
-            ? `Toutes les séances du cycle ${day.cycle} sont faites cette semaine.`
-            : `Ajoute une séance au cycle ${day.cycle} dans ton programme.`}
-        </p>
-        <Link to="/program" className={buttonClasses('accent')}>Voir le programme</Link>
-      </div>
-    );
-  }
-
-  const { session, code } = day;
-  const series = session.exercises.reduce((n, e) => n + e.series, 0);
-  // Jamais de démarrage sur une liste d'exercices de repli : il faut les vraies variantes.
-  const exercises = exercisesQuery.isSuccess ? (exercisesQuery.data ?? null) : null;
-  return (
-    <>
-      <button
-        type="button"
-        className={styles.dayCard}
-        onClick={() => {
-          if (exercises) onStart(session, exercises);
-        }}
-        disabled={exercises === null}
-      >
-        {/* Nom accessible = texte visible (WCAG 2.5.3) ; les espaces explicites séparent les mots. */}
-        <span className="visually-hidden">Démarrer </span>
-        <div className={styles.dayHead}>
-          <div className={styles.dayTitles}>
-            <span className={styles.dayKicker}>Séance du jour · {code}</span>{' '}
-            <span className={styles.dayName}>{session.name}</span>
-          </div>
-          <span className={styles.play}><Icon name="play" size={20} /></span>
-        </div>{' '}
-        <div className={styles.dayStats}>
-          <span className={styles.dayNumber}>{series}</span>{' '}
-          <span className={styles.dayText}>
-            {series > 1 ? 'séries prévues' : 'série prévue'}
-            <br />
-            sur {plural(session.exercises.length, 'exercice', 'exercices')}
-          </span>
-        </div>
-      </button>
-      {exercisesQuery.isError && (
-        <ErrorNotice
-          message="Impossible de charger les exercices : la séance ne peut pas démarrer."
-          onRetry={retryFailed(exercisesQuery)}
-        />
-      )}
-    </>
-  );
-}
-
 /** Accueil : séance du jour ou en cours, sommeil, dernier compte rendu, calendrier et cycle. */
 export function HomeScreen() {
-  const navigate = useNavigate();
   const today = todayIso();
   const cycleQuery = useCycleState();
   const sessionsQuery = useSessions();
   const exercisesQuery = useExercises();
   const perfsQuery = usePerformances();
   const planQuery = useWeekPlan();
-  const journalQuery = useJournal();
   const tracking = useTracking();
   const { user } = useSession();
   // Lus une seule fois par affichage de l'écran.
   const [active] = useState(loadActiveWorkout);
   const [lastReport] = useState(loadLastReport);
-  // Séance terminée hors ligne : rejoint le journal dès qu'il est lisible (silencieux).
-  const pushPendingReport = usePendingReportSync(true);
+  // Rattrape aussi une séance terminée hors ligne dès que le journal est lisible (silencieux).
+  const { ready, start } = useStartWorkout(true);
 
   // Défaut seulement si la requête a réussi sans état enregistré ; jamais en cas d'erreur (D8).
   const state = cycleQuery.isSuccess ? (cycleQuery.data ?? defaultCycleState(today)) : null;
@@ -245,17 +73,6 @@ export function HomeScreen() {
   const segments = state && status ? weekSegments(state, today) : [];
   const cycle: Query<CycleId> = { ...cycleQuery, data: status?.current };
   const prs = useMemo(() => (perfsQuery.data ? latestPrs(perfsQuery.data, 3, { dataCapture: true }) : []), [perfsQuery.data]);
-
-  // Démarrage direct, avec le nombre de séries prévu dans le programme.
-  const start = (session: Session, exercises: Exercise[]): void => {
-    saveActiveWorkout(
-      startWorkout(session, exercises, new Date(), warmupsForSession(journalQuery.data, session.id), supersetsForSession(journalQuery.data, session.id)),
-    );
-    // Le dernier compte rendu reste visible jusqu'à la séance suivante : on le rattrape d'abord.
-    pushPendingReport();
-    saveLastReport(null);
-    void navigate('/workout');
-  };
 
   return (
     <div className={styles.screen}>
@@ -288,7 +105,7 @@ export function HomeScreen() {
           sessionsQuery={sessionsQuery}
           perfsQuery={perfsQuery}
           // Démarrage seulement journal fixé : sinon les échauffements seraient perdus en silence.
-          exercisesQuery={{ ...exercisesQuery, isSuccess: exercisesQuery.isSuccess && isJournalSettled(journalQuery) }}
+          exercisesQuery={{ ...exercisesQuery, isSuccess: exercisesQuery.isSuccess && ready }}
           today={today}
           onStart={start}
         />

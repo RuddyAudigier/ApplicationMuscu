@@ -6,14 +6,7 @@ import { todayIso } from '@/domain/dates';
 import type { CycleId, Session } from '@/domain/model';
 import { supersetsForSession, warmupsForSession } from '@/domain/journal';
 import { partnerOf } from '@/domain/supersets';
-import { startWorkout } from '@/domain/workout';
-import {
-  isJournalSettled,
-  loadActiveWorkout,
-  saveActiveWorkout,
-  saveLastReport,
-  usePendingReportSync,
-} from '@/features/workout';
+import { useStartWorkout, loadActiveWorkout } from '@/features/workout';
 import { Button, ConfirmDialog, cx, EmptyState, ErrorNotice, IconButton, PageHeader, SectionTitle, Skeleton } from '@/ui';
 import {
   lastDoneLabel,
@@ -67,19 +60,13 @@ function OwnProgram() {
   const unassigned = sessionsOfCycle(sessions, null);
   const active = loadActiveWorkout();
 
+  const { ready, start } = useStartWorkout();
   /** Démarrage seulement avec la bibliothèque chargée (variantes par défaut correctes). */
-  const canStart = exercisesQuery.isSuccess && isJournalSettled(journalQuery);
-  const pushPendingReport = usePendingReportSync();
+  const canStart = exercisesQuery.isSuccess && ready;
 
   const launch = (session: Session) => {
     if (!exercisesQuery.isSuccess || !canStart) return;
-    saveActiveWorkout(
-      startWorkout(session, exercisesQuery.data, new Date(), warmupsForSession(journalQuery.data, session.id), supersetsForSession(journalQuery.data, session.id)),
-    );
-    // Le dernier compte rendu reste visible jusqu'au démarrage de la séance suivante : on le rattrape d'abord.
-    pushPendingReport();
-    saveLastReport(null);
-    void navigate('/workout');
+    start(session, exercisesQuery.data);
   };
 
   const onStart = (session: Session) => {
