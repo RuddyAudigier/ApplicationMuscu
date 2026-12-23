@@ -1,5 +1,6 @@
 import { isIsoDate, todayIso } from '@/domain/dates';
 import { Button, Field, Sheet } from '@/ui';
+import { RestPanel } from './RestPanel';
 import styles from './WorkoutScreen.module.css';
 
 interface OptionsSheetProps {
@@ -13,7 +14,7 @@ interface OptionsSheetProps {
   onAbandon: () => void;
 }
 
-/** Options de la séance : date, retrait de l'exercice affiché, abandon. */
+/** Options de la séance : date, durée de repos, retrait de l'exercice affiché, abandon. */
 export function OptionsSheet({ open, date, exerciseName, onClose, onDate, onRemoveExercise, onAbandon }: OptionsSheetProps) {
   const today = todayIso();
   return (
@@ -31,6 +32,7 @@ export function OptionsSheet({ open, date, exerciseName, onClose, onDate, onRemo
             if (isIsoDate(next) && next <= today) onDate(next);
           }}
         />
+        <RestPanel />
         {exerciseName !== null && (
           <Button variant="secondary" icon="trash" fullWidth onClick={onRemoveExercise}>
             {`Retirer ${exerciseName}`}

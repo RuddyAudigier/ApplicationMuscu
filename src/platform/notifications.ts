@@ -13,6 +13,9 @@ export interface ReminderPrefs {
 
 export const REMINDER_PREFS_EVENT = 'mymuscle:reminder-prefs';
 
+/** Notification « Repos terminé » (voir `restAlert.ts`) : hors des rappels de séance. */
+export const REST_NOTIFICATION_ID = 1;
+
 const PREFS_KEY = 'reminder_prefs_v1';
 const DEFAULT_TIME = '08:00';
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -133,7 +136,8 @@ async function exactAlarmsAllowed(): Promise<boolean> {
 
 /** Remplace les rappels programmés par `reminders` à l'heure `time` et nettoie le tiroir. */
 async function doSync(reminders: Reminder[], time: string, stillValid: number[]): Promise<void> {
-  const { notifications } = await LocalNotifications.getPending();
+  const pending = await LocalNotifications.getPending();
+  const notifications = pending.notifications.filter((n) => n.id !== REST_NOTIFICATION_ID);
   if (notifications.length > 0) await LocalNotifications.cancel({ notifications });
 
   const permission = await LocalNotifications.checkPermissions();
@@ -161,7 +165,8 @@ async function doSync(reminders: Reminder[], time: string, stillValid: number[])
       title: r.title,
       body: r.body,
       largeBody: r.largeBody,
-      schedule: { at: fireDate(r.date, time), allowWhileIdle: true, isExactNotification: exact },
+      schedule: { at: fireDate(r.date, time), allowWhileIdle: true },
+      isExactNotification: exact,
       smallIcon: SMALL_ICON,
       iconColor: ICON_COLOR,
       group: GROUP,
@@ -179,8 +184,9 @@ export function useReminderTap(open: () => void): void {
   }, [open]);
   useEffect(() => {
     if (!isNative()) return;
-    const handle = LocalNotifications.addListener('localNotificationActionPerformed', () => {
-      ref.current();
+    const handle = LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+      // « Repos terminé » : l'app rouvre simplement la séance.
+      if (notification.id !== REST_NOTIFICATION_ID) ref.current();
     });
     return () => {
       void handle.then((h) => h.remove());

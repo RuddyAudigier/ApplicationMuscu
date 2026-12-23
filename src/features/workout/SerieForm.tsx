@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { formatWeight, stepReps, stepWeight } from '@/domain/numbers';
 import { canValidate, type SerieEntry } from '@/domain/workout';
 import { Button, cx, Icon, IconButton, Pill } from '@/ui';
@@ -13,6 +13,8 @@ interface SerieFormProps {
   /** « Mes records » indisponible tant que l'exercice (et ses variantes) n'est pas connu. */
   recordsAvailable: boolean;
   onOpenRecords: () => void;
+  /** Séries de la dernière fois, sous la cible. */
+  lastTime?: ReactNode;
   /** Supprime cette série à faire ; `null` si c'est la dernière de l'exercice. */
   onRemove: (() => void) | null;
   onChange: (field: 'reps' | 'kg', value: string) => void;
@@ -35,6 +37,7 @@ export function SerieForm({
   n,
   recordsAvailable,
   onOpenRecords,
+  lastTime,
   onRemove,
   onChange,
   onRpe,
@@ -76,6 +79,7 @@ export function SerieForm({
         <span className={styles.dot} aria-hidden="true" />
         {targetText(serie)}
       </p>
+      {lastTime}
 
       <div className={styles.inputs}>
         <div className={styles.inputBox}>

@@ -23,13 +23,13 @@ const p = (reps: number, weight: number): Performance => perf({ reps, weight });
 const tng: Variant = { id: null, exerciseId: 'bench', name: 'Touch and Go', isDefault: true };
 
 describe('bestByReps', () => {
-  it('returns 30 slots, max weight per reps, tie → most recent date', () => {
+  it('returns at least 30 slots, max weight per reps, tie → most recent date', () => {
     const a = perf({ reps: 5, weight: 100, performanceDate: '2026-03-01' });
     const b = perf({ reps: 5, weight: 100, performanceDate: '2026-03-03' });
     const c = perf({ reps: 5, weight: 100, performanceDate: '2026-03-02' });
     const d = perf({ reps: 5, weight: 90, performanceDate: '2026-03-09' });
     const e = perf({ reps: 30, weight: 20 });
-    const cells = bestByReps([a, b, c, d, e, perf({ reps: 0 }), perf({ reps: 31 })], tng);
+    const cells = bestByReps([a, b, c, d, e, perf({ reps: 0 }), perf({ reps: 1000 })], tng);
     expect(cells).toHaveLength(30);
     expect(cells[4]).toBe(b);
     expect(cells[29]).toBe(e);

@@ -196,7 +196,7 @@ export function sessionsOn(date: IsoDate, perfs: Performance[], logs: SessionLog
 /**
  * Compte rendu d'une séance passée, reconstitué : séries = performances du jour pour cette séance
  * (classées contre l'historique antérieur), énergie / ressenti / chauffe / état général = journal.
- * `null` si rien n'est retrouvé. Durée : de la première à la dernière série enregistrée.
+ * `null` si rien n'est retrouvé. Durée : celle du journal, sinon de la première à la dernière série enregistrée.
  */
 export function reportFromHistory(
   session: PastSession, perfs: Performance[], exercises: Exercise[], logs: SessionLog[], setups: Setups = {},
@@ -258,7 +258,8 @@ export function reportFromHistory(
   };
   const history = perfs.filter((p) => !mine(p));
   const report = buildReport(state, history, exercises, new Date(last), setups);
-  return { ...report, logId: log?.id ?? null };
+  // Séries envoyées d'un bloc : leurs horodatages ne disent rien de la durée, celle du journal prime.
+  return { ...report, logId: log?.id ?? null, durationMin: log?.durationMin ?? report.durationMin };
 }
 
 /**

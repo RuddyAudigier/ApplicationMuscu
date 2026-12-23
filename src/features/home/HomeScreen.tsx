@@ -174,6 +174,14 @@ export function HomeScreen() {
         </Link>
       )}
 
+      <Link to="/journal" className={styles.report}>
+        <span className={styles.reportTitles}>
+          <span className={styles.reportKicker}>Toutes tes séances</span>
+          <span className={styles.reportName}>Journal</span>
+        </span>
+        <span className={styles.reportMeta}><Icon name="chevron" size={18} /></span>
+      </Link>
+
       {state && perfsQuery.data && <MonthCalendar perfs={perfsQuery.data} cycleState={state} today={today} />}
 
       <section className={styles.prs} aria-labelledby="home-prs">

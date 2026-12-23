@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Exercise, Performance, Session, Variant } from '@/domain/model';
 import {
-  type SerieEntry, type WorkoutState, canValidate, parseWorkoutState, recordsTable, startWorkout, toPerformanceInputs, workoutReducer,
+  type SerieEntry, type WorkoutState, canValidate, parseWorkoutState, recordsTable, startWorkout, targetForReps, toPerformanceInputs, workoutReducer,
 } from '@/domain/workout';
 
 const tng: Variant = { id: 'v-tng', exerciseId: 'bench', name: 'Touch and Go', isDefault: true };
@@ -251,6 +251,14 @@ describe('recordsTable', () => {
     expect(rows[3]).toEqual({ reps: 4, weight: null, rpe: null, date: null });
     expect(rows[9]).toEqual({ reps: 10, weight: null, rpe: 8, date: '2026-11-06' });
     expect(recordsTable(perfs, 'bench', pause)[2]).toEqual({ reps: 3, weight: 120, rpe: 8, date: '2026-11-05' });
+  });
+
+  it('au-delà de 30 reps : seulement les records existants, qui dominent aussi les lignes du dessous', () => {
+    const perfs = [perf(20, 40, '2026-11-01'), perf(42, 40, '2026-11-02'), perf(35, 30, '2026-11-02'), perf(50, 20, '2026-11-03')];
+    const rows = recordsTable(perfs, 'bench', tng);
+    expect(rows.slice(30).map((r) => [r.reps, r.weight])).toEqual([[42, 40], [50, 20]]);
+    expect(rows[19]?.date).toBeNull();
+    expect(targetForReps(perfs, 'bench', tng, '42')?.weight).toBe(40);
   });
 });
 

@@ -321,6 +321,30 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(screen.getByRole('heading', { name: 'Série 4' })).toBeInTheDocument();
   });
 
+  it('dernière fois affichée et repos lancé à la validation, ajustable puis passé', async () => {
+    const user = userEvent.setup();
+    const backend = makeBackend();
+    const state = await seedWorkout(backend);
+    const we = state.exercises[0];
+    if (!we) throw new Error('seed');
+    const bench = (await backend.exercises.list()).find((e) => e.id === we.exerciseId);
+    await backend.performances.add([1, 2].map((n) => ({
+      exerciseId: we.exerciseId, exerciseName: we.name, sessionName: 'Avant', reps: 9 - n, weight: 80, rpe: 8,
+      variantId: bench?.variants[0]?.id ?? null, variantName: bench?.variants[0]?.name ?? '', serieNumber: n, performanceDate: todayIso(),
+    })));
+    renderWorkout(backend);
+    await ready();
+    const last = within(await screen.findByRole('region', { name: 'La dernière fois' }));
+    expect(last.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['S1 8 × 80 · RPE 8', 'S2 7 × 80']);
+    expect(screen.queryByRole('region', { name: 'Repos' })).not.toBeInTheDocument();
+    await doSerie(user, '8', '82.5');
+    const rest = within(screen.getByRole('region', { name: 'Repos' }));
+    await user.click(rest.getByRole('button', { name: 'Ajouter 15 secondes' }));
+    expect(rest.getByRole('timer').textContent).toMatch(/^2:1\d$/);
+    await user.click(rest.getByRole('button', { name: 'Passer' }));
+    expect(screen.queryByRole('region', { name: 'Repos' })).not.toBeInTheDocument();
+  });
+
   it('« Arrêter à N séries » termine l’exercice et passe au suivant', async () => {
     const user = userEvent.setup();
     const backend = makeBackend();

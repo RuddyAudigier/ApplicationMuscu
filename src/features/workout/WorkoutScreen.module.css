@@ -861,3 +861,66 @@
   border-color: var(--color-text-muted);
   color: var(--color-text);
 }
+
+/* La dernière fois : séries de la séance précédente, celle du même rang en avant */
+.last {
+  margin-top: 10px;
+}
+
+.lastTitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.lastSets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lastSet {
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  color: var(--color-text-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.lastSetOn {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.lastN {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+
+/* Durée de repos */
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.restLabel {
+  font-size: var(--text-sm);
+}
+
+.restChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.restHint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}

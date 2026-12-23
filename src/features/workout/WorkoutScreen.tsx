@@ -8,8 +8,11 @@ import { useExercises, useJournal, usePerformances, useSessions, retryFailed } f
 import { Button, cx, Field, Icon, Pill, Skeleton, useConfirm, useSwipe, useToast, useGoBack } from '@/ui';
 import { DoneSeries } from './DoneSeries';
 import { ExerciseNotes } from './ExerciseNotes';
+import { LastTime } from './LastTime';
 import { MoodSection } from './MoodSection';
 import { OptionsSheet } from './OptionsSheet';
+import { RestBar } from './RestBar';
+import { useRestTimer } from './restTimer';
 import { SerieForm } from './SerieForm';
 import { WarmupList } from './WarmupList';
 import { WarmupSets } from './WarmupSets';
@@ -95,6 +98,9 @@ function WorkoutView() {
   const addSerieId = useId();
   const focusAfterLast = useRef(false);
   const { scheduleFill, cancelFill } = useRepsFill();
+  const restTimer = useRestTimer();
+  /** Série rouverte pour correction : la revalider ne relance pas le repos. */
+  const correcting = useRef(false);
   useEffect(() => {
     if (!focusAfterLast.current) return;
     focusAfterLast.current = false;
@@ -213,6 +219,9 @@ function WorkoutView() {
         void abandon();
       }}
     />
+  );
+  const restBar = restTimer.rest && (
+    <RestBar rest={restTimer.rest} onAdjust={restTimer.adjust} onStop={restTimer.stop} />
   );
   const dataBanner = dataError && (
     <div role="alert" className={styles.dataError}>
@@ -368,6 +377,7 @@ function WorkoutView() {
   return (
     <div className={styles.screen}>
       {header}
+      {restBar}
       {dataBanner}
 
       <h1 className={styles.title}>{name}</h1>
@@ -531,6 +541,7 @@ function WorkoutView() {
         prs={prs}
         variants={variants}
         onEdit={(i) => {
+          correcting.current = true;
           dispatch({ type: 'unlock', ex: current, serie: i });
         }}
       />
@@ -543,6 +554,16 @@ function WorkoutView() {
           onOpenRecords={() => {
             setRecordsOpen(true);
           }}
+          lastTime={activeVariant && (
+            <LastTime
+              perfs={perfs}
+              exerciseId={we.exerciseId}
+              variant={activeVariant}
+              date={state.date}
+              sessionName={state.sessionName}
+              rank={we.series.slice(0, serieIdx).filter((s) => isSameVariant(activeVariant, s.variantKey)).length}
+            />
+          )}
           onRemove={
             we.series.length > 1
               ? () => {
@@ -573,6 +594,10 @@ function WorkoutView() {
               serie: serieIdx,
               at: new Date().toISOString(),
             });
+            // Repos après chaque série, sauf entre les deux exercices d'un superset, une correction ou la dernière série.
+            const goesOn = doneSeries + 1 < plannedSeries;
+            if (goesOn && !correcting.current && (partner === null || partner < current)) restTimer.start();
+            correcting.current = false;
             if (partner !== null) setExIdx(partner);
           }}
           stopLabel={doneCount > 0 ? `Arrêter à ${plural(doneCount, 'série')}` : null}

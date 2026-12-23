@@ -23,6 +23,7 @@ function AthleteNav({ base, name, today }: { base: string; name: string; today: 
   const n = captures.data?.length ?? 0;
   const items: { to: string; label: string; detail: string; off?: boolean }[] = [
     { to: '/program', label: 'Programme', detail: 'Ses séances et exercices, modifiables' },
+    { to: '/journal', label: 'Journal', detail: 'Toutes ses séances, série par série' },
     { to: '/bilan', label: 'Bilan du bloc', detail: 'Progression du bloc en cours' },
     { to: '/records', label: 'Records', detail: 'Meilleures séries par exercice' },
     { to: '/nutrition', label: 'Nutrition', detail: `Captures jour par jour${n > 0 ? ` · ${String(n)} aujourd’hui` : ''}`, off: !tracking.nutrition },

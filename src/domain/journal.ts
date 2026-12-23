@@ -42,6 +42,8 @@ export interface SessionLog {
   mood: string;
   exercises: LogExercise[];
   warmupDone: { name: string; detail: string }[];
+  /** Durée réelle en minutes ; absente des séances d'avant le journal des séances. */
+  durationMin?: number;
 }
 
 /**
@@ -172,7 +174,7 @@ export function warmupSuggestions(j: Journal | null | undefined): { names: strin
 }
 
 /** Compte rendu du journal tiré d'une séance terminée (exercices avec séries validées, chauffe valide, énergie ou remarque). */
-export function logFromWorkout(state: WorkoutState, id: Id): SessionLog {
+export function logFromWorkout(state: WorkoutState, id: Id, durationMin?: number): SessionLog {
   return {
     id, date: state.date, sessionId: state.sessionId, sessionName: state.sessionName, cycle: state.cycle,
     mood: state.mood,
@@ -180,6 +182,7 @@ export function logFromWorkout(state: WorkoutState, id: Id): SessionLog {
       .filter((e) => e.energy !== null || e.note.trim() !== '' || e.series.some((s) => s.validated) || toWarmupSets(e.warmupSets).length > 0)
       .map((e) => ({ exerciseId: e.exerciseId, name: e.name, energy: e.energy, note: e.note.trim(), warmupSets: toWarmupSets(e.warmupSets) })),
     warmupDone: state.warmup.filter((w) => w.done).map((w) => ({ name: w.name, detail: w.detail })),
+    ...(durationMin ? { durationMin } : {}),
   };
 }
 
@@ -190,6 +193,7 @@ export function logFromReport(report: Report, id: Id): SessionLog {
     mood: report.mood,
     exercises: report.exercises.map((e) => ({ exerciseId: e.exerciseId, name: e.name, energy: e.energy, note: e.note, warmupSets: e.warmupSets })),
     warmupDone: report.warmup,
+    ...(report.durationMin > 0 ? { durationMin: report.durationMin } : {}),
   };
 }
 

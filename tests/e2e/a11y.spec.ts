@@ -19,6 +19,7 @@ const STATIC_ROUTES: { path: string; heading: string | RegExp }[] = [
   { path: '/program', heading: 'Programme' },
   { path: '/records', heading: 'Records' },
   { path: '/records/add', heading: 'Ajouter un PR' },
+  { path: '/journal', heading: 'Journal' },
   { path: '/exercises', heading: /Exercices/ },
   { path: '/settings', heading: /Réglages/ },
 ];

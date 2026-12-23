@@ -1,5 +1,5 @@
 import { SUPABASE_LOCAL_KEYS, SUPABASE_QUEUE_KEYS } from '@/data/queries';
-import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY } from '@/features/workout';
+import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY, REST_KEY } from '@/features/workout';
 import { FEEDBACK_READ_KEY } from '@/features/report';
 import { SHEETS_URL_KEY } from '@/platform/googleSheets';
 import { clearSharedFiles } from '@/platform/share';
@@ -14,6 +14,7 @@ const USER_KEYS = [
   ACTIVE_WORKOUT_KEY,
   LAST_REPORT_KEY,
   PENDING_KEY,
+  REST_KEY,
   SHEETS_URL_KEY,
   FEEDBACK_READ_KEY,
   ...SUPABASE_LOCAL_KEYS,

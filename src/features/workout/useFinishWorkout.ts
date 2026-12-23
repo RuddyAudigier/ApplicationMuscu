@@ -79,14 +79,15 @@ export function useFinishWorkout({ exercises, perfs, dataReady, dataError }: Fin
     try {
       // Historique lu AVANT l'envoi : il ne contient pas encore les séries de cette séance.
       const logId = crypto.randomUUID();
-      saveLastReport({ ...buildReport(state, perfs, exercises, new Date(), journalQuery.data?.setups), logId });
+      const report = buildReport(state, perfs, exercises, new Date(), journalQuery.data?.setups);
+      saveLastReport({ ...report, logId });
       const result = await addPerformances.mutateAsync(inputs);
       stopPersisting();
       saveActiveWorkout(null);
       if (result.queued) toast.show(QUEUED_MESSAGE, 'info');
       else syncSheet(inputs);
       // Après les performances : un échec du journal ne bloque ni l'enregistrement ni le compte rendu.
-      if (!(await syncJournal((j) => upsertLog(j, logFromWorkout(state, logId))))) {
+      if (!(await syncJournal((j) => upsertLog(j, logFromWorkout(state, logId, report.durationMin))))) {
         toast.show(JOURNAL_NOT_SYNCED_MESSAGE, 'error');
       }
       void navigate('/report');

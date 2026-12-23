@@ -4,7 +4,7 @@
  * Format attendu d'un onglet d'exercice (comme « Curl poulie ») : des blocs de 4 colonnes,
  *   ligne 1 : nom de la variante (ex. « TOUCH AND GO ») dans la 1re colonne du bloc ;
  *   ligne 2 : « RM | Poids | Date » dans les 3 colonnes suivantes ;
- *   lignes 3+ : le nombre de reps dans la colonne RM.
+ *   lignes 3+ : le nombre de reps dans la colonne RM (un record à plus de 30 reps ajoute sa ligne en bas du bloc).
  * L'onglet et le bloc sont trouvés par leur nom (majuscules, accents et ponctuation ignorés).
  * Rien n'est effacé : une case Poids/Date n'est remplie que si elle est vide ou si l'appli a un poids
  * plus lourd pour ce nombre de reps. Couleurs et mise en forme restent.
@@ -77,9 +77,13 @@ function writeBlock(sheet, block, records) {
   var reps = sheet.getRange(FIRST_ROW, block.rmCol, count, 1).getValues();
   var values = sheet.getRange(FIRST_ROW, block.rmCol + 1, count, 2).getValues();
   var written = 0;
+  var known = {};
+  var end = 0;
   reps.forEach(function (row, i) {
     var n = Number(row[0]);
     if (row[0] === '' || !isFinite(n)) return;
+    known[n] = true;
+    end = i + 1;
     var rec = byReps[n];
     if (!rec) return;
     var current = values[i][0];
@@ -90,7 +94,21 @@ function writeBlock(sheet, block, records) {
     sheet.getRange(FIRST_ROW + i, block.rmCol + 2).setNumberFormat('dd/mm/yyyy');
     written++;
   });
-  return written;
+  return written + addLongSets(sheet, block, records, known, FIRST_ROW + end);
+}
+
+/** Records à plus de 30 reps sans ligne : ajoutés sous le bloc, jamais par-dessus une case remplie. */
+function addLongSets(sheet, block, records, known, row) {
+  var missing = records.filter(function (r) { return r[0] > 30 && !known[r[0]]; });
+  if (missing.length === 0) return 0;
+  var extra = row + missing.length - 1 - sheet.getMaxRows();
+  if (extra > 0) sheet.insertRowsAfter(sheet.getMaxRows(), extra);
+  var range = sheet.getRange(row, block.rmCol, missing.length, 3);
+  var free = range.getValues().every(function (line) { return line.join('') === ''; });
+  if (!free) return 0;
+  range.setValues(missing.map(function (r) { return [r[0], r[1], toDate(r[2])]; }));
+  sheet.getRange(row, block.rmCol + 2, missing.length, 1).setNumberFormat('dd/mm/yyyy');
+  return missing.length;
 }
 
 /** Blocs de l'onglet : chaque « RM » de la ligne 2, avec le nom de variante juste à gauche en ligne 1. */

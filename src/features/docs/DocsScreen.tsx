@@ -37,12 +37,13 @@ const START: { icon: IconName; title: string; text: string }[] = [
 
 const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
   { icon: 'dumbbell', title: 'Mêmes muscles, autres mouvements', text: 'A et B travaillent les mêmes muscles avec des exercices ou variantes différents : articulations ménagées, motivation intacte.' },
-  { icon: 'table', title: 'Tentative choisie avant la série', text: 'Le tableau 1 à 30 reps montre le record de chaque case : vise « battre 6 × 92,5 kg » ou « remplir la case 8 ».' },
+  { icon: 'table', title: 'Tentative choisie avant la série', text: 'Le tableau montre le record de chaque case : vise « battre 6 × 92,5 kg » ou « remplir la case 8 ».' },
   { icon: 'sliders', title: 'Séries modulables', text: 'Le programme donne une fourchette : ajoute, retire, ou arrête l’exercice à N séries selon la forme du jour.' },
 ];
 
 const REVIEWS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'share', title: 'Compte rendu', text: 'PR, séries, énergie et ressentis par exercice. Image récap ou PDF à envoyer au coach.' },
+  { icon: 'book', title: 'Journal', text: 'Toutes tes séances, série par série, depuis l’accueil. Dans Records, « Historique » montre un seul exercice.' },
   { icon: 'chart', title: 'Bilan du bloc', text: 'Séances faites, PR, énergie moyenne, comparés au bloc précédent du même cycle.' },
   { icon: 'cloud', title: 'Sommeil', text: 'Nuits et siestes, régularité, 14 dernières nuits en barres et bilan de la semaine. À couper dans Réglages, Suivis.' },
   { icon: 'image', title: 'Nutrition', text: 'Captures d’appli ou photos de repas, jour par jour, plusieurs par jour ; ton coach les voit.' },
@@ -109,7 +110,7 @@ export function DocsScreen() {
       heroExtra={
         <div className={styles.stats}>
           <span><strong>2</strong> cycles</span>
-          <span><strong>1–30</strong> reps suivies</span>
+          <span><strong>1–30+</strong> reps suivies</span>
           <span><strong>6</strong> types de séries</span>
         </div>
       }

@@ -3,7 +3,7 @@ import { parseEnergy, warmupDetail, type WarmupStep } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, IsoDateTime, Performance, PerformanceInput, Session, Variant } from './model';
 import { normalizeVariantName } from './names';
 import { WEIGHT_STEP, formatDecimal, parseReps, parseRpe, parseWeight, round2 } from './numbers';
-import { bestByReps, paretoMask } from './perfTable';
+import { TABLE_REPS, bestByReps, paretoMask } from './perfTable';
 import { partnerOf, validPairs, type SupersetPair } from './supersets';
 import { DEFAULT_VARIANT, getDefaultVariant } from './variants';
 
@@ -310,7 +310,7 @@ export function recordCells(perfs: Performance[], exerciseId: Id, variant: Varia
   return paretoMask(bestByReps(perfs.filter((p) => p.exerciseId === exerciseId), variant));
 }
 
-/** Tableau « Mes records » : 30 lignes (1–30 reps), cellules dominées (Pareto) vides. */
+/** Tableau « Mes records » : 1 à 30 reps (cases dominées vides), puis seulement les records à plus de 30 reps. */
 export function recordsTable(perfs: Performance[], exerciseId: Id, variant: Variant): RecordRow[] {
   const cells = recordCells(perfs, exerciseId, variant);
   return cells.map((p, i) => ({
@@ -318,7 +318,7 @@ export function recordsTable(perfs: Performance[], exerciseId: Id, variant: Vari
     weight: p?.weight ?? null,
     rpe: p?.rpe ?? null,
     date: p?.performanceDate ?? null,
-  }));
+  })).filter((row) => row.reps <= TABLE_REPS || row.date !== null);
 }
 
 /**

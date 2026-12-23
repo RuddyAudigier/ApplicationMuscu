@@ -3,6 +3,7 @@ import { useCycleState, useOfflineQueueStatus } from '@/data/queries';
 import { currentBlock, defaultCycleState, lengthLabel } from '@/domain/cycles';
 import { isoToShortFr, todayIso } from '@/domain/dates';
 import { plural } from '@/domain/text';
+import { formatRest, loadRestSeconds } from '@/features/workout';
 import { loadSheetsUrl } from '@/platform/googleSheets';
 import type { ReminderPrefs } from '@/platform/notifications';
 import { SCALE_OPTIONS, type DisplayPreferences } from './preferences';
@@ -40,6 +41,12 @@ export const reminderSummary = (prefs: ReminderPrefs): RowSummary =>
 /** Relu à chaque rendu : le panneau Google Sheets a pu enregistrer l'adresse. */
 export const sheetsSummary = (): RowSummary =>
   loadSheetsUrl() !== '' ? { value: 'Relié · envoi en fin de séance', tone: 'on' } : { value: 'Non relié' };
+
+/** Relu à chaque rendu : le panneau enregistre directement sur l'appareil. */
+export function restSummary(): RowSummary {
+  const seconds = loadRestSeconds();
+  return { value: seconds === 0 ? 'Pas de minuteur' : `${formatRest(seconds)} après chaque série` };
+}
 
 export function displaySummary(prefs: DisplayPreferences): RowSummary {
   const scale = SCALE_OPTIONS.find((o) => o.value === prefs.fontScale)?.label ?? 'Normal';

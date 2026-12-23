@@ -27,6 +27,7 @@ const logSchema = z.object({
     exerciseId, name, energy: parseEnergy(energy, feeling), note, warmupSets,
   }))).catch([]),
   warmupDone: z.array(z.object({ name: z.string(), detail: z.string().catch('') })).catch([]),
+  durationMin: z.number().positive().optional().catch(undefined),
 });
 
 const hm = z.string().regex(/^\d{1,2}:\d{2}$/);

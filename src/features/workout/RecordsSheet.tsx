@@ -23,7 +23,7 @@ export interface RecordsSheetProps {
   onPick: (row: RecordRow, variant: Variant) => void;
 }
 
-/** « Mes records » : pastilles de variantes fixes, tableau 1–30 défilant ; toucher une ligne = cible. */
+/** « Mes records » : pastilles de variantes fixes, tableau défilant (1 à 30 reps, puis les records au-delà) ; toucher une ligne = cible. */
 export function RecordsSheet(props: RecordsSheetProps) {
   return (
     <Sheet open={props.open} onClose={props.onClose} title="Mes records">

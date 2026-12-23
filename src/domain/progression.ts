@@ -62,6 +62,8 @@ function buildPoints(rows: Row[]): DayPoint[] {
 function buildStats(points: DayPoint[]): ProgressStats {
   const first = points[0];
   if (!first) return { maxWeight: 0, maxE1rm: 0, totalVolume: 0, sessions: 0, deltaE1rm: null };
+  // Jour sans 1RM estimé (poids du corps, plus de 30 reps) : pas un point de départ.
+  const estimated = points.filter((p) => p.bestE1rm > 0);
   const maxE1rm = Math.max(...points.map((p) => p.bestE1rm));
   return {
     maxWeight: Math.max(...points.map((p) => p.maxWeight)),
@@ -69,7 +71,7 @@ function buildStats(points: DayPoint[]): ProgressStats {
     totalVolume: points.reduce((sum, p) => sum + p.volume, 0),
     sessions: points.length,
     // Quirk legacy conservé : max global − premier jour (pas dernier − premier).
-    deltaE1rm: points.length >= 2 ? maxE1rm - first.bestE1rm : null,
+    deltaE1rm: estimated[0] && estimated.length >= 2 ? maxE1rm - estimated[0].bestE1rm : null,
   };
 }
 

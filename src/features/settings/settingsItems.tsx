@@ -3,6 +3,7 @@ import type { DataBackend } from '@/data/ports';
 import { CsvImportPanel, SheetsLinkPanel } from '@/features/records';
 import { remindersAvailable, type ReminderPrefs } from '@/platform/notifications';
 import type { IconName } from '@/ui';
+import { RestPanel } from '@/features/workout';
 import { CyclePanel } from './panels/CyclePanel';
 import { DataPanel } from './panels/DataPanel';
 import { DeletePanel } from './panels/DeletePanel';
@@ -11,7 +12,7 @@ import { DurationPanel } from './panels/DurationPanel';
 import { ReminderPanel } from './panels/ReminderPanel';
 import { SyncPanel } from './panels/SyncPanel';
 import type { DisplayPreferences } from './preferences';
-import { dataSummary, displaySummary, reminderSummary, sheetsSummary, type RowSummary } from './summaries';
+import { dataSummary, displaySummary, reminderSummary, restSummary, sheetsSummary, type RowSummary } from './summaries';
 
 /** Ce que l'écran fournit aux lignes (résumés) et aux panneaux (état, fermeture). */
 export interface SettingsContext {
@@ -53,6 +54,7 @@ type SettingsItem = PanelItem | LinkItem;
 export const SETTINGS_ITEMS = [
   { id: 'cycle', group: 'Entraînement', icon: 'calendar', title: 'Cycle en cours', summary: (c) => c.cycle.cycle, render: () => <CyclePanel /> },
   { id: 'duration', group: 'Entraînement', icon: 'repeat', title: 'Durée et report', summary: (c) => c.cycle.duration, render: () => <DurationPanel /> },
+  { id: 'rest', group: 'Entraînement', icon: 'timer', title: 'Repos entre les séries', summary: restSummary, render: () => <RestPanel /> },
   {
     id: 'reminders',
     group: 'Entraînement',

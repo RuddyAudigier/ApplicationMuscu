@@ -10,6 +10,7 @@ describe('e1rm (Epley)', () => {
   });
 
   it('returns null for invalid inputs', () => {
+    expect(e1rm(40, 31)).toBeNull();
     expect(e1rm(0, 5)).toBeNull();
     expect(e1rm(100, 0)).toBeNull();
     expect(e1rm(-5, 5)).toBeNull();

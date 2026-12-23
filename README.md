@@ -86,7 +86,9 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - En-tête sur **une seule ligne** : retour, **anneau de progression** « séries validées / séries prévues » (ex. 9/14), nom de la séance avec « Exercice N sur M » en dessous, options, **Terminer**.
 - Saisie des séries (reps, charge, RPE) exercice par exercice, avec boutons **− / +** : **0,5 kg** pour la charge, **1 rep** pour les reps (champ vide : + met 0,5 kg ou 1 rep). Mêmes boutons sur les séries de chauffe.
 - **Saisir les reps = toucher la ligne du tableau** : changer les reps (clavier ou − / +) cale la cible **et la charge** sur le record à ce nombre de reps (même variante) ; sans record (« à conquérir »), cible vide et charge inchangée. Appliqué après **300 ms** sans nouvelle frappe : une rafale de touches ne garde que la dernière valeur ; une série validée n’est jamais modifiée.
-- **Mes records** : tableau 1 à 30 reps de l’exercice et de la variante pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible.
+- **La dernière fois** : sous la cible, les séries de la séance précédente avec cet exercice et cette variante (« S1 8 × 80 »), celle du même rang mise en avant.
+- **Minuteur de repos** : part à la validation d’une série (sauf entre les deux exercices d’un superset et après la toute dernière série) ; −15 s, +15 s, passer ; vibration et bips à la fin. Durée au choix ou « Aucun », gardée sur l’appareil (options de la séance ou Réglages). Écran éteint, sur Android, une notification prévient si elles sont autorisées ; sur iPhone et sur le web, l’alerte ne sonne que si l’app est ouverte.
+- **Mes records** : tableau de l’exercice et de la variante (1 à 30 reps, puis les records à plus de 30 reps) pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible.
 - **Réglage** (remarque de standardisation) sous le nom de l’exercice, à côté des remarques du coach : **un par variante** (« banc cran 3 », « poulie à 9 »), gardé d’une séance à l’autre ; changer de variante affiche le sien. Ajout / modification depuis la séance ou la fiche exercice.
 - **Carte Coach + Réglage** sous le nom : une seule carte compacte, étiquette à gauche. **Une ligne = une puce** (les retours à la ligne saisis sont gardés ; « - » ou « • » tapés en début de ligne sont retirés). Au-delà de 3 lignes, la liste se replie : « +4 · tout voir » la déplie sur place, « Réduire » la replie. Le crayon modifie le réglage.
 - **Variante** : rangée de puces sous le nom de l’exercice ; **+ Variante** crée une nouvelle variante en pleine séance (nom vérifié, records séparés, ajoutée à la fiche de l’exercice, en ligne) et la choisit pour la série en cours. **Mon énergie** : pile compacte de 10 segments à toucher, rappel en petit à côté du titre (« 10 je PR · 1 proche blessure ») ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
@@ -129,10 +131,16 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Bilan sommeil** : une semaine du lundi au dimanche ; dernière semaine terminée par défaut, semaines précédentes et celle en cours ; comparaison avec la période précédente ; envoi au coach en **image** (PNG noir & citron) ou en **texte** (partage, sinon copie).
 - Nuits et siestes de plus de **2 ans** supprimées automatiquement à l’enregistrement.
 
+### Journal
+
+- Toutes les séances faites, par mois, de la plus récente à la plus ancienne : exercices, chaque série, PR en citron, durée ; toucher une séance ouvre son compte rendu. Accessible depuis l’accueil et, pour le coach, depuis la fiche de chaque athlète.
+- La durée est exacte pour les séances terminées depuis l’ajout du journal ; pour les plus anciennes, elle est estimée d’après l’heure des séries, ou absente.
+
 ### Records
 
-- Tableau des records de 1 à 30 répétitions par exercice et par variante (poids, RPE, date). Cases vides : « à conquérir ».
-- **Courbe** de progression de l’e1RM (formule d’Epley).
+- Tableau des records par exercice et par variante (poids, RPE, date) : 1 à 30 répétitions, puis une ligne pour chaque record à plus de 30.
+- **Historique** : chaque séance où l’exercice a été fait, série par série. Cases vides : « à conquérir ».
+- **Courbe** de progression de l’e1RM (formule d’Epley, séries de 30 reps au plus : au-delà, l’estimation n’a plus de sens).
 - **Importer un fichier** (dans Réglages) : rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
 - **Ajouter un PR hors séance** : exercice, variante, reps, kg, RPE, date (Aujourd’hui, Hier, Autre). L’écran annonce avant l’enregistrement si c’est un PR.
 - **Google Sheets** (dans Réglages) : remplit toujours le même Google Sheet, sans créer de fichier ; envoi automatique à chaque fin de séance une fois l’adresse du script enregistrée. Voir [Export vers Google Sheets](#export-vers-google-sheets).
@@ -236,7 +244,7 @@ La séance démarre avec le nombre de séries prévu. Le programme indique une f
 
 ### Choisir sa tentative de PR avant la série
 
-Avant chaque série, on ouvre **Mes records** : le tableau 1 à 30 reps montre, pour chaque nombre de reps, la meilleure charge déjà faite. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute.
+Avant chaque série, on ouvre **Mes records** : le tableau montre, pour chaque nombre de reps, la meilleure charge déjà faite. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute.
 
 ### Variantes
 
@@ -457,7 +465,7 @@ Le bouton **Réglages > Google Sheets** envoie tous les records dans **ton propr
 ### Ce que fait un envoi
 
 - **Automatique en fin de séance** : après « Terminer », si une adresse de script est enregistrée sur l’appareil, les records (séance comprise) partent en arrière-plan. Message « Google Sheets mis à jour » ou, en cas d’échec, invitation à renvoyer depuis Réglages ; la fin de séance n’est jamais bloquée. Séance gardée hors-ligne : pas d’envoi, le bouton de Réglages suffit ensuite.
-- **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
+- **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps. Un record à plus de 30 reps ajoute sa ligne en bas du bloc.
 - Seuls les records du tableau sont envoyés (cases « à conquérir » et records battus exclus).
 - Exercice sans onglet : copie du template, renommée. Variante sans bloc : premier bloc sans nom, sinon nouveau bloc à droite (mise en forme copiée du premier).
 - Couleurs, mises en forme et autres onglets ne sont jamais modifiés.

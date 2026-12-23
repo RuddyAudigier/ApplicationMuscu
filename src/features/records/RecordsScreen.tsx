@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { isoToShortFr, mondayOf, todayIso } from '@/domain/dates';
 import { roundE1rm } from '@/domain/e1rm';
 import type { Exercise, Performance, Variant } from '@/domain/model';
+import { exerciseHistory } from '@/domain/logbook';
 import { formatDecimal, formatWeight } from '@/domain/numbers';
 import { progressionFor } from '@/domain/progression';
 import { getDefaultVariant, variantLabel, variantMatches } from '@/domain/variants';
@@ -10,12 +11,13 @@ import { recordCells, recordsTable } from '@/domain/workout';
 import { useAppPath, useExercises, usePerformances, useViewer, retryFailed } from '@/data/queries';
 import { Button, cx, EmptyState, ErrorNotice, PageHeader, Pill, Segmented, Skeleton, StatTile } from '@/ui';
 import { E1rmChart } from './E1rmChart';
+import { ExerciseHistory } from './ExerciseHistory';
 import { ExercisePicker } from './ExercisePicker';
 import { RecordEditSheet } from './RecordEditSheet';
 import { kg } from './format';
 import styles from './Records.module.css';
 
-type View = 'table' | 'curve';
+type View = 'table' | 'curve' | 'history';
 const EMPTY: Performance[] = [];
 
 /** Exercice affiché : celui de l'URL, sinon le premier ayant des performances, sinon le premier. */
@@ -43,7 +45,7 @@ function pickVariant(exercise: Exercise, name: string | null): Variant {
 const progressionKey = (v: Variant): string => (v.name.trim() || 'Touch and Go').toLowerCase();
 
 /**
- * Records par exercice et variante : tableau 1–30 reps ou courbe, import, ajout et modification.
+ * Records par exercice et variante : tableau, courbe ou historique des séances, import, ajout et modification.
  * Espace coach : consultation seule (ni ajout, ni modification).
  */
 export function RecordsScreen() {
@@ -142,6 +144,7 @@ export function RecordsScreen() {
             options={[
               { value: 'table', label: 'Tableau' },
               { value: 'curve', label: 'Courbe' },
+              { value: 'history', label: 'Historique' },
             ]}
             value={view}
             onChange={setView}
@@ -156,6 +159,8 @@ export function RecordsScreen() {
                 setEditing(cells[reps - 1] ?? null);
               }}
             />
+          ) : view === 'history' ? (
+            <ExerciseHistory key={`${exercise.id}|${variant.name}`} entries={exerciseHistory(perfs, exercise.id, variant)} />
           ) : (
             progression && <Curve progression={progression} />
           )}
@@ -198,13 +203,13 @@ interface TableProps {
   onEdit: ((reps: number) => void) | null;
 }
 
-/** Tableau des records de 1 à 30 reps ; un poids touché ouvre sa modification. */
+/** Tableau des records (1 à 30 reps, puis au-delà ceux qui existent) ; un poids touché ouvre sa modification. */
 function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
   const hintId = useId();
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
-        <caption className="visually-hidden">Records de 1 à 30 répétitions</caption>
+        <caption className="visually-hidden">Records par nombre de répétitions</caption>
         <thead>
           <tr className={styles.headRow}>
             <th scope="col">Reps</th>
@@ -274,12 +279,14 @@ function RecordsTable({ rows, today, weekStart, onEdit }: TableProps) {
 
 /** Courbe du 1RM estimé et chiffres de progression. */
 function Curve({ progression }: { progression: ReturnType<typeof progressionFor> }) {
-  const { points, stats } = progression;
+  const { stats } = progression;
+  // Jours sans 1RM estimé (poids du corps, plus de 30 reps) : hors de la courbe.
+  const points = progression.points.filter((p) => p.bestE1rm > 0);
   if (points.length === 0) {
     return (
       <EmptyState
         title="Pas encore de données"
-        message="Enregistre une série pour voir ta courbe."
+        message="Enregistre une série avec une charge, de 30 reps au plus, pour voir ta courbe."
       />
     );
   }

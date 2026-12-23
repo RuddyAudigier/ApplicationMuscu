@@ -582,3 +582,57 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
+
+/* Historique d'un exercice */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyCard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.historyDate {
+  font-weight: var(--weight-semibold);
+}
+
+.historyName,
+.historyN,
+.historyRpe {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.historySets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.historySet {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.historyN {
+  min-width: 1.75rem;
+}
+
+.historyRpe {
+  margin-left: auto;
+}

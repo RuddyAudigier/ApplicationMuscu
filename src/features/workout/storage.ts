@@ -4,6 +4,8 @@ import { parseWorkoutState, type WorkoutState } from '@/domain/workout';
 
 /** Séance en cours, persistée pour survivre à une fermeture de l'app. */
 export const ACTIVE_WORKOUT_KEY = 'workout_state_v2';
+/** Repos en cours (fin du compte à rebours). */
+export const REST_KEY = 'workout_rest_v1';
 /** Dernier compte rendu, visible depuis l'accueil jusqu'à la séance suivante. */
 export const LAST_REPORT_KEY = 'mymuscle_last_report_v1';
 
