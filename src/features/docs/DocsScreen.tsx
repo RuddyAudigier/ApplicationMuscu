@@ -23,6 +23,7 @@ const TOC = [
   { id: 'records', label: 'Records' },
   { id: 'variantes', label: 'Variantes' },
   { id: 'bilans', label: 'Bilans' },
+  { id: 'coach', label: 'Coach' },
   { id: 'sheets', label: 'Google Sheets' },
   { id: 'hors-ligne', label: 'Hors-ligne' },
   { id: 'compte', label: 'Compte' },
@@ -43,14 +44,23 @@ const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
 
 const REVIEWS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'share', title: 'Compte rendu', text: 'PR, séries, énergie et ressentis par exercice. Image récap ou PDF à envoyer au coach.' },
-  { icon: 'book', title: 'Journal', text: 'Toutes tes séances, série par série, depuis l’accueil. Dans Records, « Historique » montre un seul exercice.' },
+  { icon: 'book', title: 'Journal', text: 'Toutes tes séances, série par série, depuis l’accueil. Touche une séance pour son compte rendu.' },
   { icon: 'chart', title: 'Bilan du bloc', text: 'Séances faites, PR, énergie moyenne, comparés au bloc précédent du même cycle.' },
   { icon: 'cloud', title: 'Sommeil', text: 'Nuits et siestes, régularité, 14 dernières nuits en barres et bilan de la semaine. À couper dans Réglages, Suivis.' },
   { icon: 'image', title: 'Nutrition', text: 'Captures d’appli ou photos de repas, jour par jour, plusieurs par jour ; ton coach les voit.' },
 ];
 
+const COACH: { icon: IconName; title: string; text: string }[] = [
+  { icon: 'mail', title: 'Invitation', text: 'Ton coach t’invite avec l’e-mail de ton compte. Tu vois ce qu’il pourra consulter, puis tu acceptes ou tu refuses.' },
+  { icon: 'eye', title: 'Ce qu’il voit', text: 'Séances, journal, records, bilans, sommeil et nutrition, en lecture seule. Il peut modifier ton programme.' },
+  { icon: 'text', title: 'Ses retours', text: 'Un retour écrit par séance, affiché sur l’accueil puis en tête du compte rendu.' },
+  { icon: 'calendar', title: 'Bilan de la semaine', text: 'À remplir à partir du vendredi : ressenti, obstacles, objectifs. Il le reçoit dès l’envoi.' },
+  { icon: 'team', title: 'Tu es coach ?', text: 'Réglages › Coach › « Je suis coach » : un onglet Coach apparaît, avec une carte par athlète et ses séances à commenter.' },
+  { icon: 'lock', title: 'Mettre fin', text: 'Dans Réglages › Coach, à tout moment : l’accès est coupé aussitôt.' },
+];
+
 const PRIVACY: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'lock', title: 'Données privées', text: 'Chaque compte ne voit que ses séances, records et bilans : la base le vérifie à chaque requête.' },
+  { icon: 'lock', title: 'Données privées', text: 'Seuls toi et le coach que tu as accepté voyez tes séances, records et bilans : la base le vérifie à chaque requête.' },
   { icon: 'logout', title: 'Déconnexion propre', text: 'Se déconnecter efface du téléphone la séance en cours et les réglages liés au compte.' },
   { icon: 'mail', title: 'Mot de passe oublié', text: 'Un code à 6 chiffres arrive par e-mail : saisis-le dans l’app avec ton nouveau mot de passe.' },
 ];
@@ -139,6 +149,9 @@ export function DocsScreen() {
           <ul className={styles.bullets}>
             <li>Changer les reps cale la charge sur le record de cette case (+0,5 kg) si le champ est vide.</li>
             <li>Une variante choisie suit sur les séries suivantes, sauf changement.</li>
+            <li>« La dernière fois » rappelle sous la cible tes séries de la séance précédente, avec la même variante.</li>
+            <li>Le repos se lance quand tu valides une série : −15 s, +15 s ou « Passer ». Durée dans Réglages ou les options de la séance.</li>
+            <li>Écran éteint, Android prévient si les notifications sont autorisées ; sur iPhone et sur le web, garde l’appli ouverte.</li>
             <li>Séries de chauffe à part : jamais comparées aux records.</li>
             <li>Fermer l’appli ne perd pas la séance en cours.</li>
           </ul>
@@ -154,6 +167,11 @@ export function DocsScreen() {
             </p>
           </div>
           <PrKinds />
+          <ul className={styles.bullets}>
+            <li>Le tableau va de 1 à 30 reps, puis ajoute une ligne pour chaque record au-delà (35, 42, 50…).</li>
+            <li>« Courbe » suit ton 1RM estimé, avec les séries de 30 reps au plus : au-delà, l’estimation est fausse.</li>
+            <li>« Historique » montre chaque séance où tu as fait l’exercice, série par série.</li>
+          </ul>
         </DocSection>
 
         <DocSection id="variantes" index={5} title="Nommer les variantes" lead="Une convention unique pour que les records et l’export restent lisibles.">
@@ -163,11 +181,15 @@ export function DocsScreen() {
           </div>
         </DocSection>
 
-        <DocSection id="bilans" index={6} title="Bilans et coach" lead="Tout ce qu’il faut pour faire le point, seul ou avec ton coach.">
+        <DocSection id="bilans" index={6} title="Journal et bilans" lead="Tout ce qu’il faut pour faire le point.">
           <Cards items={REVIEWS} />
         </DocSection>
 
-        <DocSection id="sheets" index={7} title="Export Google Sheets" lead="Tes records remplissent toujours le même Sheet, à chaque fin de séance. Rien n’y est effacé.">
+        <DocSection id="coach" index={7} title="Avec un coach" lead="Facultatif : un seul coach à la fois, et seulement avec ton accord.">
+          <Cards items={COACH} />
+        </DocSection>
+
+        <DocSection id="sheets" index={8} title="Export Google Sheets" lead="Tes records remplissent toujours le même Sheet, à chaque fin de séance. Rien n’y est effacé.">
           <div className={styles.split}>
             <SheetGrid />
             <ol className={styles.steps}>
@@ -178,11 +200,11 @@ export function DocsScreen() {
           </div>
         </DocSection>
 
-        <DocSection id="hors-ligne" index={8} title="Hors-ligne" lead="Pas de réseau à la salle ? La séance continue normalement.">
+        <DocSection id="hors-ligne" index={9} title="Hors-ligne" lead="Pas de réseau à la salle ? La séance continue normalement.">
           <OfflineFlow />
         </DocSection>
 
-        <DocSection id="compte" index={9} title="Ton compte" lead="Chaque athlète a son espace : programme, records et bilans ne sont partagés avec personne.">
+        <DocSection id="compte" index={10} title="Ton compte" lead="Chaque athlète a son espace : programme, records et bilans restent privés, sauf pour le coach que tu acceptes.">
           <Cards items={PRIVACY} />
         </DocSection>
       </main>

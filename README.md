@@ -32,7 +32,9 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Programme | `/program` |
 | Séance en cours | `/workout` |
 | Compte rendu (dernière séance, ou séance passée via `?date=AAAA-MM-JJ`) | `/report` |
+| Journal (toutes les séances) | `/journal` |
 | Bilan du bloc | `/bilan` |
+| Bilan de la semaine | `/bilan-semaine` |
 | Sommeil | `/sommeil` |
 | Nutrition | `/nutrition` |
 | Bilan sommeil de la semaine | `/sommeil/bilan` |
@@ -40,6 +42,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Ajouter un PR hors séance | `/records/add` |
 | Exercices et fiche exercice | `/exercises`, `/exercises/:id` |
 | Réglages | `/settings` |
+| Coach, espace d’un athlète | `/coach`, `/coach/athletes/:id` |
 | Connexion, Créer un compte | `/connexion`, `/inscription` |
 | Mot de passe oublié, Nouveau mot de passe | `/mot-de-passe-oublie`, `/nouveau-mot-de-passe` |
 | Guide visuel (public) | `/docs` |
@@ -64,6 +67,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
   - une séance compte comme faite dès qu’une série porte son nom cette semaine ; décalage et saut ne valent que pour la semaine en cours et s’annulent.
 - Sans semaine type : la première séance du cycle pas encore faite depuis lundi.
 - **Ce mois-ci** : calendrier du mois (lundi → dimanche), un point par jour avec séance (A plein, B contour), aujourd’hui entouré, mois précédent / suivant, total de séances. **Toucher un jour de séance ouvre son compte rendu** (voir Compte rendu).
+- **Journal** : lien vers toutes les séances faites (voir Journal).
 - **Bilan du bloc** : carte d’accès, mise en avant les 3 derniers jours du bloc.
 - **Ta nuit** : date du réveil (modifiable), heure de coucher et de lever préremplies (médiane des 7 dernières nuits, sinon 23:00 / 07:00), durée calculée en direct, **Enregistrer** ; une fois saisie, ligne « Nuit : 7 h 25 · Modifier ». **Ajouter une sieste**. Pastille orange « N nuits non remplies » (7 derniers jours, après la première nuit saisie) : un toucher ouvre la nuit manquante. Lien **Mon sommeil**.
 - **Bilan sommeil prêt** : carte citron du lundi au mercredi, pour la semaine qui vient de finir.
@@ -138,8 +142,8 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 
 ### Records
 
-- Tableau des records par exercice et par variante (poids, RPE, date) : 1 à 30 répétitions, puis une ligne pour chaque record à plus de 30.
-- **Historique** : chaque séance où l’exercice a été fait, série par série. Cases vides : « à conquérir ».
+- Tableau des records par exercice et par variante (poids, RPE, date) : 1 à 30 répétitions, puis une ligne pour chaque record à plus de 30. Cases vides : « à conquérir ».
+- **Historique** : chaque séance où l’exercice a été fait avec la variante choisie, série par série avec le RPE ; un toucher ouvre le compte rendu.
 - **Courbe** de progression de l’e1RM (formule d’Epley, séries de 30 reps au plus : au-delà, l’estimation n’a plus de sens).
 - **Importer un fichier** (dans Réglages) : rappel des colonnes. Formats **Excel (.xlsx, première feuille)** et **CSV** (délimiteur `;` ou `,` détecté sur l’en-tête). Les lignes invalides, à 0 rep ou datées dans le futur sont refusées avec un message ligne par ligne.
 - **Ajouter un PR hors séance** : exercice, variante, reps, kg, RPE, date (Aujourd’hui, Hier, Autre). L’écran annonce avant l’enregistrement si c’est un PR.
@@ -158,6 +162,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 ### Réglages
 
 - **Cycle en cours** : corriger le cycle (A/B) et sa date de début.
+- **Repos entre les séries** : durée du minuteur, de 1 à 5 min, ou « Aucun » (2 min par défaut) ; gardée sur l’appareil. Sur Android, bouton **Être prévenu écran éteint** si les notifications ne sont pas encore autorisées.
 - **Rappels** (APK uniquement) : interrupteur et heure (8 h 00 par défaut).
   - Rappel de séance à l’heure choisie, d’après la semaine type (séance décalée : à la date décalée ; rien pour un repos, une séance faite ou sautée).
   - Rappel la veille d’une bascule de cycle, avec le bilan du bloc terminé.
@@ -185,8 +190,8 @@ Détails et choix : [`docs/COACH_SUIVI.md`](docs/COACH_SUIVI.md) ; demandes repo
 - **Compte rendu côté coach** : en bas, **Ton retour sur la séance** (un seul retour pour toute la séance, pas par exercice ; bouton « Écrire ton retour ↓ » en haut). **Envoyer · séance suivante** envoie le retour et ouvre la suivante à commenter du même athlète ; **Vu, rien à dire · suivante** la marque vue sans retour.
 - **Retour côté athlète** : carte « Nouveau retour de ton coach » sur l’Accueil, et le retour en tête du compte rendu de la séance. Il reste chez l’athlète après la fin du lien.
 - **Bilan de la semaine** (`/bilan-semaine`) : l’athlète le remplit à partir du vendredi (carte sur l’Accueil jusqu’au mardi) : note 1–10 et pourquoi, obstacle, carnet de nutrition, victoire, besoins, 3 objectifs, sujet de visio, question vidéo, ce qui aide, ce qu’il faut ajuster, comment le coach peut s’améliorer, partage, petit mot. La semaine en chiffres (séances, PR, énergie, sommeil) est jointe. Le coach le voit dès l’envoi : « bilans à lire » sur l’onglet Coach, « Bilan de la semaine reçu » sur la carte de l’athlète, historique sur sa fiche.
-- **Fiche d’un athlète** : Bilans de la semaine, Séances à commenter (nom de la séance, date, exercices), Séances manquées, Son entraînement (Programme, Bilan du bloc, Records, Nutrition, Sommeil).
-- **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
+- **Fiche d’un athlète** : Bilans de la semaine, Séances à commenter (nom de la séance, date, exercices), Séances manquées, Son entraînement (Programme, Journal, Bilan du bloc, Records, Nutrition, Sommeil).
+- **Espace d’un athlète** (`/coach/athletes/:id`, bandeau citron) : fiche avec calendrier et **notes privées**, puis journal, compte rendu, bilan, records, sommeil en **lecture seule** (PDF et image récap générables) ; **programme modifiable** (séances).
 - **Fin du lien**, d’un côté comme de l’autre : accès coupé aussitôt.
 - **Démo** : « Charger l’équipe de démo » dans l’onglet Coach (10 athlètes fictifs, 3 à 4 séances par semaine sur 6 semaines, profils variés : fin de bloc, débutant, inactif, douleur, stagnation, sans semaine type ; 2 invitations en attente ; rechargement recalé sur aujourd’hui), « Démo : recevoir une invitation » dans Réglages > Coach.
 
@@ -244,7 +249,7 @@ La séance démarre avec le nombre de séries prévu. Le programme indique une f
 
 ### Choisir sa tentative de PR avant la série
 
-Avant chaque série, on ouvre **Mes records** : le tableau montre, pour chaque nombre de reps, la meilleure charge déjà faite. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute.
+Avant chaque série, on ouvre **Mes records** : le tableau montre, pour chaque nombre de reps, la meilleure charge déjà faite. Les séries de **la dernière fois** sont rappelées sous la cible. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute.
 
 ### Variantes
 
@@ -494,7 +499,11 @@ Si le Sheet existait avant l’application, renommer ses onglets et ses noms de 
 
 ### Mettre à jour le script
 
+Si `SHEET_ID` est rempli dans `Code.gs`, noter sa valeur pour la remettre après avoir collé la nouvelle version.
+
 Après une modification de `Code.gs` : **Déployer > Gérer les déploiements > crayon > Version : Nouvelle version > Déployer**. L’URL ne change pas. Sans cette étape, l’ancienne version continue de tourner.
+
+Les records à plus de 30 reps demandent la version du 23 décembre 2026 ou plus récente ; avec une version plus ancienne, ils sont ignorés et le reste de l’envoi fonctionne.
 
 ### Plusieurs utilisateurs
 

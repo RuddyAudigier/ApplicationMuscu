@@ -17,7 +17,7 @@
  *  3. Déployer > Nouveau déploiement > roue dentée > « Application Web ».
  *     Exécuter en tant que : Moi. Qui a accès : Tout le monde. Déployer.
  *  4. Autorise l'accès (Paramètres avancés > Accéder au projet si Google avertit).
- *  5. Copie l'URL de l'application Web (…/exec) et colle-la dans MyMuscle > Records > Google Sheets.
+ *  5. Copie l'URL de l'application Web (…/exec) et colle-la dans MyMuscle > Réglages > Google Sheets.
  * Après une modification du script : Déployer > Gérer les déploiements > crayon > Nouvelle version.
  */
 
