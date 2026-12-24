@@ -43,6 +43,7 @@ import { SetupSheet } from './SetupSheet';
 import { sessionCode } from './sessionCode';
 import { loadActiveWorkout, loadLastReport, saveActiveWorkout, saveLastReport } from './storage';
 import { JOURNAL_NOT_SYNCED_MESSAGE, useJournalSync } from './useJournalSync';
+import { useRecordBurst } from './useRecordBurst';
 import { WorkoutProvider, useWorkout } from './WorkoutContext';
 import styles from './WorkoutScreen.module.css';
 
@@ -132,6 +133,7 @@ function WorkoutView() {
     () => (dataReady ? livePrKinds(JSON.parse(signature) as WorkoutState, perfs, exercises) : null),
     [dataReady, signature, perfs, exercises],
   );
+  const burst = useRecordBurst(prKinds, state);
   const nextExId = useId();
   const addSerieId = useId();
   const focusAfterLast = useRef(false);
@@ -792,6 +794,7 @@ function WorkoutView() {
       <DoneSeries
         we={we}
         prs={prs}
+        burstSerie={burst?.ex === current ? burst.serie : null}
         variants={variants}
         onEdit={(i) => {
           dispatch({ type: 'unlock', ex: current, serie: i });
@@ -1051,13 +1054,15 @@ function WarmupSets({ we, onChange, onRemove }: WarmupSetsProps) {
 interface DoneSeriesProps {
   we: WorkoutExercise;
   prs: (ReportPrKind | null)[];
+  /** Série dont la pastille s'anime (record battu à l'instant). */
+  burstSerie: number | null;
   variants: Variant[];
   /** Rouvre la série (déverrouillage) pour la corriger. */
   onEdit: (serie: number) => void;
 }
 
 /** Séries validées de l'exercice, chacune déverrouillable pour correction. */
-function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
+function DoneSeries({ we, prs, burstSerie, variants, onEdit }: DoneSeriesProps) {
   const done = we.series.map((s, i) => ({ s, i })).filter(({ s }) => s.validated);
   if (done.length === 0) return null;
   const multi = variants.length > 1;
@@ -1076,7 +1081,11 @@ function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
               </span>
             </span>
             <span className={styles.doneActions}>
-              {prs[i] && <Badge tone="pr">{PR_BADGE[prs[i]]}</Badge>}
+              {prs[i] && (
+                <Badge tone="pr" className={i === burstSerie ? styles.prBurst : undefined}>
+                  {PR_BADGE[prs[i]]}
+                </Badge>
+              )}
               <button
                 type="button"
                 className={styles.editBtn}
