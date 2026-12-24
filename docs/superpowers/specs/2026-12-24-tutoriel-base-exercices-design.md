@@ -59,7 +59,8 @@ Textes : ceux de la maquette, 8 écrans (sans jargon non expliqué), à reprendr
 - **Reprise** : l'étape courante est gardée localement ; une app fermée au milieu reprend à cette étape.
 - **Revoir le tutoriel** : Réglages › Aide et données › « Revoir le tutoriel » → `/bienvenue` depuis l'écran 0. Tout le parcours ; l'écran 4 part du cycle actuel ; l'écran 5 grise les exercices déjà présents (« Déjà ajouté »).
 - **Écran 4 quand un cycle existe déjà** (choix de Claude) : rien n'est enregistré si rien ne change ; durée seule changée → date de début gardée (comme `setCycleLength`) ; cycle de départ changé → repart d'aujourd'hui (comme `switchCycle`). L'aperçu suit la même règle.
-- **Mode démo** (choix de Claude) : la démo garde ses données d'exemple (`src/data/mock/seed.ts`, tests existants) ; le tutoriel s'y affiche une fois par compte démo même si des exercices existent (seul le marqueur « vu » compte en démo).
+- **Mode démo** (choix de Claude, revu au code) : la démo garde ses données d'exemple (`src/data/mock/seed.ts`, tests existants) et suit la même règle « compte vide » : le tutoriel ne s'y lance pas tout seul ; on le voit par Réglages › Revoir le tutoriel. Un lancement d'office en démo aurait cassé les tests existants de l'accueil.
+- **Reprise** : l'accueil rouvre aussi le tutoriel s'il a été commencé puis interrompu, même si le compte n'est plus vide.
 
 ## 7. Base d'exercices
 
@@ -79,7 +80,7 @@ Textes : ceux de la maquette, 8 écrans (sans jargon non expliqué), à reprendr
 ## 9. Accueil
 
 - La carte « Bien démarrer » est supprimée (composant, styles et clé locale `mymuscle_getting_started_hidden_v1`).
-- **Rappel** : tant que le compte n'a **aucune séance**, une ligne sur l'accueil : « Crée tes séances A et B → » vers Programme. Disparaît dès la première séance.
+- **Rappel** : tant que le compte n'a **aucune séance**, la carte existante de l'accueil « Aucune séance — Crée les séances de tes cycles A et B pour commencer » avec « Créer mon programme » joue ce rôle (pas de deuxième ligne). Elle disparaît dès la première séance.
 
 ## 10. Design
 

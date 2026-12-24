@@ -3,6 +3,7 @@ import { matchPath, Outlet, useLocation, useNavigate } from 'react-router';
 import { useOfflineQueueSync } from '../data/queries';
 import { useReminderSync } from '../features/settings';
 import { useAndroidBackButton } from '../platform/backButton';
+import { handleScreenBack } from '../platform/screenBack';
 import { useReminderTap } from '../platform/notifications';
 import { BottomNav, type NavItem, useSwipe } from '../ui';
 import { closeTopSheet } from '../ui/Sheet';
@@ -16,8 +17,11 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/sommeil', label: 'Sommeil', icon: 'cloud' },
 ];
 
-/** Écrans plein écran (séance, compte rendu) : pas de navigation. */
-const NAV_HIDDEN = ['/workout', '/report'];
+/** Écrans plein écran (séance, compte rendu, tutoriel) : pas de navigation. */
+const NAV_HIDDEN = ['/workout', '/report', '/bienvenue'];
+
+/** Retour Android : la modale ouverte se ferme d'abord, puis l'écran peut le garder (étape précédente). */
+const interceptBack = (): boolean => closeTopSheet() || handleScreenBack();
 
 /** Réserve sous le contenu pour la pilule flottante (hauteur + marge + safe-area). */
 const NAV_CLEARANCE =
@@ -45,7 +49,7 @@ export function Layout() {
   // Bouton retour Android (sans effet hors application native).
   // Une modale ouverte se ferme d'abord ; sinon retour. Sur /workout, revenir est sans perte
   // (séance persistée, l'accueil propose « Reprendre »).
-  useAndroidBackButton(goBack, closeTopSheet);
+  useAndroidBackButton(goBack, interceptBack);
   const showNav = !NAV_HIDDEN.includes(pathname);
   // Glisser entre les onglets (gauche → suivant, droite → précédent) ; ailleurs, sans effet.
   const tab = NAV_ITEMS.findIndex((item) =>

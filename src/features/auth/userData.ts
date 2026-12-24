@@ -1,5 +1,6 @@
 import { SUPABASE_QUEUE_KEYS } from '@/data/queries';
 import { SUPABASE_LOCAL_KEYS } from '@/data/supabase';
+import { TUTORIAL_KEY } from '@/features/onboarding';
 import { ACTIVE_WORKOUT_KEY, LAST_REPORT_KEY, PENDING_KEY } from '@/features/workout';
 import { SHEETS_URL_KEY } from '@/platform/googleSheets';
 
@@ -14,6 +15,7 @@ const USER_KEYS = [
   LAST_REPORT_KEY,
   PENDING_KEY,
   SHEETS_URL_KEY,
+  TUTORIAL_KEY,
   ...SUPABASE_LOCAL_KEYS,
   SUPABASE_QUEUE_KEYS.queue,
   SUPABASE_QUEUE_KEYS.failed,

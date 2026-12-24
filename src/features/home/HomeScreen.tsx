@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { cycleStatus, defaultCycleState } from '@/domain/cycles';
 import { todayIso } from '@/domain/dates';
 import type { CycleId, CycleState, Exercise, Performance, Session, WeekPlan } from '@/domain/model';
@@ -11,6 +11,7 @@ import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
 import { supersetsForSession, warmupsForSession } from '@/domain/journal';
 import { startWorkout, type WorkoutState } from '@/domain/workout';
 import { hasSchedule } from '@/domain/planning';
+import { useTutorialRedirect } from '@/features/onboarding';
 import { SleepHomeCard } from '@/features/sleep';
 import { useCycleState, useExercises, useJournal, usePerformances, useSessions, useWeekPlan } from '@/data/queries';
 import {
@@ -24,7 +25,6 @@ import {
 import { buttonClasses, cx, ErrorNotice, Icon, IconButton, iconButtonClasses, PageHeader, SectionTitle, Skeleton } from '@/ui';
 import { monthGrid, nextPlannedSession, PR_LABEL, relativeDay, weekSegments, type WeekSegment } from './homeLogic';
 import styles from './HomeScreen.module.css';
-import { GettingStarted } from './GettingStarted';
 import { ScheduledSessions } from './ScheduledSessions';
 
 const MONTHS = [
@@ -313,6 +313,8 @@ export function HomeScreen() {
   const segments = state && status ? weekSegments(state, today) : [];
   const cycle: Query<CycleId> = { ...cycleQuery, data: status?.current };
   const prs = useMemo(() => (perfsQuery.data ? latestPrs(perfsQuery.data, 3, { dataCapture: true }) : []), [perfsQuery.data]);
+  // Compte neuf (ou tutoriel interrompu) : le tutoriel remplace l'accueil.
+  const showTutorial = useTutorialRedirect();
 
   // Démarrage direct, avec le nombre de séries prévu dans le programme.
   const start = (session: Session, exercises: Exercise[]): void => {
@@ -324,6 +326,8 @@ export function HomeScreen() {
     saveLastReport(null);
     void navigate('/workout');
   };
+
+  if (showTutorial) return <Navigate to="/bienvenue" replace state={{ resume: true }} />;
 
   return (
     <div className={styles.screen}>
@@ -337,8 +341,6 @@ export function HomeScreen() {
           </Link>
         }
       />
-
-      <GettingStarted />
 
       <section className={styles.cycle} aria-label="Cycle en cours" aria-busy={cycleQuery.isPending || undefined}>
         {cycleQuery.isError && (

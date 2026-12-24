@@ -73,6 +73,7 @@ export const SETTINGS_ITEMS = [
     summary: (c) => displaySummary(c.display),
     render: (c) => <DisplayPanel prefs={c.display} onChange={c.setDisplay} />,
   },
+  { id: 'tutorial', group: 'Aide et données', icon: 'play', title: 'Revoir le tutoriel', summary: () => ({ value: 'La méthode en 2 minutes' }), to: '/bienvenue' },
   { id: 'docs', group: 'Aide et données', icon: 'book', title: 'Guide de l’application', summary: () => ({ value: 'Méthode, séances, records' }), to: '/docs' },
   { id: 'privacy', group: 'Aide et données', icon: 'lock', title: 'Confidentialité', summary: () => ({ value: 'Ce que l’app garde, tes droits' }), to: '/confidentialite' },
   { id: 'data', group: 'Aide et données', icon: 'database', title: 'Données', summary: (c) => dataSummary(c.kind), render: () => <DataPanel /> },

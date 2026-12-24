@@ -7,7 +7,15 @@ export {
 } from '../offlineQueue';
 export { archiveCount } from '../shared/storage';
 export { queryKeys } from './keys';
-export { useCreateExercise, useDeleteExercise, useExercises, useUpdateExercise, type UpdateExerciseVars } from './exercises';
+export {
+  useCreateExercise,
+  useCreateExercises,
+  useDeleteExercise,
+  useExercises,
+  useUpdateExercise,
+  type CreateExercisesResult,
+  type UpdateExerciseVars,
+} from './exercises';
 export { useDeleteSession, useSaveSession, useSessions, type SaveSessionVars } from './sessions';
 export {
   useAddPerformances,
