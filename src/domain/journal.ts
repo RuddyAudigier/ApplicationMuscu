@@ -47,8 +47,15 @@ export interface SessionLog {
 /**
  * Remarques de standardisation (réglages qui restent d'une séance à l'autre : « banc cran 3 »),
  * une par variante : `setups[exerciseId][variantKey]`, `variantKey` = id de la variante, sinon son nom.
+ * La clé `ALL_VARIANTS` porte le réglage commun à toutes les variantes.
  */
 export type Setups = Record<Id, Record<string, string>>;
+
+/**
+ * Clé du réglage commun à toutes les variantes d'un exercice, rangé avec ceux des variantes.
+ * Pas un nom de variante plausible ; une ancienne version de l'appli l'ignore (elle lit par variante).
+ */
+export const ALL_VARIANTS = '*';
 
 /**
  * Journal : comptes rendus de séance, notes de bloc (clé = début du bloc), échauffements, réglages,
@@ -100,12 +107,29 @@ export function setSetup(j: Journal, exerciseId: Id, variantKey: string, text: s
   return { ...j, setups: withVariantText(j.setups, exerciseId, variantKey, text) };
 }
 
+/**
+ * Enregistre en une fois le réglage commun et celui d'une variante ; vide ou blanc → supprimé.
+ * Exercice à une seule variante : `variant: ''` vide l'ancien réglage de la variante, tout devient commun.
+ */
+export function setSetups(j: Journal, exerciseId: Id, general: string, variantKey: string, variant: string): Journal {
+  const withGeneral = withVariantText(j.setups, exerciseId, ALL_VARIANTS, general);
+  return { ...j, setups: withVariantText(withGeneral, exerciseId, variantKey, variant) };
+}
+
+/** Réglage complet d'une variante : le commun, puis le sien (`''` si aucun). */
+export function setupText(setups: Setups | null | undefined, exerciseId: Id, variantKey: string): string {
+  return coachBlock(setupFor(setups, exerciseId, ALL_VARIANTS), setupFor(setups, exerciseId, variantKey));
+}
+
 /** Enregistre la remarque du coach d'une variante ; vide ou blanc → supprimée. */
 export function setVariantCoachNote(j: Journal, exerciseId: Id, variantKey: string, text: string): Journal {
   return { ...j, coachNotes: withVariantText(j.coachNotes, exerciseId, variantKey, text) };
 }
 
-/** Bloc « Coach » de la séance : remarque générale puis celle de la variante, séparées d'un saut de ligne. */
+/**
+ * Texte commun puis celui de la variante, séparés d'un saut de ligne : bloc « Coach » de la séance,
+ * réglage complet (`setupText`).
+ */
 export function coachBlock(general: string, variantNote: string): string {
   return [general.trim(), variantNote.trim()].filter((t) => t !== '').join('\n');
 }

@@ -79,6 +79,7 @@ const paths = {
   back: <path d="M15 6l-6 6 6 6" />,
   table: <path d="M4 6h16M4 12h16M4 18h16M9 4v16" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
   chevron: <path d="m9 6 6 6-6 6" />,
   mail: (

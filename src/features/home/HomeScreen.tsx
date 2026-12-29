@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { cycleStatus, defaultCycleState } from '@/domain/cycles';
 import { firstName } from '@/domain/coach';
 import { longDate, todayIso } from '@/domain/dates';
@@ -11,6 +11,7 @@ import { plural } from '@/domain/text';
 import { DEFAULT_VARIANT, variantLabel } from '@/domain/variants';
 import { useSession } from '@/features/auth';
 import { NutritionHomeCard } from '@/features/nutrition';
+import { useTutorialRedirect } from '@/features/onboarding';
 import { SleepHomeCard } from '@/features/sleep';
 import { useCycleState, useExercises, usePerformances, useSessions, useTracking, useWeekPlan, retryFailed } from '@/data/queries';
 import { useStartWorkout, loadActiveWorkout, loadLastReport } from '@/features/workout';
@@ -20,7 +21,6 @@ import styles from './HomeScreen.module.css';
 import { CoachInviteCard, CoachUpdatesCards } from './CoachHomeCard';
 import { ActiveCard, SessionCard, type Query } from './SessionCard';
 import { HomeStats } from './HomeStats';
-import { GettingStarted } from './GettingStarted';
 import { MonthCalendar } from './MonthCalendar';
 
 /** Frise des semaines par cycle, avec le remplissage de la semaine en cours. */
@@ -73,6 +73,10 @@ export function HomeScreen() {
   const segments = state && status ? weekSegments(state, today) : [];
   const cycle: Query<CycleId> = { ...cycleQuery, data: status?.current };
   const prs = useMemo(() => (perfsQuery.data ? latestPrs(perfsQuery.data, 3, { dataCapture: true }) : []), [perfsQuery.data]);
+  // Compte neuf (ou tutoriel interrompu) : le tutoriel remplace l'accueil.
+  const showTutorial = useTutorialRedirect();
+
+  if (showTutorial) return <Navigate to="/bienvenue" replace state={{ resume: true }} />;
 
   return (
     <div className={styles.screen}>
@@ -87,8 +91,6 @@ export function HomeScreen() {
           </Link>
         }
       />
-
-      <GettingStarted />
 
       <CoachInviteCard />
       <CoachUpdatesCards />

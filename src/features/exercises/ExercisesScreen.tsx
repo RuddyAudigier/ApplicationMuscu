@@ -2,20 +2,22 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useExercises, useSessions } from '@/data/queries';
 import { MUSCLE_CATALOG } from '@/domain/muscles';
-import { Chip, EmptyState, ErrorNotice, Icon, IconButton, PageHeader, Skeleton } from '@/ui';
+import { Button, Chip, EmptyState, ErrorNotice, Icon, IconButton, PageHeader, Skeleton } from '@/ui';
+import { CatalogSheet } from './CatalogSheet';
 import { CreateExerciseSheet } from './CreateExerciseSheet';
 import { CycleBadgesFor } from './CycleBadges';
 import { SessionsError } from './SessionsError';
 import { cyclesFor, filterExercises } from './exerciseLogic';
 import styles from './ExercisesScreen.module.css';
 
-/** Liste des exercices avec recherche, et création d'un exercice. */
+/** Liste des exercices avec recherche, création d'un exercice et ajout depuis la base. */
 export function ExercisesScreen() {
   const exercises = useExercises();
   const sessions = useSessions();
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
 
   const all = useMemo(() => exercises.data ?? [], [exercises.data]);
   const list = useMemo(() => filterExercises(all, query, muscle), [all, query, muscle]);
@@ -26,14 +28,26 @@ export function ExercisesScreen() {
       <PageHeader
         title="Exercices"
         actions={
-          <IconButton
-            icon="plus"
-            label="Créer un exercice"
-            variant="surface"
-            onClick={() => {
-              setCreating(true);
-            }}
-          />
+          <>
+            <Button
+              variant="secondary"
+              icon="bolt"
+              disabled={!exercises.data}
+              onClick={() => {
+                setBrowsing(true);
+              }}
+            >
+              Ajouter exo base
+            </Button>
+            <IconButton
+              icon="plus"
+              label="Créer un exercice"
+              variant="surface"
+              onClick={() => {
+                setCreating(true);
+              }}
+            />
+          </>
         }
       />
       {exercises.data && (
@@ -108,7 +122,7 @@ export function ExercisesScreen() {
           <EmptyState
             icon="search"
             title="Aucun exercice trouvé"
-            message={all.length === 0 ? 'Crée ton premier exercice avec le bouton +.' : 'Essaie une autre recherche ou un autre muscle.'}
+            message={all.length === 0 ? 'Ajoute des exercices de la base, ou crée le tien avec le bouton +.' : 'Essaie une autre recherche ou un autre muscle.'}
           />
         ) : (
           <ul className={styles.list}>
@@ -130,6 +144,14 @@ export function ExercisesScreen() {
             ))}
           </ul>
         ))}
+
+      <CatalogSheet
+        open={browsing}
+        exercises={all}
+        onClose={() => {
+          setBrowsing(false);
+        }}
+      />
 
       <CreateExerciseSheet
         open={creating}

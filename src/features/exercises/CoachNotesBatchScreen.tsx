@@ -2,8 +2,7 @@ import { useSearchParams } from 'react-router';
 import { useExercises } from '@/data/queries';
 import type { Exercise } from '@/domain/model';
 import { Button, ErrorNotice, PageHeader, Skeleton, useGoBack } from '@/ui';
-import { CoachNotesField } from './CoachNotesField';
-import { CoachVariantNotesSection } from './SetupNotesSection';
+import { CoachNotesSection } from './SetupNotesSection';
 import styles from './CoachNotesBatchScreen.module.css';
 
 /**
@@ -50,8 +49,7 @@ export function CoachNotesBatchScreen() {
               <h2 className={styles.name}>
                 <span className={styles.index}>{i + 1}</span> {exercise.name}
               </h2>
-              <CoachNotesField exercise={exercise} />
-              <CoachVariantNotesSection exercise={exercise} />
+              <CoachNotesSection exercise={exercise} heading={false} />
             </li>
           ))}
         </ol>

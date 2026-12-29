@@ -21,6 +21,33 @@ export function useCreateExercise(): UseMutationResult<Exercise, Error, Exercise
   });
 }
 
+/** Bilan d'un ajout groupé : exercices créés, et l'erreur qui a arrêté l'ajout s'il y en a une. */
+export interface CreateExercisesResult { created: Exercise[]; error: Error | null }
+
+/**
+ * Crée plusieurs exercices l'un après l'autre (base d'exercices) ; s'arrête à la première erreur
+ * sans perdre ceux déjà créés. Hors ligne : échec immédiat, rien n'est créé. Liste relue une fois.
+ */
+export function useCreateExercises(): UseMutationResult<CreateExercisesResult, Error, ExerciseDraft[]> {
+  const { exercises } = useBackend();
+  const client = useQueryClient();
+  return useMutation({
+    ...onlineOnly,
+    mutationFn: requireOnline(async (drafts: ExerciseDraft[]): Promise<CreateExercisesResult> => {
+      const created: Exercise[] = [];
+      for (const draft of drafts) {
+        try {
+          created.push(await exercises.create(draft));
+        } catch (error) {
+          return { created, error: error instanceof Error ? error : new Error(String(error)) };
+        }
+      }
+      return { created, error: null };
+    }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.exercises }),
+  });
+}
+
 export interface UpdateExerciseVars { id: Id; draft: ExerciseDraft }
 
 /**

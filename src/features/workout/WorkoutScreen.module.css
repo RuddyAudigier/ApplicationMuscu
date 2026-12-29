@@ -233,6 +233,52 @@
   gap: var(--space-2);
 }
 
+/* Moment record : la pastille d'une série qui vient de battre un record rebondit, avec une onde citron. */
+.prBurst {
+  position: relative;
+  animation: pr-pop 520ms var(--ease-out);
+}
+
+.prBurst::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  animation: pr-ring 700ms ease-out forwards;
+}
+
+@keyframes pr-pop {
+  from {
+    transform: scale(0.4);
+  }
+
+  60% {
+    transform: scale(1.18);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes pr-ring {
+  from {
+    box-shadow: 0 0 0 0 rgb(212 245 60 / 0.7);
+  }
+
+  to {
+    box-shadow: 0 0 0 14px rgb(212 245 60 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prBurst,
+  .prBurst::after {
+    animation: none;
+  }
+}
+
 .editBtn {
   min-height: var(--touch-target);
   padding: 0 var(--space-2);

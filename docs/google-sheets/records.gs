@@ -6,8 +6,10 @@
  *   ligne 2 : « RM | Poids | Date » dans les 3 colonnes suivantes ;
  *   lignes 3+ : le nombre de reps dans la colonne RM.
  * L'onglet et le bloc sont trouvés par leur nom (majuscules, accents et ponctuation ignorés).
- * Rien n'est effacé : une case Poids/Date n'est remplie que si elle est vide ou si l'appli a un poids
- * plus lourd pour ce nombre de reps. Couleurs et mise en forme restent.
+ * Une case Poids/Date n'est remplie que si elle est vide ou si l'appli a un poids plus lourd pour ce
+ * nombre de reps. Comme « Mes records » dans l'appli, une case battue par une autre ligne du même bloc
+ * (autant de reps ou plus et autant de poids ou plus, l'un des deux strictement : 18 kg à 5 reps
+ * battu par 22 kg à 6 reps) est vidée. Couleurs et mise en forme restent.
  * Onglet absent : copie de « Template - Tableau des PRs ». Variante absente : premier bloc sans nom,
  * sinon nouveau bloc à droite.
  *
@@ -32,7 +34,7 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var book = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
     if (!book) throw new Error('Projet non relié au Sheet : colle son ID dans SHEET_ID.');
-    var result = { ok: true, written: 0, createdTabs: [], createdBlocks: [] };
+    var result = { ok: true, written: 0, cleared: 0, createdTabs: [], createdBlocks: [] };
     data.exercises.forEach(function (exercise) {
       writeExercise(book, exercise, result);
     });
@@ -63,34 +65,54 @@ function writeExercise(book, exercise, result) {
       }
       if (!fresh) result.createdBlocks.push(exercise.name + ' · ' + variant.name);
     }
-    result.written += writeBlock(sheet, block, variant.records);
+    var counts = writeBlock(sheet, block, variant.records);
+    result.written += counts.written;
+    result.cleared += counts.cleared;
   });
 }
 
-/** Poids et dates d'un bloc : une ligne RM prend le record de l'appli si elle est vide ou plus légère. */
+/**
+ * Poids et dates d'un bloc : une ligne RM prend le record de l'appli si elle est vide ou plus légère,
+ * puis les cases battues par une autre ligne du bloc sont vidées. Renvoie les cases écrites et vidées.
+ */
 function writeBlock(sheet, block, records) {
   var last = sheet.getLastRow();
-  if (last < FIRST_ROW) return 0;
+  if (last < FIRST_ROW) return { written: 0, cleared: 0 };
   var count = last - FIRST_ROW + 1;
   var byReps = {};
   records.forEach(function (r) { byReps[r[0]] = r; });
   var reps = sheet.getRange(FIRST_ROW, block.rmCol, count, 1).getValues();
   var values = sheet.getRange(FIRST_ROW, block.rmCol + 1, count, 2).getValues();
-  var written = 0;
+  // Poids retenu par ligne RM : celui de la case, ou le record de l'appli s'il est plus lourd (à écrire).
+  var rows = [];
   reps.forEach(function (row, i) {
     var n = Number(row[0]);
     if (row[0] === '' || !isFinite(n)) return;
-    var rec = byReps[n];
-    if (!rec) return;
     var current = values[i][0];
-    var kg = Number(String(current).replace(',', '.'));
-    if (current !== '' && isFinite(kg) && kg >= rec[1]) return;
+    var kg = current === '' ? NaN : Number(String(current).replace(',', '.'));
+    var rec = byReps[n];
+    if (rec && !(isFinite(kg) && kg >= rec[1])) rows.push({ i: i, reps: n, kg: rec[1], rec: rec });
+    else if (isFinite(kg)) rows.push({ i: i, reps: n, kg: kg, rec: null });
+  });
+  var written = 0;
+  var cleared = 0;
+  rows.forEach(function (r) {
+    var beaten = rows.some(function (o) {
+      return o !== r && o.reps >= r.reps && o.kg >= r.kg && (o.reps > r.reps || o.kg > r.kg);
+    });
     // Case par case : les autres lignes du bloc ne sont pas réécrites.
-    sheet.getRange(FIRST_ROW + i, block.rmCol + 1, 1, 2).setValues([[rec[1], toDate(rec[2])]]);
-    sheet.getRange(FIRST_ROW + i, block.rmCol + 2).setNumberFormat('dd/mm/yyyy');
+    if (beaten) {
+      if (values[r.i][0] === '') return;
+      sheet.getRange(FIRST_ROW + r.i, block.rmCol + 1, 1, 2).clearContent();
+      cleared++;
+      return;
+    }
+    if (!r.rec) return;
+    sheet.getRange(FIRST_ROW + r.i, block.rmCol + 1, 1, 2).setValues([[r.rec[1], toDate(r.rec[2])]]);
+    sheet.getRange(FIRST_ROW + r.i, block.rmCol + 2).setNumberFormat('dd/mm/yyyy');
     written++;
   });
-  return written;
+  return { written: written, cleared: cleared };
 }
 
 /** Blocs de l'onglet : chaque « RM » de la ligne 2, avec le nom de variante juste à gauche en ligne 1. */

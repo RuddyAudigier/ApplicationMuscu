@@ -7,13 +7,23 @@ export interface SetupSheetProps {
   onClose: () => void;
   /** « Développé couché · Classique » */
   title: string;
-  initial: string;
-  onSave: (text: string) => void;
+  /** Variante en cours (« Pause ») ; `null` si l'exercice n'a qu'une variante : un seul champ. */
+  variantName: string | null;
+  /** Réglage commun à toutes les variantes (une seule variante : tout le réglage). */
+  initialGeneral: string;
+  /** Réglage propre à la variante en cours (`''` avec une seule variante). */
+  initialVariant: string;
+  /** Une seule variante : `variant` vaut `''`, l'ancien réglage de la variante passe dans le commun. */
+  onSave: (general: string, variant: string) => void;
 }
 
-/** Remarque de standardisation d'une variante (réglage gardé d'une séance à l'autre). */
-export function SetupSheet({ open, onClose, title, initial, onSave }: SetupSheetProps) {
-  const [text, setText] = useState(initial);
+/**
+ * Remarques de standardisation (réglages gardés d'une séance à l'autre) : le réglage commun à toutes
+ * les variantes et celui de la variante en cours, côte à côte pour tout voir d'un coup.
+ */
+export function SetupSheet({ open, onClose, title, variantName, initialGeneral, initialVariant, onSave }: SetupSheetProps) {
+  const [general, setGeneral] = useState(initialGeneral);
+  const [variant, setVariant] = useState(initialVariant);
   return (
     <Sheet
       open={open}
@@ -25,7 +35,7 @@ export function SetupSheet({ open, onClose, title, initial, onSave }: SetupSheet
           size="lg"
           fullWidth
           onClick={() => {
-            onSave(text);
+            onSave(general, variantName === null ? '' : variant);
           }}
         >
           Enregistrer
@@ -36,14 +46,28 @@ export function SetupSheet({ open, onClose, title, initial, onSave }: SetupSheet
         <p className={styles.muted}>{title}</p>
         <Field
           as="textarea"
-          label="Réglage de la variante"
+          label={variantName === null ? 'Réglage' : 'Toutes les variantes'}
           hint="Gardé d’une séance à l’autre. Une ligne par réglage."
-          rows={3}
-          value={text}
+          placeholder="Banc cran 3, rack à 8…"
+          rows={variantName === null ? 3 : 2}
+          value={general}
           onChange={(e) => {
-            setText(e.target.value);
+            setGeneral(e.target.value);
           }}
         />
+        {variantName !== null && (
+          <Field
+            as="textarea"
+            label={`Seulement « ${variantName} »`}
+            hint="Affiché après le réglage commun, avec cette variante seulement."
+            placeholder="Poulie à 9…"
+            rows={2}
+            value={variant}
+            onChange={(e) => {
+              setVariant(e.target.value);
+            }}
+          />
+        )}
       </div>
     </Sheet>
   );

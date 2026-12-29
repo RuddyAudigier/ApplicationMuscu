@@ -18,13 +18,15 @@ const PR_BADGE: Record<PrKind, string> = {
 interface DoneSeriesProps {
   we: WorkoutExercise;
   prs: (PrKind | null)[];
+  /** Série dont la pastille s'anime (record battu à l'instant). */
+  burstSerie: number | null;
   variants: Variant[];
   /** Rouvre la série (déverrouillage) pour la corriger. */
   onEdit: (serie: number) => void;
 }
 
 /** Séries validées de l'exercice, chacune déverrouillable pour correction. */
-export function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
+export function DoneSeries({ we, prs, burstSerie, variants, onEdit }: DoneSeriesProps) {
   const done = we.series.map((s, i) => ({ s, i })).filter(({ s }) => s.validated);
   if (done.length === 0) return null;
   const multi = variants.length > 1;
@@ -43,7 +45,11 @@ export function DoneSeries({ we, prs, variants, onEdit }: DoneSeriesProps) {
               </span>
             </span>
             <span className={styles.doneActions}>
-              {prs[i] && <Badge tone="pr">{PR_BADGE[prs[i]]}</Badge>}
+              {prs[i] && (
+                <Badge tone="pr" className={i === burstSerie ? styles.prBurst : undefined}>
+                  {PR_BADGE[prs[i]]}
+                </Badge>
+              )}
               <button
                 type="button"
                 className={styles.editBtn}

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { useAppPath, useExercises, useJournal, useSessions, useViewer, retryFailed } from '@/data/queries';
-import { setupFor, supersetsForSession, warmupsForSession, type WarmupStep } from '@/domain/journal';
+import { ALL_VARIANTS, coachBlock, setupFor, supersetsForSession, warmupsForSession, type WarmupStep } from '@/domain/journal';
 import { partnerOf } from '@/domain/supersets';
 import { variantLabel } from '@/domain/variants';
 import { coachNotesPath } from '@/features/exercises';
@@ -18,6 +18,23 @@ function byBlock(steps: WarmupStep[]): { block: string; steps: WarmupStep[] }[] 
     else out.push({ block: s.block, steps: [s] });
   }
   return out;
+}
+
+interface NoteRow { key: string; label: string; text: string }
+
+/**
+ * Lignes d'un texte « commun puis par variante » (réglage, remarques du coach). Plusieurs variantes :
+ * le commun (« Général ») puis chaque variante qui a le sien ; une seule : une ligne sans libellé.
+ */
+function noteRows(common: string, variants: { key: string; name: string; text: string }[]): NoteRow[] {
+  if (variants.length === 1 && variants[0]) {
+    const text = coachBlock(common, variants[0].text);
+    return text === '' ? [] : [{ key: variants[0].key, label: '', text }];
+  }
+  return [
+    ...(common.trim() === '' ? [] : [{ key: ALL_VARIANTS, label: 'Général', text: common.trim() }]),
+    ...variants.filter((v) => v.text !== '').map((v) => ({ key: v.key, label: v.name, text: v.text })),
+  ];
 }
 
 /** Séance du programme en lecture seule : exercices, séries, supersets, échauffement, réglages, remarques du coach. */
@@ -129,12 +146,14 @@ export function SessionViewScreen() {
                   coach: setupFor(journal?.coachNotes, se.exerciseId, key),
                 };
               });
-              const general = exercise?.coachNotes.trim() ?? '';
-              const coachLines = [
-                ...(general === '' ? [] : [{ key: 'general', label: 'Général', text: general }]),
-                ...variants.filter((v) => v.coach !== '').map((v) => ({ key: v.key, label: v.name, text: v.coach })),
-              ];
-              const setups = variants.filter((v) => v.setup !== '');
+              const coachLines = noteRows(
+                exercise?.coachNotes ?? '',
+                variants.map((v) => ({ key: v.key, name: v.name, text: v.coach })),
+              );
+              const setups = noteRows(
+                setupFor(journal?.setups, se.exerciseId, ALL_VARIANTS),
+                variants.map((v) => ({ key: v.key, name: v.name, text: v.setup })),
+              );
               return (
                 <li key={se.exerciseId} className={cx(styles.card, partner !== null && styles.superset)}>
                   <div className={styles.cardHead}>
@@ -149,8 +168,8 @@ export function SessionViewScreen() {
                     <dl className={styles.notes}>
                       {setups.map((v) => (
                         <div key={v.key} className={styles.noteRow}>
-                          <dt className={styles.noteLabel}>Réglage{variants.length > 1 ? ` — ${v.name}` : ''}</dt>
-                          <dd className={styles.noteText}><NoteLines text={v.setup} /></dd>
+                          <dt className={styles.noteLabel}>Réglage{v.label === '' ? '' : ` — ${v.label}`}</dt>
+                          <dd className={styles.noteText}><NoteLines text={v.text} /></dd>
                         </div>
                       ))}
                     </dl>
@@ -159,7 +178,7 @@ export function SessionViewScreen() {
                     <dl className={cx(styles.notes, styles.coach)}>
                       {coachLines.map((c) => (
                         <div key={c.key} className={styles.noteRow}>
-                          <dt className={styles.noteLabel}>Coach — {c.label}</dt>
+                          <dt className={styles.noteLabel}>Coach{c.label === '' ? '' : ` — ${c.label}`}</dt>
                           <dd className={styles.noteText}><NoteLines text={c.text} /></dd>
                         </div>
                       ))}

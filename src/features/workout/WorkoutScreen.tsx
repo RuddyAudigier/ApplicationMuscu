@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import type { Exercise, Performance, Variant } from '@/domain/model';
-import { coachBlock, setSetup, setupFor } from '@/domain/journal';
+import { ALL_VARIANTS, coachBlock, setSetups, setupFor } from '@/domain/journal';
 import { variantLabel } from '@/domain/variants';
 import { canValidate, supersetNext, targetForReps, type WorkoutState } from '@/domain/workout';
 import { useExercises, useJournal, usePerformances, useSessions, retryFailed } from '@/data/queries';
@@ -26,6 +26,7 @@ import { SetupSheet } from './SetupSheet';
 import { sessionCode } from './sessionCode';
 import { loadActiveWorkout, saveActiveWorkout } from './storage';
 import { useJournalSync } from './useJournalSync';
+import { useRecordBurst } from './useRecordBurst';
 import { WorkoutProvider, useWorkout } from './WorkoutContext';
 import styles from './WorkoutScreen.module.css';
 
@@ -91,6 +92,7 @@ function WorkoutView() {
     () => (dataReady ? livePrKinds(JSON.parse(signature) as WorkoutState, perfs, exercises) : null),
     [dataReady, signature, perfs, exercises],
   );
+  const burst = useRecordBurst(prKinds, state);
   const nextExId = useId();
   const addSerieId = useId();
   const focusAfterLast = useRef(false);
@@ -314,16 +316,22 @@ function WorkoutView() {
   const activeVariant = variants.find((v) => isSameVariant(v, activeKey));
   const activeVariantName = variantLabel(activeVariant?.name ?? activeKey);
   const setupKey = activeVariant ? variantKeyOf(activeVariant) : activeKey;
-  // Un seul bloc « Coach » : remarque générale puis celle de la variante en cours.
-  const coachNotes = coachBlock(
-    exercise?.coachNotes ?? '',
-    setupFor(journalQuery.data?.coachNotes, we.exerciseId, setupKey),
-  );
-  const setup = setupFor(journalQuery.data?.setups, we.exerciseId, setupKey);
-  const saveSetup = (text: string): void => {
+  // Coach et réglage : le texte commun à toutes les variantes, puis celui de la variante en cours.
+  const manyVariants = variants.length > 1;
+  const coach = {
+    general: exercise?.coachNotes ?? '',
+    own: setupFor(journalQuery.data?.coachNotes, we.exerciseId, setupKey),
+  };
+  const setupPair = {
+    general: setupFor(journalQuery.data?.setups, we.exerciseId, ALL_VARIANTS),
+    own: setupFor(journalQuery.data?.setups, we.exerciseId, setupKey),
+  };
+  const setup = coachBlock(setupPair.general, setupPair.own);
+  /** Une seule variante : un seul champ, tout devient commun (`own` vide l'ancien réglage de la variante). */
+  const saveSetup = (general: string, own: string): void => {
     setSetupOpen(false);
     const exerciseId = we.exerciseId;
-    void syncJournal((j) => setSetup(j, exerciseId, setupKey, text)).then((ok) => {
+    void syncJournal((j) => setSetups(j, exerciseId, general, setupKey, own)).then((ok) => {
       if (!ok) toast.show(SETUP_ERROR_MESSAGE, 'error');
     });
   };
@@ -393,9 +401,10 @@ function WorkoutView() {
 
       <ExerciseNotes
         noteKey={`${String(current)}-${setupKey}`}
-        coachNotes={coachNotes}
-        setup={exercise ? setup : null}
+        coach={coach}
+        setup={exercise ? setupPair : null}
         variantName={activeVariantName}
+        manyVariants={manyVariants}
         canEdit={journalQuery.isSuccess}
         onEditSetup={() => {
           setSetupOpen(true);
@@ -529,6 +538,7 @@ function WorkoutView() {
       <DoneSeries
         we={we}
         prs={prs}
+        burstSerie={burst?.ex === current ? burst.serie : null}
         variants={variants}
         onEdit={(i) => {
           dispatch({ type: 'unlock', ex: current, serie: i });
@@ -663,7 +673,11 @@ function WorkoutView() {
               type: 'setTarget',
               ex: current,
               serie: serieIdx,
-              target: { reps: row.reps, weight: row.weight, variantKey: variantKeyOf(variant) },
+              // Ligne vide : la cible s'appuie sur le record voisin, comme à la saisie des reps.
+              target: {
+                ...(targetForReps(perfs, we.exerciseId, variant, String(row.reps)) ?? { reps: row.reps, weight: row.weight }),
+                variantKey: variantKeyOf(variant),
+              },
             });
           }
           setRecordsOpen(false);
@@ -675,8 +689,10 @@ function WorkoutView() {
           onClose={() => {
             setSetupOpen(false);
           }}
-          title={`${name} · ${activeVariantName}`}
-          initial={setup}
+          title={manyVariants ? `${name} · ${activeVariantName}` : name}
+          variantName={manyVariants ? activeVariantName : null}
+          initialGeneral={manyVariants ? setupPair.general : setup}
+          initialVariant={manyVariants ? setupPair.own : ''}
           onSave={saveSetup}
         />
       )}

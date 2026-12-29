@@ -13,6 +13,7 @@ import { DocsScreen, PrivacyScreen } from '@/features/docs';
 import { CoachNotesBatchScreen, ExerciseDetailScreen, ExercisesScreen } from '@/features/exercises';
 import { HomeScreen } from '@/features/home';
 import { NutritionScreen } from '@/features/nutrition';
+import { TutorialScreen } from '@/features/onboarding';
 import { ProgramScreen, SessionViewScreen } from '@/features/program';
 import { AddRecordScreen, RecordsScreen } from '@/features/records';
 import { ReportScreen } from '@/features/report';
@@ -62,6 +63,7 @@ export const routes: RouteObject[] = [
           { path: '/exercises/coach', element: <CoachNotesBatchScreen /> },
           { path: '/exercises/:id', element: <ExerciseDetailScreen /> },
           { path: '/settings', element: <SettingsScreen /> },
+          { path: '/bienvenue', element: <TutorialScreen /> },
           { path: '/coach', element: <CoachDashboard /> },
           { path: '/coach/invitation/:linkId', element: <InvitationScreen /> },
           {

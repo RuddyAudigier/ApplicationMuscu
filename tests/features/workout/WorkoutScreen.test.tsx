@@ -100,10 +100,12 @@ async function ready(): Promise<void> {
 async function doSerie(user: ReturnType<typeof userEvent.setup>, reps: string, kg: string): Promise<void> {
   const repsInput = screen.getByLabelText('Reps');
   const kgInput = screen.getByLabelText('Poids (kg)');
-  await user.clear(repsInput);
-  await user.type(repsInput, reps);
+  // Charge d'abord : le remplissage différé par la cible (300 ms après les reps) ne touche jamais une
+  // charge saisie ; dans l'autre ordre, sous charge machine, il tombait entre l'effacement et la frappe.
   await user.clear(kgInput);
   await user.type(kgInput, kg);
+  await user.clear(repsInput);
+  await user.type(repsInput, reps);
   await user.click(screen.getByRole('button', { name: 'Valider la série' }));
 }
 
@@ -124,7 +126,7 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
       expect(screen.getByRole('button', { name: 'Ajouter le réglage — Classique' })).toBeEnabled();
     });
     await user.click(screen.getByRole('button', { name: 'Ajouter le réglage — Classique' }));
-    await user.type(screen.getByRole('textbox', { name: 'Réglage de la variante' }), 'Banc cran 3');
+    await user.type(screen.getByRole('textbox', { name: 'Seulement « Classique »' }), 'Banc cran 3');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Banc cran 3')).toBeInTheDocument();
     const bench = (await backend.exercises.list()).find((e) => e.name === 'Développé couché');
@@ -220,9 +222,9 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
     expect(block).toHaveTextContent(/^Coach/);
     expect(block).not.toHaveTextContent('Pause 2 s');
     await user.click(within(screen.getByRole('radiogroup', { name: 'Variante' })).getByRole('radio', { name: 'Pause' }));
-    // Deux remarques = deux puces, la générale d'abord.
+    // Deux remarques = deux puces, la générale d'abord ; celle de la variante porte son nom.
     const items = within(screen.getByText(/Coudes ouverts/).closest('ul') as HTMLElement).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual(['Coudes ouverts. Rack à 8.', 'Pause 2 s sur la poitrine.']);
+    expect(items.map((li) => li.textContent)).toEqual(['Coudes ouverts. Rack à 8.', 'Pause : Pause 2 s sur la poitrine.']);
   });
 
   it('saisir les reps = toucher la ligne du tableau : charge vide = record + 0,5 kg après un court délai', async () => {
@@ -241,10 +243,10 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
       expect(kg).toHaveValue('93');
     });
     expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
-    // Ligne « à conquérir » : charge inchangée, cible = prise de données.
+    // Ligne vide car 5 × 90 est battu par 6 × 92,5 : cible = plus de 92,5 kg à 5 reps, charge inchangée.
     fireEvent.change(reps, { target: { value: '5' } });
     await waitFor(() => {
-      expect(screen.getByText('Cible : prise de données à 5 reps')).toBeInTheDocument();
+      expect(screen.getByText('Cible : battre 5 × 92,5 kg (record 6 × 92,5 kg)')).toBeInTheDocument();
     });
     expect(kg).toHaveValue('93');
     // Charge saisie à la main : jamais remplacée, seule la cible suit.

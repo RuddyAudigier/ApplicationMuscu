@@ -9,7 +9,14 @@ export { SUPABASE_LOCAL_KEYS } from '../supabase/localKeys';
 export { archiveCount } from '../shared/storage';
 export { queryKeys } from './keys';
 export { retryFailed } from './retry';
-export { useCreateExercise, useDeleteExercise, useExercises, useUpdateExercise } from './exercises';
+export {
+  useCreateExercise,
+  useCreateExercises,
+  useDeleteExercise,
+  useExercises,
+  useUpdateExercise,
+  type CreateExercisesResult,
+} from './exercises';
 export { useDeleteSession, useSaveSession, useSessions } from './sessions';
 export {
   useAddPerformances,
