@@ -29,10 +29,10 @@ const TOC = [
 ];
 
 const START: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'list', title: 'Crée tes exercices', text: 'Nom, muscles, variantes (pause, tempo…). Chaque variante a ses propres records.' },
-  { icon: 'dumbbell', title: 'Construis tes séances', text: 'Dans Programme, onglets A et B : exercices dans l’ordre, séries prévues, échauffement, supersets.' },
-  { icon: 'sliders', title: 'Règle ton cycle', text: 'Durée des blocs, cycle en cours et semaine type : l’accueil propose la séance du jour.' },
-  { icon: 'play', title: 'Lance la séance', text: 'Choisis ta tentative de PR, valide chaque série, termine : le compte rendu est prêt.' },
+  { icon: 'play', title: 'Suis le tutoriel', text: 'À la première ouverture : la méthode en 3 écrans, puis ton cycle (durée, A ou B). À revoir dans Réglages.' },
+  { icon: 'list', title: 'Ajoute tes exercices', text: 'Coche-les dans la base (55 exercices, variantes comprises) ou crée les tiens. Chaque variante a ses propres records.' },
+  { icon: 'dumbbell', title: 'Construis tes séances', text: 'Dans Programme, onglets A et B : exercices dans l’ordre, séries prévues, échauffement, supersets, semaine type.' },
+  { icon: 'sliders', title: 'Lance la séance', text: 'Choisis ta tentative de PR, valide chaque série, termine : le compte rendu est prêt.' },
 ];
 
 const PRINCIPLES: { icon: IconName; title: string; text: string }[] = [
@@ -123,7 +123,7 @@ export function DocsScreen() {
       </nav>
 
       <main className={styles.main}>
-        <DocSection id="demarrer" index={1} title="Démarrer en 4 étapes" lead="Un compte neuf est vide : quelques minutes de mise en place, puis tout s’enchaîne.">
+        <DocSection id="demarrer" index={1} title="Démarrer en 4 étapes" lead="Un compte neuf s’ouvre sur un tutoriel de 2 minutes : la méthode, ton cycle et tes exercices. Restent tes séances A et B.">
           <Cards items={START} numbered />
         </DocSection>
 
@@ -137,6 +137,15 @@ export function DocsScreen() {
           <SerieCard />
           <ul className={styles.bullets}>
             <li>Changer les reps cale la charge sur le record de cette case (+0,5 kg) si le champ est vide.</li>
+            <li>
+              Case vide : la cible s’appuie sur le record voisin, rappelé entre parenthèses (« Cible : PR dès 6 × 22 kg
+              (record 5 × 22 kg) »). Même règle que la pastille PR.
+            </li>
+            <li>Record battu à l’instant : le téléphone vibre et la pastille s’anime.</li>
+            <li>
+              Réglage et remarques du coach : d’abord ce qui vaut pour toutes les variantes, puis ce qui est propre à la
+              variante en cours, marqué de son nom.
+            </li>
             <li>Une variante choisie suit sur les séries suivantes, sauf changement.</li>
             <li>Séries de chauffe à part : jamais comparées aux records.</li>
             <li>Fermer l’appli ne perd pas la séance en cours.</li>
@@ -173,6 +182,7 @@ export function DocsScreen() {
               <li>Dans ton Sheet : Extensions › Apps Script, colle le script fourni.</li>
               <li>Déployer › Application Web (exécuter en tant que toi, accès : tout le monde).</li>
               <li>Réglages › Google Sheets : colle l’URL /exec une fois.</li>
+              <li>Script mis à jour ? Gérer les déploiements › Nouvelle version : l’URL ne change pas.</li>
             </ol>
           </div>
         </DocSection>

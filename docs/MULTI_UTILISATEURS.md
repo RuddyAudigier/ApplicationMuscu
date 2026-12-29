@@ -73,7 +73,7 @@ Coller **tout** le fichier à la place du contenu existant. `{{ .Token }}` est l
 
 ## 4. À faire ensuite côté produit
 
-- [x] **Premier lancement guidé** : carte « Bien démarrer » sur l'accueil (cycles, exercices, séances A et B, semaine type).
+- [x] **Premier lancement guidé** : tutoriel plein écran (`/bienvenue`) pour un compte vide : la méthode, le cycle, les exercices cochés dans la base, puis les séances A et B. À revoir dans Réglages.
 - [x] **Supprimer mon compte** (RGPD) : Réglages, confirmation en tapant « SUPPRIMER ». **Jouer `scripts/sql/2026-12-18_suppression_compte.sql`** dans SQL Editor, sinon le bouton répond « fonction pas encore installée ».
 - [x] **Exporter mes données** : Réglages > Données, fichier JSON.
 - [x] **Confidentialité** : page `/confidentialite`, case obligatoire à l'inscription (date enregistrée sur le compte).

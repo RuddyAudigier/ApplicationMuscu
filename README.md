@@ -40,6 +40,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 | Ajouter un PR hors séance | `/records/add` |
 | Exercices et fiche exercice | `/exercises`, `/exercises/:id` |
 | Réglages | `/settings` |
+| Tutoriel de premier lancement (aussi Réglages > Revoir le tutoriel) | `/bienvenue` |
 | Connexion, Créer un compte | `/connexion`, `/inscription` |
 | Mot de passe oublié, Nouveau mot de passe | `/mot-de-passe-oublie`, `/nouveau-mot-de-passe` |
 | Guide visuel (public) | `/docs` |
@@ -85,10 +86,16 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - La séance **démarre directement**, avec le nombre de séries prévu dans le programme.
 - En-tête sur **une seule ligne** : retour, **anneau de progression** « séries validées / séries prévues » (ex. 9/14), nom de la séance avec « Exercice N sur M » en dessous, options, **Terminer**.
 - Saisie des séries (reps, charge, RPE) exercice par exercice, avec boutons **− / +** : **0,5 kg** pour la charge, **1 rep** pour les reps (champ vide : + met 0,5 kg ou 1 rep). Mêmes boutons sur les séries de chauffe.
-- **Saisir les reps = toucher la ligne du tableau** : changer les reps (clavier ou − / +) cale la cible **et la charge** sur le record à ce nombre de reps (même variante) ; sans record (« à conquérir »), cible vide et charge inchangée. Appliqué après **300 ms** sans nouvelle frappe : une rafale de touches ne garde que la dernière valeur ; une série validée n’est jamais modifiée.
-- **Mes records** : tableau 1 à 30 reps de l’exercice et de la variante pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible.
-- **Réglage** (remarque de standardisation) sous le nom de l’exercice, à côté des remarques du coach : **un par variante** (« banc cran 3 », « poulie à 9 »), gardé d’une séance à l’autre ; changer de variante affiche le sien. Ajout / modification depuis la séance ou la fiche exercice.
-- **Carte Coach + Réglage** sous le nom : une seule carte compacte, étiquette à gauche. **Une ligne = une puce** (les retours à la ligne saisis sont gardés ; « - » ou « • » tapés en début de ligne sont retirés). Au-delà de 3 lignes, la liste se replie : « +4 · tout voir » la déplie sur place, « Réduire » la replie. Le crayon modifie le réglage.
+- **Saisir les reps = toucher la ligne du tableau** : changer les reps (clavier ou − / +) cale la cible **et la charge** sur les records de la même variante, avec **la même règle que la pastille PR** (le record qui fixe la cible est rappelé entre parenthèses) :
+  - record à ces reps : « Cible : battre 5 × 18 kg », charge proposée 18,5 kg. S’il est battu par un record plus lourd à plus de reps, c’est ce dernier qu’il faut battre : « Cible : battre 5 × 22 kg (record 6 × 22 kg) » ;
+  - case vide, record à moins de reps : l’égaler suffit pour un PR (reps ou hybride) : « Cible : PR dès 6 × 22 kg (record 5 × 22 kg) », charge proposée 22 kg ;
+  - case vide, record à plus de reps seulement : « Cible : prise de données au-dessus de 22 kg (record 6 × 22 kg) », charge proposée 22,5 kg ;
+  - aucun record : « Cible : prise de données à 5 reps », charge inchangée.
+
+  Appliqué après **300 ms** sans nouvelle frappe : une rafale de touches ne garde que la dernière valeur ; une série validée n’est jamais modifiée.
+- **Mes records** : tableau 1 à 30 reps de l’exercice et de la variante pour choisir sa tentative avant la série ; toucher une ligne fixe reps et cible (ligne « à conquérir » : même cible que ci-dessus).
+- **Réglage** (remarque de standardisation) sous le nom de l’exercice, à côté des remarques du coach : « banc cran 3 », « poulie à 9 », gardé d’une séance à l’autre. Il peut être **commun à toutes les variantes**, **propre à une variante**, ou les deux. Le crayon ouvre deux champs, « Toutes les variantes » et « Seulement « Pause » » (variante en cours) ; un exercice à une seule variante n’a qu’un champ « Réglage ». Modifiable aussi depuis la fiche exercice.
+- **Carte Coach + Réglage** sous le nom : une seule carte compacte, étiquette à gauche. **Une ligne = une puce** (les retours à la ligne saisis sont gardés ; « - » ou « • » tapés en début de ligne sont retirés). Avec plusieurs variantes, les lignes communes viennent d’abord, puis celles de la variante en cours, précédées d’une pastille à son nom (« Pause »). Au-delà de 3 lignes, la liste se replie : « +4 · tout voir » la déplie sur place, « Réduire » la replie.
 - **Variante** : rangée de puces sous le nom de l’exercice ; **+ Variante** crée une nouvelle variante en pleine séance (nom vérifié, records séparés, ajoutée à la fiche de l’exercice, en ligne) et la choisit pour la série en cours. **Mon énergie** : pile compacte de 10 segments à toucher, rappel en petit à côté du titre (« 10 je PR · 1 proche blessure ») ; retoucher la valeur l’efface. 1–3 orange, 4–7 neutre, 8–10 citron.
 - **+ Ressenti** et **+ Série de chauffe** : deux boutons côte à côte sous l’énergie.
 - **Ressenti sur l’exercice** (remarque de séance, propre à ce jour) : texte libre, repris dans le compte rendu, le PDF, l’image et le bilan du bloc.
@@ -98,6 +105,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 - **Séries modulables** : ajouter ou retirer des séries.
 - **Superset** (réglé dans le Programme) : pastille « SUPERSET avec … » sous le nom (un toucher passe au partenaire). Après **Valider**, l’écran bascule sur l’autre exercice : une série de chaque en alternance. Quand le partenaire n’a plus de série (fini ou « Arrêter à N séries »), l’exercice continue seul.
 - Détection en direct de chaque série validée : PR charge, PR reps, hybride, égalé, en dessous, prise de données (pastille « Prise de données », comptée comme un PR).
+- **Moment record** : une série qui vient de battre un record fait vibrer le téléphone (franc pour un PR, léger pour une prise de données ; APK et navigateurs Android) et sa pastille s’anime. Rien au rechargement d’une séance, ni avec « Réduire les animations » pour l’animation.
 - « Arrêter à N séries » termine un exercice plus tôt : seul le nombre de séries faites est affiché.
 - **Valider** enregistre la série. Corriger ou supprimer une série validée, retirer un exercice, abandonner la séance, choisir la date (saisie d’une séance passée).
 - La séance en cours est conservée sur l’appareil : fermer l’application ne la perd pas.
@@ -140,11 +148,12 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
 ### Exercices et fiche exercice
 
 - Liste avec recherche et filtre par muscle, badges du cycle (A, B ou les deux).
+- **Ajouter exo base** (à côté de « Créer ») : panneau avec la **base d’exercices** (55 exercices en 5 familles : Jambes, Poussée, Tirage, Bras, Abdos ; 1 à 3 variantes courantes chacun, « Classique » en premier). Recherche, filtre par famille, « Les 6 classiques en un toucher » (squat, développé couché, soulevé de terre, tractions, développé militaire, rowing barre), cases à cocher. Un exercice déjà dans le compte (même nom, majuscules et accents ignorés) est grisé « Déjà ajouté ». Les exercices cochés sont **copiés** dans le compte, avec muscles et variantes : entièrement modifiables ensuite. La base est écrite dans l’app (`src/domain/exerciseCatalog.ts`), sans table Supabase.
 - Création et modification : nom, description, muscles.
 - **Variantes** (Classique, Pause, …) : chacune a ses propres records.
-- **Remarques du coach** : un champ **général** et un champ **par variante**. En séance, un seul bloc « Coach » : la remarque générale puis celle de la variante en cours.
-- **Remarques du coach de toute une séance** (`/exercises/coach`) : une carte par exercice de la séance (champ général + un champ par variante), sur une seule page, pour tout saisir d’un coup après avoir écouté le coach. Chaque champ s’enregistre à sa sortie. Accessible depuis le compte rendu et depuis « Voir une séance ».
-- **Réglages par variante** : un champ par variante (« Réglage — Pause »), affiché en séance.
+- **Remarques du coach** et **Réglage** : chacun a un champ **toutes les variantes**, puis un champ par variante ajouté à la demande (boutons « + Pause », « + Tempo » ; à l’ouverture de la fiche, seules les variantes déjà remplies ont leur champ). Un exercice à une seule variante n’a qu’un champ. En séance, le texte commun puis celui de la variante en cours.
+- **Remarques du coach de toute une séance** (`/exercises/coach`) : une carte par exercice de la séance (mêmes champs), sur une seule page, pour tout saisir d’un coup après avoir écouté le coach. Chaque champ s’enregistre à sa sortie. Accessible depuis le compte rendu et depuis « Voir une séance ».
+- **Voir une séance** affiche « Réglage — Général », « Réglage — Pause », « Coach — Général », etc. ; une seule variante : sans suffixe.
 - **Suppression protégée** : un exercice ou une variante avec au moins une performance ne peut pas être supprimé ; il faut le renommer.
 
 ### Réglages
@@ -157,6 +166,7 @@ Le design est sombre, « noir & citron » : fond noir, accents jaune citron, typ
   - Reprogrammés à chaque ouverture et changement, sur 28 jours : sans ouvrir l’application pendant plus de 4 semaines, plus de rappels.
 - **Hors-ligne** : séries en attente, état de l’envoi, **Synchroniser** et **Renvoyer les éléments archivés**.
 - **Affichage** : réduire les animations, taille du texte (Normal, Grand, Très grand).
+- **Aide et données > Revoir le tutoriel** : rouvre le tutoriel depuis le début (`/bienvenue`).
 - **Données** : source utilisée (Supabase ou démo) ; en mode démo, réinitialisation des données.
 - **Coach** : « Je suis coach », coach actuel (date de l’accord, **Mettre fin et retirer mon accord**), invitations reçues.
 - **Suivis** : sommeil et nutrition, chacun à couper ; enregistré sur le compte, le coach voit « Non suivi ».
@@ -195,7 +205,15 @@ Chaque athlète a son compte (Supabase Auth, e-mail + mot de passe) et ne voit q
 - **Réglages > Compte** : prénom, e-mail, guide, **Se déconnecter**. La déconnexion efface du téléphone la séance en cours, le dernier compte rendu, la file d’envoi et l’adresse Google Sheets du compte ; elle avertit si des séries ne sont pas encore envoyées.
 - **Guide** (`/docs`) : ce README en version visuelle, lisible sans compte (lien « Guide » des pages de connexion).
 - **Inscription** : case obligatoire d’acceptation de la politique de confidentialité (lisible dans un panneau, et sur `/confidentialite`) ; la date d’acceptation est enregistrée sur le compte.
-- **Bien démarrer** (accueil d’un compte neuf) : carte de 4 étapes qui se cochent d’elles-mêmes (cycles A/B, exercices, séances A et B, semaine type) ; « Masquer » la retire sur l’appareil.
+- **Tutoriel** (`/bienvenue`, plein écran) : s’ouvre à la place de l’accueil pour un compte **sans exercice ni séance**, une fois par compte sur l’appareil (clé `mymuscle_tutorial_v1`, effacée à la déconnexion). Interrompu, il reprend à l’étape où il en était. Environ 2 minutes :
+  1. **Progresse à chaque séance** : la promesse et le parcours ;
+  2. à 4. **La méthode** en 3 écrans à toucher : deux programmes qui alternent (A / B), choisir quoi battre avant la série (tableau des records, prise de données), écouter sa forme du jour (pile d’énergie) ;
+  5. **Ton cycle** : durée (1 à 4 semaines) et cycle de départ, avec un aperçu en dates (enregistré) ;
+  6. **Tes exercices** : la base d’exercices à cocher (voir Exercices), ajoutés au compte ;
+  7. **Tes séances** : comment créer les séances A et B dans Programme ;
+  8. **C’est prêt** : récapitulatif, puis Programme.
+
+  Barre de progression en haut, « Passer » jusqu’à l’écran des exercices compris, geste retour Android = étape précédente. « Continuer sans enregistrer » / « Je les ajouterai plus tard » : rien n’est bloquant.
 - **Réglages > Données > Exporter mes données** : fichier JSON avec tout le compte (exercices, séances, séries, notes, cycle, semaine type, journal et sommeil).
 - **Réglages > Supprimer mon compte** : efface définitivement le compte et toutes ses données, après avoir tapé « SUPPRIMER » (fonction SQL `delete_my_account`, migration 6).
 - **Mode démo** : connecté d’office avec `demo@mymuscle.app` / `demo1234` ; inscription et connexion fonctionnent en local.
@@ -236,7 +254,7 @@ La séance démarre avec le nombre de séries prévu. Le programme indique une f
 
 ### Choisir sa tentative de PR avant la série
 
-Avant chaque série, on ouvre **Mes records** : le tableau 1 à 30 reps montre, pour chaque nombre de reps, la meilleure charge déjà faite. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute.
+Avant chaque série, on ouvre **Mes records** : le tableau 1 à 30 reps montre, pour chaque nombre de reps, la meilleure charge déjà faite. On choisit sa cible (par exemple « battre 6 × 92,5 kg » ou « remplir la case 8 reps ») puis on exécute. Une case vide n’est pas toujours une simple prise de données : avec un record à moins de reps, l’égaler à plus de reps est déjà un PR, et l’app l’annonce (« Cible : PR dès 6 × 22 kg (record 5 × 22 kg) »).
 
 ### Variantes
 
@@ -248,7 +266,7 @@ Un même exercice peut apparaître dans A et dans B. Ses records sont communs, s
 
 ### Remarques du coach et compte rendu
 
-Les remarques du coach (générale + variante en cours, en un seul bloc) et le réglage de la variante sont visibles pendant la séance. À la fin, l’image récap et le PDF résument la séance pour le coach.
+Les remarques du coach et le réglage sont visibles pendant la séance : d’abord ce qui vaut pour toutes les variantes, puis ce qui est propre à la variante en cours. À la fin, l’image récap et le PDF résument la séance pour le coach.
 
 ---
 
@@ -383,6 +401,7 @@ Pour une base **neuve** seulement : le script de l’étape 3 efface tout.
 | `npm run e2e` | Tests de bout en bout (Playwright) |
 | `npm run check` | Lint, types et tests |
 | `npm run knip` | Code et dépendances inutilisés |
+| `npm run apk` | Build web, synchronisation Android et APK release signé (voir [Android](#android-capacitor)) |
 | `npm run android:sync` | Copie le build web dans le projet Android |
 | `npm run android:open` | Ouvre le projet dans Android Studio |
 
@@ -398,7 +417,7 @@ Les scripts gardent les données existantes. Les 5 à 10 peuvent être rejoués,
 | --- | --- | --- |
 | 1 | `scripts/sql/2026-11-23_cycles.sql` | `sessions.cycle` (A ou B), table `cycle_state` (cycle en cours, début, durée), `session_exercises.position` (ordre des exercices). |
 | 2 | `scripts/sql/2026-11-24_week_plan.sql` | Table `week_plan` : une semaine type par cycle, décalages et sauts. Convertit l’ancien format en planning vide. |
-| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, échauffement de chaque séance (`warmups.routines`) ; réglages et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
+| 3 | `scripts/sql/2026-11-25_journal.sql` | Table `journal` (une ligne, jsonb) : comptes rendus de séance (état général, énergie et ressenti par exercice, échauffement, séries de chauffe), notes de bloc, échauffement de chaque séance (`warmups.routines`) ; réglages (communs à toutes les variantes sous la clé `*`, ou par variante) et remarques du coach par variante, nuits, siestes et supersets (rangés dans la colonne `warmups`, sans migration). Les anciennes données sont relues : forme du jour ignorée, anciens états convertis en énergie (Mou 2, Fatigué 3, Motivé 7, Énergique 9). |
 | 4 | `scripts/sql/2026-11-25_cycle_length.sql` | `cycle_state.length_days` (durée générale, 7 à 28 jours) et `extra_days` (report du bloc en cours) ; retire la contrainte `weeks in (2,3)`. Les anciennes lignes à 3 semaines deviennent 14 jours + 7 jours de report. |
 | 5 | `scripts/sql/2026-12-18_multi_utilisateurs.sql` | Comptes : colonne `user_id` sur toutes les tables (données existantes rattachées au compte dont l’e-mail est saisi dans le script), RLS `own_rows` par compte, lignes uniques par `user_id`. **Créer son compte avant**, et y mettre son e-mail. |
 | 6 | `scripts/sql/2026-12-18_suppression_compte.sql` | Fonction `delete_my_account()` : « Supprimer mon compte » efface toutes les lignes du compte connecté puis le compte. |
@@ -457,7 +476,8 @@ Le bouton **Réglages > Google Sheets** envoie tous les records dans **ton propr
 ### Ce que fait un envoi
 
 - **Automatique en fin de séance** : après « Terminer », si une adresse de script est enregistrée sur l’appareil, les records (séance comprise) partent en arrière-plan. Message « Google Sheets mis à jour » ou, en cas d’échec, invitation à renvoyer depuis Réglages ; la fin de séance n’est jamais bloquée. Séance gardée hors-ligne : pas d’envoi, le bouton de Réglages suffit ensuite.
-- **Rien n’est effacé.** Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
+- Une case Poids/Date n’est remplie que si elle est vide ou si l’application a un poids plus lourd pour ce nombre de reps.
+- **Record battu retiré**, comme dans « Mes records » : une ligne dont la charge est égalée ou dépassée avec plus de reps (5 × 18 kg après 6 × 22 kg) voit son Poids et sa Date vidés. Seules ces deux cases sont touchées ; l’envoi depuis Réglages compte les records retirés (« 1 record battu retiré. »). Nécessite la version du script de décembre 2026 : voir [Mettre à jour le script](#mettre-à-jour-le-script).
 - Seuls les records du tableau sont envoyés (cases « à conquérir » et records battus exclus).
 - Exercice sans onglet : copie du template, renommée. Variante sans bloc : premier bloc sans nom, sinon nouveau bloc à droite (mise en forme copiée du premier).
 - Couleurs, mises en forme et autres onglets ne sont jamais modifiés.
@@ -509,9 +529,23 @@ L’URL `/exec` donne le droit d’écrire dans le Sheet à quiconque la connaî
 
 ## Android (Capacitor)
 
-Identifiant `com.mymuscle.app`, nom « MyMuscle », contenu web servi depuis `dist/`.
+Identifiant `com.mymuscle.app`, nom « MyMuscle », contenu web servi depuis `dist/`. Version actuelle : **1.3** (`versionCode 4`, dans `android/app/build.gradle`).
 
 ### Reconstruire l’APK
+
+APK **release signé**, à envoyer aux athlètes (JDK 21 et SDK Android installés, Windows) :
+
+```bash
+npm run apk
+# = npm run build && npx cap sync android && gradlew assembleRelease
+# → android/app/build/outputs/apk/release/app-release.apk
+```
+
+- **Signature automatique** : `android/app/build.gradle` lit `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Ce fichier et le keystore `.jks` restent **hors du dépôt** : ne jamais les committer, et garder une copie du keystore. Sans lui, impossible de publier une mise à jour installable par-dessus (Android refuse une autre signature).
+- **Nouvelle version** : augmenter `versionCode` (entier, +1 à chaque APK envoyé) et `versionName` dans `android/app/build.gradle`, sinon Android peut refuser la mise à jour.
+- Vérifier la signature : `apksigner verify --print-certs app-release.apk` (dossier `build-tools` du SDK).
+
+Pour développer avec Android Studio :
 
 ```bash
 npm run build          # build web avec les variables de .env.local (Node 22.22+)
@@ -519,18 +553,12 @@ npx cap sync android   # copie dist/ et les plugins dans android/ (= npm run and
 npm run android:open   # ouvre Android Studio
 ```
 
-Dans Android Studio : lancer sur un appareil, ou **Build > Generate Signed Bundle / APK** pour une version installable. À refaire après chaque changement de code ou de plugin.
-
-Sans Android Studio (JDK 21 et SDK Android installés), un APK de test :
-
-```bash
-cd android && ./gradlew assembleDebug
-# → android/app/build/outputs/apk/debug/app-debug.apk
-```
+Un APK de test non signé pour la publication : `cd android && ./gradlew assembleDebug` (→ `android/app/build/outputs/apk/debug/app-debug.apk`). À refaire après chaque changement de code ou de plugin.
 
 ### Rappels et permissions
 
 - Les rappels utilisent `@capacitor/local-notifications`.
+- La vibration du moment record utilise `@capacitor/haptics` (sans permission à demander).
 - Permissions déclarées : `USE_EXACT_ALARM` et `SCHEDULE_EXACT_ALARM` (alarmes exactes) ; la permission de notification est demandée à l’activation (Android 13+).
 - Sur certains téléphones, l’**optimisation de la batterie** peut retarder ou bloquer les rappels : la désactiver pour MyMuscle (Paramètres > Applications > MyMuscle > Batterie > Sans restriction).
 
