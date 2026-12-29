@@ -1,5 +1,5 @@
 import { parseDateToIso, performanceTimestamp, todayIso } from './dates';
-import { setupFor, toWarmupSets, type SessionLog, type Setups, type WarmupSet } from './journal';
+import { setupText, toWarmupSets, type SessionLog, type Setups, type WarmupSet } from './journal';
 import type { CycleId, Exercise, Id, IsoDate, Performance } from './model';
 import { parseReps, parseWeight } from './numbers';
 import { buildHistoryIndex, classify, findPreviousBest } from './records';
@@ -141,7 +141,7 @@ export function classifyWorkout(
  *
  * Précondition stricte : `history` ne doit PAS contenir les performances de cette séance
  * (l'appelant les filtre) ; aucune marque ne permet de les reconnaître ici.
- * `setups` : remarques de standardisation du journal (réglage de la variante utilisée).
+ * `setups` : remarques de standardisation du journal (réglage commun puis celui de la variante utilisée).
  */
 export function buildReport(
   state: WorkoutState,
@@ -162,12 +162,12 @@ export function buildReport(
     if (series.length === 0 && warmupSets.length === 0 && we.energy === null && note === '') return;
     const name = exercises.find((e) => e.id === we.exerciseId)?.name ?? we.name;
     series.sort((x, y) => x.n - y.n);
-    // Réglage de la variante de la dernière série faite (sinon de la série prévue).
+    // Réglage commun + celui de la variante de la dernière série faite (sinon de la série prévue).
     const done = we.series.filter((s) => s.validated && canValidate(s));
     const variantKey = (done[done.length - 1] ?? we.series[0])?.variantKey ?? '';
     reportExercises.push({
       exerciseId: we.exerciseId, name, seriesLabel: seriesLabel(series.length), energy: we.energy, series, warmupSets,
-      variant: variantsLabel(series), setup: setupFor(setups, we.exerciseId, variantKey), note,
+      variant: variantsLabel(series), setup: setupText(setups, we.exerciseId, variantKey), note,
     });
   });
 

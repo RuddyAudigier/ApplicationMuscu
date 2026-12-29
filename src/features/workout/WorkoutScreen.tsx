@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Exercise, Performance, PerformanceInput, Variant } from '@/domain/model';
 import { formatDecimal, formatWeight, stepReps, stepWeight } from '@/domain/numbers';
-import { coachBlock, logFromWorkout, setSetup, setupFor, upsertLog } from '@/domain/journal';
+import { ALL_VARIANTS, coachBlock, logFromWorkout, setSetups, setupFor, upsertLog } from '@/domain/journal';
 import { buildReport, type ReportPrKind } from '@/domain/report';
 import { sheetPayload } from '@/domain/sheetExport';
 import { variantLabel } from '@/domain/variants';
@@ -544,16 +544,22 @@ function WorkoutView() {
   const activeVariant = variants.find((v) => isSameVariant(v, activeKey));
   const activeVariantName = variantLabel(activeVariant?.name ?? activeKey);
   const setupKey = activeVariant ? variantKeyOf(activeVariant) : activeKey;
-  // Un seul bloc « Coach » : remarque générale puis celle de la variante en cours.
-  const coachNotes = coachBlock(
-    exercise?.coachNotes ?? '',
-    setupFor(journalQuery.data?.coachNotes, we.exerciseId, setupKey),
-  );
-  const setup = setupFor(journalQuery.data?.setups, we.exerciseId, setupKey);
-  const saveSetup = (text: string): void => {
+  // Coach et réglage : le texte commun à toutes les variantes, puis celui de la variante en cours.
+  const manyVariants = variants.length > 1;
+  const coachGeneral = exercise?.coachNotes ?? '';
+  const coachOwn = setupFor(journalQuery.data?.coachNotes, we.exerciseId, setupKey);
+  const setupGeneral = setupFor(journalQuery.data?.setups, we.exerciseId, ALL_VARIANTS);
+  const setupOwn = setupFor(journalQuery.data?.setups, we.exerciseId, setupKey);
+  const coachNotes = coachBlock(coachGeneral, coachOwn);
+  const setup = coachBlock(setupGeneral, setupOwn);
+  /** Lignes d'une carte : avec plusieurs variantes, celles de la variante en cours portent son nom. */
+  const noteText = (general: string, own: string) =>
+    manyVariants ? { text: general, tagged: { tag: activeVariantName, text: own } } : { text: coachBlock(general, own) };
+  /** Une seule variante : un seul champ, tout devient commun (`own` vide l'ancien réglage de la variante). */
+  const saveSetup = (general: string, own: string): void => {
     setSetupOpen(false);
     const exerciseId = we.exerciseId;
-    void syncJournal((j) => setSetup(j, exerciseId, setupKey, text)).then((ok) => {
+    void syncJournal((j) => setSetups(j, exerciseId, general, setupKey, own)).then((ok) => {
       if (!ok) toast.show(SETUP_ERROR_MESSAGE, 'error');
     });
   };
@@ -630,7 +636,7 @@ function WorkoutView() {
               <span className={cx(styles.notesTag, styles.notesTagCoach)}>Coach</span>
               <NoteLines
                 key={`${String(current)}-${setupKey}`}
-                text={coachNotes}
+                {...noteText(coachGeneral, coachOwn)}
                 max={3}
                 label="remarques du coach"
                 className={styles.notesText}
@@ -645,7 +651,7 @@ function WorkoutView() {
               ) : (
                 <NoteLines
                   key={`${String(current)}-${setupKey}`}
-                  text={setup}
+                  {...noteText(setupGeneral, setupOwn)}
                   max={3}
                   label="réglage"
                   className={styles.notesText}
@@ -951,8 +957,10 @@ function WorkoutView() {
           onClose={() => {
             setSetupOpen(false);
           }}
-          title={`${name} · ${activeVariantName}`}
-          initial={setup}
+          title={manyVariants ? `${name} · ${activeVariantName}` : name}
+          variantName={manyVariants ? activeVariantName : null}
+          initialGeneral={manyVariants ? setupGeneral : setup}
+          initialVariant={manyVariants ? setupOwn : ''}
           onSave={saveSetup}
         />
       )}

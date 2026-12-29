@@ -23,8 +23,15 @@ function enqueue<T>(exerciseId: Id, run: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Remarques du coach : sauvegarde à la sortie du champ, état enregistré / erreur. */
-export function CoachNotesField({ exercise }: { exercise: Exercise }) {
+interface CoachNotesFieldProps {
+  exercise: Exercise;
+  /** « Remarques du coach — toutes les variantes », ou sans suffixe avec une seule variante. */
+  label: string;
+  hint: string;
+}
+
+/** Remarque générale du coach (toutes les variantes) : sauvegarde à la sortie du champ, état enregistré / erreur. */
+export function CoachNotesField({ exercise, label, hint }: CoachNotesFieldProps) {
   const save = useSaveCoachNotes();
   const toast = useToast();
   const [text, setText] = useState(exercise.coachNotes);
@@ -63,8 +70,8 @@ export function CoachNotesField({ exercise }: { exercise: Exercise }) {
     <div className={styles.notesBlock}>
       <Field
         as="textarea"
-        label="Remarques du coach — général"
-        hint="Affichées en séance, avant celles de la variante."
+        label={label}
+        hint={hint}
         rows={2}
         value={text}
         placeholder="Consignes d’exécution, tempo, points de vigilance…"
