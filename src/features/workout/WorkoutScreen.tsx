@@ -935,7 +935,11 @@ function WorkoutView() {
               type: 'setTarget',
               ex: current,
               serie: serieIdx,
-              target: { reps: row.reps, weight: row.weight, variantKey: variantKeyOf(variant) },
+              // Ligne vide : la cible s'appuie sur le record voisin, comme à la saisie des reps.
+              target: {
+                ...(targetForReps(perfs, we.exerciseId, variant, String(row.reps)) ?? { reps: row.reps, weight: row.weight }),
+                variantKey: variantKeyOf(variant),
+              },
             });
           }
           setRecordsOpen(false);
@@ -1136,11 +1140,16 @@ interface SerieFormProps {
   onStop: () => void;
 }
 
+/** Phrase de la cible ; le record voisin qui la fixe est rappelé entre parenthèses. */
 function targetText(serie: SerieEntry): string {
   const { target } = serie;
   if (!target) return 'Pas encore de cible · ouvre « Mes records »';
-  if (target.weight === null) return `Cible : prise de données à ${String(target.reps)} reps`;
-  return `Cible : battre ${String(target.reps)} × ${formatWeight(target.weight)} kg`;
+  const { reps, weight, from } = target;
+  const source = from ? ` (record ${String(from.reps)} × ${formatWeight(from.weight)} kg)` : '';
+  if (weight !== null) return `Cible : battre ${String(reps)} × ${formatWeight(weight)} kg${source}`;
+  if (!from) return `Cible : prise de données à ${String(reps)} reps`;
+  if (from.reps < reps) return `Cible : PR dès ${String(reps)} × ${formatWeight(from.weight)} kg${source}`;
+  return `Cible : prise de données au-dessus de ${formatWeight(from.weight)} kg${source}`;
 }
 
 /** Saisie de la série en cours : cible, reps, charge, RPE et validation. */

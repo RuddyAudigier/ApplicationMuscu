@@ -241,10 +241,10 @@ describe('WorkoutScreen', { timeout: 20_000 }, () => {
       expect(kg).toHaveValue('93');
     });
     expect(screen.getByText('Cible : battre 6 × 92,5 kg')).toBeInTheDocument();
-    // Ligne « à conquérir » : charge inchangée, cible = prise de données.
+    // Ligne vide car 5 × 90 est battu par 6 × 92,5 : cible = plus de 92,5 kg à 5 reps, charge inchangée.
     fireEvent.change(reps, { target: { value: '5' } });
     await waitFor(() => {
-      expect(screen.getByText('Cible : prise de données à 5 reps')).toBeInTheDocument();
+      expect(screen.getByText('Cible : battre 5 × 92,5 kg (record 6 × 92,5 kg)')).toBeInTheDocument();
     });
     expect(kg).toHaveValue('93');
     // Charge saisie à la main : jamais remplacée, seule la cible suit.

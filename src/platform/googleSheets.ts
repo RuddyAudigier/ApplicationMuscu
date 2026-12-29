@@ -24,9 +24,13 @@ export function saveSheetsUrl(url: string): void {
 /** `true` si l'adresse ressemble à un déploiement Apps Script (`https://script.google.com/...`). */
 export const isSheetsUrl = (url: string): boolean => SCRIPT_URL.test(url.trim());
 
-/** Réponse du script : records écrits, onglets et blocs de variante créés faute de correspondance. */
+/**
+ * Réponse du script : records écrits, records battus vidés (0 avec un script d'avant cette règle),
+ * onglets et blocs de variante créés faute de correspondance.
+ */
 export interface SheetResult {
   written: number;
+  cleared: number;
   createdTabs: string[];
   createdBlocks: string[];
 }
@@ -45,7 +49,12 @@ export async function sendToSheet(url: string, payload: SheetPayload): Promise<S
   if (!res.ok) throw new Error(`HTTP ${String(res.status)}`);
   const body = (await res.json()) as Partial<SheetResult> & { ok?: boolean; error?: string };
   if (body.ok !== true) throw new Error(body.error ?? 'Réponse inattendue du script');
-  return { written: body.written ?? 0, createdTabs: body.createdTabs ?? [], createdBlocks: body.createdBlocks ?? [] };
+  return {
+    written: body.written ?? 0,
+    cleared: body.cleared ?? 0,
+    createdTabs: body.createdTabs ?? [],
+    createdBlocks: body.createdBlocks ?? [],
+  };
 }
 
 /**

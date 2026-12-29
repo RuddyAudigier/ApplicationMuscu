@@ -7,7 +7,17 @@ import { bestByReps, paretoMask } from './perfTable';
 import { partnerOf, validPairs, type SupersetPair } from './supersets';
 import { DEFAULT_VARIANT, getDefaultVariant } from './variants';
 
-export interface SerieTarget { reps: number; weight: number | null }
+/** Record d'appui d'une cible, pris à un autre nombre de reps que la série. */
+export interface TargetSource { reps: number; weight: number }
+/**
+ * Cible d'une série, même règle que le badge PR. `weight` : charge à battre à ces reps, `null` sinon.
+ * `from` : record à un autre nombre de reps qui fixe la cible.
+ * - `weight` et `from` (plus de reps) : record à ces reps battu par `from`, c'est sa charge à battre.
+ * - `weight: null`, `from` à moins de reps : l'égaler à ces reps suffit pour un PR.
+ * - `weight: null`, `from` à plus de reps : au-dessus de sa charge, prise de données.
+ * - `weight: null` sans `from` : aucun record, prise de données.
+ */
+export interface SerieTarget { reps: number; weight: number | null; from?: TargetSource }
 export interface SerieEntry {
   variantKey: string; reps: string; kg: string; rpe: number; target: SerieTarget | null; validated: boolean;
   /** Horodatage de validation (ordre réel des séries pour le compte rendu), `null` si non validée. */
@@ -160,6 +170,21 @@ function updateSerie(
 /** Une série validée est verrouillée : `unlock` d'abord. */
 const editable = (fn: (s: SerieEntry) => SerieEntry) => (s: SerieEntry): SerieEntry => (s.validated ? s : fn(s));
 
+/** Cible stockée dans la série : sans champ étranger (la variante d'une cible choisie reste à part). */
+const copyTarget = ({ reps, weight, from }: SerieTarget): SerieTarget =>
+  from ? { reps, weight, from: { reps: from.reps, weight: from.weight } } : { reps, weight };
+
+/**
+ * Charge proposée pour une cible : record + 0,5 kg (de quoi le battre), la charge du record à moins
+ * de reps (l'égaler suffit), ou de quoi dépasser celui à plus de reps ; `null` sans record.
+ */
+export function suggestedWeight(target: SerieTarget): number | null {
+  const { weight, from } = target;
+  if (weight !== null) return round2(weight + WEIGHT_STEP);
+  if (!from) return null;
+  return from.reps < target.reps ? from.weight : round2(from.weight + WEIGHT_STEP);
+}
+
 function trimTrailingPending(series: SerieEntry[]): SerieEntry[] {
   let end = series.length;
   while (end > 0 && series[end - 1]?.validated === false) end -= 1;
@@ -199,7 +224,7 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
         // La cible porte sa variante : la série passe sur cette variante (cible et variante cohérentes).
         return {
           ...s,
-          target: { reps: target.reps, weight: target.weight },
+          target: copyTarget(target),
           variantKey: target.variantKey,
           reps: String(target.reps),
           kg: target.weight === null ? s.kg : String(target.weight),
@@ -212,12 +237,12 @@ export function workoutReducer(state: WorkoutState, action: WorkoutAction): Work
       return updateSerie(state, action.ex, action.serie, editable((s) => {
         if (s.reps !== action.reps || s.variantKey !== action.variantKey) return s;
         if (target === null) return s.target === null ? s : { ...s, target: null };
-        // Charge déjà saisie : jamais touchée. Champ vide : record + 0,5 kg (de quoi le battre).
-        const fill = target.weight !== null && s.kg.trim() === '';
+        // Charge déjà saisie : jamais touchée. Champ vide : la charge proposée par la cible.
+        const fill = s.kg.trim() === '' ? suggestedWeight(target) : null;
         return {
           ...s,
-          target: { reps: target.reps, weight: target.weight },
-          kg: fill ? formatDecimal(round2((target.weight ?? 0) + WEIGHT_STEP)) : s.kg,
+          target: copyTarget(target),
+          kg: fill === null ? s.kg : formatDecimal(fill),
         };
       }));
     }
@@ -322,14 +347,28 @@ export function recordsTable(perfs: Performance[], exerciseId: Id, variant: Vari
 }
 
 /**
- * Cible liée aux reps saisies : le record exact à ce nombre de reps (même variante),
- * sinon une prise de données à ces reps (`weight: null`).
+ * Cible liée aux reps saisies (même variante), même règle que le badge PR (`findPreviousBest`) :
+ * - déjà une série à ces reps : battre la plus lourde, ou le record à plus de reps qui la bat
+ *   (18 kg à 5 reps battu par 22 kg à 6 reps : il faut plus de 22 kg à 5 reps) ;
+ * - sinon, record à moins de reps : l'égaler à ces reps suffit (PR reps ou hybride) ;
+ * - sinon, record à plus de reps seulement : prise de données au-dessus de sa charge ;
+ * - sinon : prise de données.
  */
 export function targetForReps(perfs: Performance[], exerciseId: Id, variant: Variant, repsText: string): SerieTarget | null {
   const reps = parseReps(repsText);
   if (reps === null) return null;
-  const row = recordsTable(perfs, exerciseId, variant).find((r) => r.reps === reps);
-  return { reps, weight: row?.weight ?? null };
+  const best = bestByReps(perfs.filter((p) => p.exerciseId === exerciseId), variant);
+  // Lignes non vides de « Mes records » : la charge baisse quand les reps montent.
+  const records: TargetSource[] = paretoMask(best).flatMap((p, i) => (p ? [{ reps: i + 1, weight: p.weight ?? 0 }] : []));
+  // Le plus proche à plus de reps est le plus lourd d'entre eux.
+  const above = records.find((r) => r.reps > reps);
+  const exact = best[reps - 1];
+  if (exact) {
+    const weight = exact.weight ?? 0;
+    return above && above.weight >= weight ? { reps, weight: above.weight, from: above } : { reps, weight };
+  }
+  const from = records.filter((r) => r.reps < reps).pop() ?? above;
+  return from ? { reps, weight: null, from } : { reps, weight: null };
 }
 
 type Guard = (v: unknown) => boolean;
@@ -343,9 +382,14 @@ const shape = (fields: Record<string, Guard>): Guard => (v) =>
   isRecord(v) && Object.entries(fields).every(([k, g]) => g(v[k]));
 const arrayOf = (g: Guard): Guard => (v) => Array.isArray(v) && v.every((x) => g(x));
 
+const isTarget = shape({
+  reps: isNumber, weight: orNull(isNumber),
+  // Absent des séances sauvegardées avant les cibles appuyées sur un autre record.
+  from: (v) => v === undefined || shape({ reps: isNumber, weight: isNumber })(v),
+});
 const isSerie = shape({
   variantKey: isString, reps: isString, kg: isString, rpe: isNumber, validated: isBoolean,
-  validatedAt: orNull(isString), target: orNull(shape({ reps: isNumber, weight: orNull(isNumber) })),
+  validatedAt: orNull(isString), target: orNull(isTarget),
 });
 const isWarmupEntry: Guard = shape({ name: isString, detail: isString, done: isBoolean });
 const isWarmupSet: Guard = shape({ reps: isString, kg: isString });

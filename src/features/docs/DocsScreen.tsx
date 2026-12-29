@@ -165,7 +165,7 @@ export function DocsScreen() {
           <Cards items={REVIEWS} />
         </DocSection>
 
-        <DocSection id="sheets" index={7} title="Export Google Sheets" lead="Tes records remplissent toujours le même Sheet, à chaque fin de séance. Rien n’y est effacé.">
+        <DocSection id="sheets" index={7} title="Export Google Sheets" lead="Tes records remplissent toujours le même Sheet, à chaque fin de séance. Un record battu y est retiré, comme dans « Mes records ».">
           <div className={styles.split}>
             <SheetGrid />
             <ol className={styles.steps}>
